@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="GardenersCleanArchitecture.Api/GardenersCleanArchitecture.Api.csproj" />
+  <Project Path="GardenersCleanArchitecture.Application/GardenersCleanArchitecture.Application.csproj" />
+  <Project Path="GardenersCleanArchitecture.Domain/GardenersCleanArchitecture.Domain.csproj" />
+  <Project Path="GardenersCleanArchitecture.Infrastructure/GardenersCleanArchitecture.Infrastructure.csproj" />
+  <Project Path="GardenersCleanArchitecture.Persistence/GardenersCleanArchitecture.Persistence.csproj" />
+</Solution>

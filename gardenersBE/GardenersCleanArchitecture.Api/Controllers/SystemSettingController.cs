@@ -1,0 +1,75 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using GardenersCleanArchitecture.Application.DTOs;
+using GardenersCleanArchitecture.Application.interfaces;
+
+namespace GardenersCleanArchitecture.Api.Controllers
+{
+    [Route("api/system-settings")]
+    [ApiController]
+    public class SystemSettingController : ControllerBase
+    {
+        private readonly IService_SystemSetting _serviceSetting;
+
+        public SystemSettingController(IService_SystemSetting serviceSetting)
+        {
+            _serviceSetting = serviceSetting;
+        }
+
+        [HttpGet("announcements")]
+        public async Task<ActionResult<List<string>>> GetAnnouncements()
+        {
+            return Ok(await _serviceSetting.GetAnnouncementsAsync());
+        }
+
+        [HttpPut("announcements")]
+        public async Task<IActionResult> UpdateAnnouncements([FromBody] List<string> announcements)
+        {
+            var success = await _serviceSetting.UpdateAnnouncementsAsync(announcements);
+            return Ok(new { success });
+        }
+
+        [HttpGet("auth-banner")]
+        public async Task<ActionResult<object>> GetAuthBanner()
+        {
+            var banner = await _serviceSetting.GetAuthBannerAsync();
+            return Ok(new { url = banner });
+        }
+
+        [HttpPut("auth-banner")]
+        public async Task<IActionResult> UpdateAuthBanner([FromBody] DTO_AuthBannerUpdate request)
+        {
+            var success = await _serviceSetting.UpdateAuthBannerAsync(request?.Url ?? string.Empty);
+            return Ok(new { success, url = request?.Url });
+        }
+
+        [HttpGet("company-info")]
+        public async Task<ActionResult<DTO_CompanyInfo>> GetCompanyInfo()
+        {
+            var info = await _serviceSetting.GetCompanyInfoAsync();
+            return Ok(info);
+        }
+
+        [HttpPut("company-info")]
+        public async Task<IActionResult> UpdateCompanyInfo([FromBody] DTO_CompanyInfo info)
+        {
+            var success = await _serviceSetting.UpdateCompanyInfoAsync(info);
+            return Ok(new { success, data = info });
+        }
+
+        [HttpGet("{key}")]
+        public async Task<ActionResult<object>> GetSetting(string key)
+        {
+            var value = await _serviceSetting.GetSettingValueAsync(key);
+            return Ok(new { key, value });
+        }
+
+        [HttpPut("{key}")]
+        public async Task<IActionResult> UpdateSetting(string key, [FromBody] string value)
+        {
+            var success = await _serviceSetting.SetSettingValueAsync(key, value);
+            return Ok(new { success, key, value });
+        }
+    }
+}

@@ -1,0 +1,203 @@
+using GardenersCleanArchitecture.Application.Responses;
+using GardenersCleanArchitecture.Application.interfaces;
+using GardenersCleanArchitecture.Infrastructure.implements;
+using GardenersCleanArchitecture.Persistence.DBContext;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Npgsql;
+using System.Text;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Config CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials()
+            .SetIsOriginAllowed(_ => true);
+    });
+});
+
+// 2. Database Config (PostgreSQL via Npgsql)
+var connectionString = builder.Configuration.GetConnectionString("PostgresCon");
+
+var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+dataSourceBuilder.UseVector();
+var dataSource = dataSourceBuilder.Build();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseNpgsql(
+        dataSource,
+        x =>
+        {
+            x.UseVector();
+            x.MigrationsAssembly("GardenersCleanArchitecture.Persistence");
+        }
+    );
+});
+
+// 3. Swagger Config (OpenAPI + JWT Bearer Authorization)
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Gardeners API",
+        Version = "v1",
+        Description = "Clean Architecture API for Gardeners"
+    });
+
+    // Định nghĩa Bearer Token Authentication
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Nhập Token theo cú pháp: Bearer {Token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                },
+                Scheme = "oauth2",
+                Name = "Bearer",
+                In = ParameterLocation.Header
+            },
+            new List<string>()
+        }
+    });
+});
+
+// 4. JWT Authentication Config (Hỗ trợ đọc từ HttpOnly Cookie "accessToken" và Bearer Header)
+var secretKey = builder.Configuration["AppSettings:SecretKey"] ?? "gardeners_super_secret_key_clean_architecture_2026_jwt_token_key";
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            ValidateAudience = false,
+            ValidateIssuer = false,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = async context =>
+            {
+                // Tự động đọc preToken hoặc accessToken từ Cookie hoặc Header
+                string? token = null;
+                if (context.Request.Cookies.TryGetValue("preToken", out var cookiePreToken) && !string.IsNullOrEmpty(cookiePreToken))
+                {
+                    token = cookiePreToken;
+                }
+                else if (context.Request.Cookies.TryGetValue("accessToken", out var cookieToken) && !string.IsNullOrEmpty(cookieToken))
+                {
+                    token = cookieToken;
+                }
+                else if (context.Request.Headers.TryGetValue("X-Pre-Token", out var headerPreToken) && !string.IsNullOrEmpty(headerPreToken))
+                {
+                    token = headerPreToken.ToString();
+                }
+                else if (context.Request.Headers.TryGetValue("Authorization", out var authHeader) && !string.IsNullOrEmpty(authHeader))
+                {
+                    var headerVal = authHeader.ToString();
+                    if (headerVal.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        token = headerVal.Substring("Bearer ".Length).Trim();
+                    }
+                }
+
+                // Hỗ trợ WebSocket / SignalR truyền token qua query string "access_token"
+                var path = context.HttpContext.Request.Path;
+                if (path.StartsWithSegments("/hubs"))
+                {
+                    var accessToken = context.Request.Query["access_token"].ToString();
+                    if (!string.IsNullOrEmpty(accessToken))
+                    {
+                        token = accessToken;
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(token))
+                {
+                    // Nếu là Pre-Token (bắt đầu bằng pre_ hoặc sess_)
+                    if (token.StartsWith("pre_") || token.StartsWith("sess_"))
+                    {
+                        var deviceSessionService = context.HttpContext.RequestServices.GetRequiredService<IService_DeviceSession>();
+                        var session = await deviceSessionService.GetSessionByPreTokenAsync(token);
+                        if (session != null)
+                        {
+                            if (session.Session.IsRevoked)
+                            {
+                                context.Fail("Phiên làm việc trên thiết bị này đã bị thu hồi.");
+                                return;
+                            }
+                            context.Token = session.RealToken;
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        context.Token = token;
+                    }
+                }
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// 5. Register Responses & Dependencies
+builder.Services.AddScoped<ResponseBase>();
+builder.Services.AddScoped(typeof(ResponseObject<>));
+builder.Services.AddScoped<IService_Category, Service_Category>();
+builder.Services.AddScoped<IService_SystemSetting, Service_SystemSetting>();
+builder.Services.AddScoped<IService_Auth, Service_Auth>();
+builder.Services.AddScoped<IService_Order, Service_Order>();
+builder.Services.AddScoped<IService_Garden, Service_Garden>();
+builder.Services.AddSingleton<IService_DeviceSession, Service_DeviceSession>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddControllers();
+builder.Services.AddSignalR();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Gardeners API v1");
+    });
+}
+
+app.UseCors("AllowAll");
+
+app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapHub<GardenersCleanArchitecture.Api.Hubs.DeviceHub>("/hubs/devices");
+
+app.Run();
