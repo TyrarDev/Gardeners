@@ -12,6 +12,8 @@ namespace GardenersCleanArchitecture.Application.interfaces
         Task<bool> UpdateAuthBannerAsync(string bannerUrl);
         Task<DTO_CompanyInfo> GetCompanyInfoAsync();
         Task<bool> UpdateCompanyInfoAsync(DTO_CompanyInfo info);
+        Task<DTO_ShippingConfig> GetShippingConfigAsync();
+        Task<bool> UpdateShippingConfigAsync(DTO_ShippingConfig config);
         Task<string?> GetSettingValueAsync(string key);
         Task<bool> SetSettingValueAsync(string key, string value);
     }

@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using GardenersCleanArchitecture.Application.DTOs;
+using GardenersCleanArchitecture.Application.interfaces;
+
+namespace GardenersCleanArchitecture.Api.Controllers
+{
+    [Route("api/chatbot")]
+    [ApiController]
+    public class ChatBotController : ControllerBase
+    {
+        private readonly IService_ChatBot _serviceChatBot;
+
+        public ChatBotController(IService_ChatBot serviceChatBot)
+        {
+            _serviceChatBot = serviceChatBot;
+        }
+
+        [HttpPost("ask")]
+        public async Task<ActionResult<DTO_ChatBotResponse>> Ask([FromBody] DTO_ChatBotRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Message))
+            {
+                return BadRequest(new { message = "Nội dung câu hỏi không được để trống." });
+            }
+
+            var response = await _serviceChatBot.ProcessMessageAsync(request);
+            return Ok(response);
+        }
+
+        [HttpPost("ask-stream")]
+        public async Task AskStream([FromBody] DTO_ChatBotRequest request, System.Threading.CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(request.Message))
+            {
+                Response.StatusCode = 400;
+                await Response.WriteAsync("Nội dung câu hỏi không được để trống.", cancellationToken);
+                return;
+            }
+
+            Response.ContentType = "text/event-stream; charset=utf-8";
+            Response.Headers.Append("Cache-Control", "no-cache, no-transform");
+            Response.Headers.Append("Connection", "keep-alive");
+            Response.Headers.Append("X-Accel-Buffering", "no");
+
+            var options = new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            };
+
+            await foreach (var chunk in _serviceChatBot.ProcessMessageStreamAsync(request, cancellationToken))
+            {
+                var json = System.Text.Json.JsonSerializer.Serialize(chunk, options);
+                await Response.WriteAsync($"data: {json}\n\n", cancellationToken);
+                await Response.Body.FlushAsync(cancellationToken);
+            }
+        }
+
+        [HttpGet("knowledge")]
+        public async Task<ActionResult<List<DTO_KnowledgeItem>>> GetKnowledge([FromQuery] string? category = null, [FromQuery] string? keyword = null)
+        {
+            var items = await _serviceChatBot.GetKnowledgeBasesAsync(category, keyword);
+            return Ok(items);
+        }
+
+        [HttpPost("seed")]
+        public async Task<IActionResult> SeedKnowledge()
+        {
+            await _serviceChatBot.SeedDefaultKnowledgeIfEmptyAsync();
+            return Ok(new { message = "Đã khởi tạo tri thức tài liệu nội bộ thành công." });
+        }
+
+        [HttpGet("quick-prompts")]
+        public ActionResult<List<object>> GetQuickPrompts()
+        {
+            var prompts = new List<object>
+            {
+                new { text = "Cây Monstera bị vàng lá, thối rễ phải làm sao?", category = "Kiểng lá" },
+                new { text = "Cách ươm mầm hạt giống cà chua bi nảy mầm nhanh?", category = "Hạt giống" },
+                new { text = "Công thức pha dầu Neem trị bọ trĩ, rệp sáp?", category = "Sâu bệnh" },
+                new { text = "Chính sách đổi trả cây giống và freeship?", category = "Chính sách" },
+                new { text = "Hệ thống tưới tự động IoT hoạt động như thế nào?", category = "Thiết bị" }
+            };
+            return Ok(prompts);
+        }
+    }
+}

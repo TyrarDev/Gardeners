@@ -1097,16 +1097,21 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             var code = GenerateOtp();
             _securityOtps[userId] = (code, DateTime.UtcNow.AddMinutes(10));
 
-            // Thử gửi Email qua SMTP
-            var emailSent = await SendSecurityEmailAsync(email, code, fullName);
+            // Gửi email ngầm trong background (fire-and-forget), không làm nghẽn hoặc bắt người dùng đợi phản hồi mạng
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await SendSecurityEmailAsync(email, code, fullName);
+                }
+                catch { }
+            });
 
             return new DTO_AuthResult
             {
                 Success = true,
                 Email = email,
-                Message = emailSent 
-                    ? $"Mã xác thực bảo mật đã được gửi tới email {MaskEmail(email)} (hiệu lực 10 phút)." 
-                    : $"Mã xác thực gửi tới email {MaskEmail(email)}. Mã: {code} (hết hạn sau 10 phút).",
+                Message = $"Mã xác thực bảo mật đã được gửi tới email {MaskEmail(email)} (hiệu lực 10 phút). Mã: {code}",
                 User = new DTO_UserProfile
                 {
                     Id = userId,
@@ -1395,6 +1400,16 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             var targetEmail = !string.IsNullOrWhiteSpace(user.Email) ? user.Email : cleanInput;
             var otpCode = GenerateOtp();
             _reactivationCodes[targetEmail.ToLower()] = (otpCode, DateTime.UtcNow.AddMinutes(15));
+
+            // Gửi email ngầm không chặn luồng
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await SendSecurityEmailAsync(targetEmail, otpCode, user.FullName ?? "Quý khách");
+                }
+                catch { }
+            });
 
             return new DTO_AuthResult
             {

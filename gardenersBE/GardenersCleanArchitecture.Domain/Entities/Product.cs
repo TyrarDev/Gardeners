@@ -15,6 +15,7 @@ namespace GardenersCleanArchitecture.Domain.Entities
         public string UsageInstruction { get; set; }
         public bool IsCombo { get; set; }
         public Vector? Embedding { get; set; }
+        public bool IsActive { get; set; } = true;
         public DateTime CreatedProduct { get; set; }
 
         public virtual Category? Category { get; set; }

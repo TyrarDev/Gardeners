@@ -20,6 +20,7 @@ namespace GardenersCleanArchitecture.Persistence.DBContext
         public DbSet<Category> Categories { get; set; } = null!;
         public DbSet<Product> Products { get; set; } = null!;
         public DbSet<ProductVariant> ProductVariants { get; set; } = null!;
+        public DbSet<ProductPriceHistory> ProductPriceHistories { get; set; } = null!;
         public DbSet<ComboItem> ComboItems { get; set; } = null!;
         public DbSet<ProductReview> ProductReviews { get; set; } = null!;
 
@@ -32,10 +33,18 @@ namespace GardenersCleanArchitecture.Persistence.DBContext
         public DbSet<ChatMessage> ChatMessages { get; set; } = null!;
 
         public DbSet<SystemSetting> SystemSettings { get; set; } = null!;
+        public DbSet<AuditLog> AuditLogs { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // CÁCH 1: Add thủ công từng cấu hình (nếu muốn)
+            // modelBuilder.ApplyConfiguration(new Configurations.ProductPriceHistoryConfiguration());
+            // modelBuilder.ApplyConfiguration(new Configurations.OrderDetailConfiguration());
+
+            // CÁCH 2: Quét tự động toàn bộ file cấu hình trong Assembly (KHUYÊN DÙNG)
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
             // ==========================================
             // 2. CẤU HÌNH CƠ SỞ DỮ LIỆU & PGVECTOR

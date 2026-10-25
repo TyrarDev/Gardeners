@@ -58,6 +58,20 @@ namespace GardenersCleanArchitecture.Api.Controllers
             return Ok(new { success, data = info });
         }
 
+        [HttpGet("shipping-config")]
+        public async Task<ActionResult<DTO_ShippingConfig>> GetShippingConfig()
+        {
+            var config = await _serviceSetting.GetShippingConfigAsync();
+            return Ok(config);
+        }
+
+        [HttpPut("shipping-config")]
+        public async Task<IActionResult> UpdateShippingConfig([FromBody] DTO_ShippingConfig config)
+        {
+            var success = await _serviceSetting.UpdateShippingConfigAsync(config);
+            return Ok(new { success, data = config });
+        }
+
         [HttpGet("{key}")]
         public async Task<ActionResult<object>> GetSetting(string key)
         {

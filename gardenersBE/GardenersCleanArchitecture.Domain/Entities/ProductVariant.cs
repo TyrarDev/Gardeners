@@ -1,4 +1,5 @@
-﻿using System;
+using GardenersCleanArchitecture.Domain.Enum;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -19,14 +20,17 @@ namespace GardenersCleanArchitecture.Domain.Entities
 
         // 4. Giá bán cụ thể của biến thể này
         public decimal Price { get; set; }
-
+        public decimal? OriginalPrice { get; set; }
         // 5. Số lượng tồn kho thực tế của riêng biến thể này
         public int StockQuantity { get; set; }
+        public VariantStatus Status { get; set; }
 
         // --- Navigation Properties phục vụ EF Core ---
 
         // Trỏ ngược về Sản phẩm gốc
         public virtual Product? Product { get; set; }
         public virtual ICollection<ComboItem> ComboItems { get; set; } = new List<ComboItem>();
+        public virtual ICollection<ProductPriceHistory> PriceHistories { get; set; } = new List<ProductPriceHistory>();
+        public virtual ICollection<OrderDetail> OrderDetails { get; set; } = new List<OrderDetail>();
     }
 }

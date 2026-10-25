@@ -25,4 +25,12 @@ namespace GardenersCleanArchitecture.Application.DTOs
         public string Email { get; set; } = "hotro@gardeners.vn";
         public string OpeningHours { get; set; } = "08:00 - 21:00 (Cả Thứ 7, Chủ Nhật & Ngày Lễ)";
     }
+
+    public class DTO_ShippingConfig
+    {
+        public decimal FreeShippingThreshold { get; set; } = 300000;
+        public decimal StandardShippingFee { get; set; } = 30000;
+        public decimal ExpressShippingSurcharge { get; set; } = 25000;
+        public decimal DefaultDiscountPercent { get; set; } = 10;
+    }
 }

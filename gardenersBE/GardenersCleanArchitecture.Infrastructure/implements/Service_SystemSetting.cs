@@ -16,6 +16,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         private const string ANNOUNCEMENT_KEY = "TopBarAnnouncements";
         private const string AUTH_BANNER_KEY = "AuthBannerImage";
         private const string COMPANY_INFO_KEY = "CompanyInfo";
+        private const string SHIPPING_CONFIG_KEY = "ShippingConfig";
         private const string DEFAULT_AUTH_BANNER = "/images/auth_bg.jpg";
 
         private static readonly List<string> DefaultAnnouncements = new()
@@ -27,6 +28,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         };
 
         private static readonly DTO_CompanyInfo DefaultCompanyInfo = new();
+        private static readonly DTO_ShippingConfig DefaultShippingConfig = new();
 
         public Service_SystemSetting(AppDbContext context)
         {
@@ -111,6 +113,35 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             if (info == null) return false;
             var json = JsonSerializer.Serialize(info);
             return await SetSettingValueAsync(COMPANY_INFO_KEY, json);
+        }
+
+        public async Task<DTO_ShippingConfig> GetShippingConfigAsync()
+        {
+            try
+            {
+                var val = await GetSettingValueAsync(SHIPPING_CONFIG_KEY);
+                if (!string.IsNullOrWhiteSpace(val))
+                {
+                    var parsed = JsonSerializer.Deserialize<DTO_ShippingConfig>(val);
+                    if (parsed != null)
+                    {
+                        return parsed;
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback to default
+            }
+
+            return DefaultShippingConfig;
+        }
+
+        public async Task<bool> UpdateShippingConfigAsync(DTO_ShippingConfig config)
+        {
+            if (config == null) return false;
+            var json = JsonSerializer.Serialize(config);
+            return await SetSettingValueAsync(SHIPPING_CONFIG_KEY, json);
         }
 
         public async Task<string?> GetSettingValueAsync(string key)

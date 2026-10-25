@@ -172,7 +172,11 @@ builder.Services.AddScoped<IService_SystemSetting, Service_SystemSetting>();
 builder.Services.AddScoped<IService_Auth, Service_Auth>();
 builder.Services.AddScoped<IService_Order, Service_Order>();
 builder.Services.AddScoped<IService_Garden, Service_Garden>();
+builder.Services.AddScoped<IService_Product, Service_Product>();
+builder.Services.AddScoped<IService_ChatBot, Service_ChatBot>();
 builder.Services.AddSingleton<IService_DeviceSession, Service_DeviceSession>();
+
+builder.Services.AddHttpClient();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();

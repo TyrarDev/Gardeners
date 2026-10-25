@@ -13,8 +13,8 @@ using Pgvector;
 namespace GardenersCleanArchitecture.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261010124138_v1.0.0")]
-    partial class v100
+    [Migration("20261024080950_Add_OriginalPrice_To_ProductVariant")]
+    partial class Add_OriginalPrice_To_ProductVariant
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,6 +26,46 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NewValues")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OldValues")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TableName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AuditLogs");
+                });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.Category", b =>
                 {
@@ -253,20 +293,24 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ProductPriceHistoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProductVariantId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
-
-                    b.Property<decimal>("TotalPrice")
-                        .HasColumnType("numeric");
-
-                    b.Property<decimal>("UnitPrice")
-                        .HasColumnType("numeric");
 
                     b.HasKey("Id");
 
                     b.HasIndex("OrderId");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductPriceHistoryId");
+
+                    b.HasIndex("ProductVariantId");
 
                     b.ToTable("OrderDetails");
                 });
@@ -289,6 +333,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
 
                     b.Property<Vector>("Embedding")
                         .HasColumnType("vector(1536)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsCombo")
                         .HasColumnType("boolean");
@@ -314,6 +361,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000001"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Hạt giống cà chua bi F1 sinh trưởng mạnh",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Hạt giống Cà chua bi",
                             UsageInstruction = "Ngâm hạt trong nước ấm 2 sôi 3 lạnh khoảng 4 tiếng, sau đó ủ khăn ẩm."
@@ -324,6 +372,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000001"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Xà lách thủy canh hoặc thổ canh",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Hạt giống Xà lách lolo",
                             UsageInstruction = "Gieo trực tiếp lên giá thể ẩm, không cần ngâm ủ."
@@ -334,6 +383,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000001"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Dưa lưới ruột cam Nhật Bản",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Hạt giống Dưa lưới",
                             UsageInstruction = "Gieo hạt vào bầu ươm, giữ ẩm liên tục trong 3 ngày."
@@ -344,6 +394,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000002"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Đất chuyên trồng rau ăn lá",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Đất sạch Namix",
                             UsageInstruction = "Đổ trực tiếp vào chậu và gieo hạt, không cần trộn thêm phân."
@@ -354,6 +405,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000002"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Mụn dừa ép bánh chuyên dùng ươm hạt",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Mụn dừa đã xử lý Chát",
                             UsageInstruction = "Ngâm 1 bánh mụn dừa với 5 lít nước sạch trong 15 phút."
@@ -364,6 +416,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000002"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Đất chuyên trồng sen đá, bonsai",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Đất Akadama Nhật Bản",
                             UsageInstruction = "Trộn chung với đá Perlite theo tỷ lệ 7:3 để tăng độ thoát nước."
@@ -374,6 +427,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000003"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Phân hữu cơ vi sinh trùn quế 100%",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Phân trùn quế",
                             UsageInstruction = "Bón lót 1 lớp mỏng 2cm dưới đáy chậu hoặc bón thúc 2 tuần/lần."
@@ -384,6 +438,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000003"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Kích rễ, dưỡng hoa cho hoa hồng, lan",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Dịch chuối Humic",
                             UsageInstruction = "Pha 10ml dịch chuối với 1 lít nước, tưới gốc định kỳ 7 ngày 1 lần."
@@ -394,6 +449,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000004"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Chậu nhựa có màng lưới lót đáy chống ngập",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Chậu nhựa thông minh",
                             UsageInstruction = "Lắp lưới nhựa cách đáy 2cm trước khi đổ đất vào trồng."
@@ -404,10 +460,36 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             CategoryId = new Guid("22222222-0000-0000-0000-000000000004"),
                             CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Bình nhựa tưới cây có bơm áp lực tay",
+                            IsActive = true,
                             IsCombo = false,
                             Name = "Bình xịt phun sương 2L",
                             UsageInstruction = "Bơm nén khí 10-15 lần trước khi bóp cò tưới, xả khí sau khi dùng."
                         });
+                });
+
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductPriceHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductVariantId", "StartDate", "EndDate");
+
+                    b.ToTable("ProductPriceHistories");
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductReview", b =>
@@ -446,6 +528,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("OriginalPrice")
+                        .HasColumnType("numeric");
+
                     b.Property<decimal>("Price")
                         .HasColumnType("numeric");
 
@@ -454,6 +539,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
 
                     b.Property<string>("SKU")
                         .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
 
                     b.Property<int>("StockQuantity")
                         .HasColumnType("integer");
@@ -705,6 +793,15 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.ToTable("Vouchers");
                 });
 
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("GardenersCleanArchitecture.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.Category", b =>
                 {
                     b.HasOne("GardenersCleanArchitecture.Domain.Entities.Category", "ParentCategory")
@@ -784,9 +881,23 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("GardenersCleanArchitecture.Domain.Entities.ProductPriceHistory", "ProductPriceHistory")
+                        .WithMany("OrderDetails")
+                        .HasForeignKey("ProductPriceHistoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GardenersCleanArchitecture.Domain.Entities.ProductVariant", "ProductVariant")
+                        .WithMany("OrderDetails")
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Order");
 
                     b.Navigation("Product");
+
+                    b.Navigation("ProductPriceHistory");
+
+                    b.Navigation("ProductVariant");
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.Product", b =>
@@ -798,6 +909,17 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductPriceHistory", b =>
+                {
+                    b.HasOne("GardenersCleanArchitecture.Domain.Entities.ProductVariant", "ProductVariant")
+                        .WithMany("PriceHistories")
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProductVariant");
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductReview", b =>
@@ -872,9 +994,18 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.Navigation("ProductVariants");
                 });
 
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductPriceHistory", b =>
+                {
+                    b.Navigation("OrderDetails");
+                });
+
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductVariant", b =>
                 {
                     b.Navigation("ComboItems");
+
+                    b.Navigation("OrderDetails");
+
+                    b.Navigation("PriceHistories");
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.Role", b =>

@@ -9,7 +9,7 @@ using Pgvector;
 namespace GardenersCleanArchitecture.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class v100 : Migration
+    public partial class Add_OriginalPrice_To_ProductVariant : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -108,6 +108,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     UsageInstruction = table.Column<string>(type: "text", nullable: false),
                     IsCombo = table.Column<bool>(type: "boolean", nullable: false),
                     Embedding = table.Column<Vector>(type: "vector(1536)", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
                     CreatedProduct = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -161,7 +162,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     SKU = table.Column<string>(type: "text", nullable: true),
                     VariantName = table.Column<string>(type: "text", nullable: false),
                     Price = table.Column<decimal>(type: "numeric", nullable: false),
-                    StockQuantity = table.Column<int>(type: "integer", nullable: false)
+                    OriginalPrice = table.Column<decimal>(type: "numeric", nullable: true),
+                    StockQuantity = table.Column<int>(type: "integer", nullable: false),
+                    Status = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -172,6 +175,30 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                         principalTable: "Products",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "AuditLogs",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TableName = table.Column<string>(type: "text", nullable: false),
+                    Action = table.Column<string>(type: "text", nullable: false),
+                    PrimaryKey = table.Column<string>(type: "text", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: true),
+                    OldValues = table.Column<string>(type: "text", nullable: true),
+                    NewValues = table.Column<string>(type: "text", nullable: true),
+                    Reason = table.Column<string>(type: "text", nullable: true),
+                    IpAddress = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AuditLogs", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AuditLogs_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -307,6 +334,27 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ProductPriceHistories",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductVariantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Price = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    StartDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    EndDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ProductPriceHistories", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ProductPriceHistories_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "ChatMessages",
                 columns: table => new
                 {
@@ -333,9 +381,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     OrderId = table.Column<Guid>(type: "uuid", nullable: false),
                     ProductId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductVariantId = table.Column<Guid>(type: "uuid", nullable: true),
                     Quantity = table.Column<int>(type: "integer", nullable: false),
-                    UnitPrice = table.Column<decimal>(type: "numeric", nullable: false),
-                    TotalPrice = table.Column<decimal>(type: "numeric", nullable: false)
+                    ProductPriceHistoryId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -346,6 +394,18 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                         principalTable: "Orders",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_OrderDetails_ProductPriceHistories_ProductPriceHistoryId",
+                        column: x => x.ProductPriceHistoryId,
+                        principalTable: "ProductPriceHistories",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_OrderDetails_ProductVariants_ProductVariantId",
+                        column: x => x.ProductVariantId,
+                        principalTable: "ProductVariants",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_OrderDetails_Products_ProductId",
                         column: x => x.ProductId,
@@ -376,19 +436,19 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
 
             migrationBuilder.InsertData(
                 table: "Products",
-                columns: new[] { "Id", "CategoryId", "CreatedProduct", "Description", "Embedding", "IsCombo", "Name", "UsageInstruction" },
+                columns: new[] { "Id", "CategoryId", "CreatedProduct", "Description", "Embedding", "IsActive", "IsCombo", "Name", "UsageInstruction" },
                 values: new object[,]
                 {
-                    { new Guid("44444444-0000-0000-0000-000000000001"), new Guid("22222222-0000-0000-0000-000000000001"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Hạt giống cà chua bi F1 sinh trưởng mạnh", null, false, "Hạt giống Cà chua bi", "Ngâm hạt trong nước ấm 2 sôi 3 lạnh khoảng 4 tiếng, sau đó ủ khăn ẩm." },
-                    { new Guid("44444444-0000-0000-0000-000000000002"), new Guid("22222222-0000-0000-0000-000000000001"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Xà lách thủy canh hoặc thổ canh", null, false, "Hạt giống Xà lách lolo", "Gieo trực tiếp lên giá thể ẩm, không cần ngâm ủ." },
-                    { new Guid("44444444-0000-0000-0000-000000000003"), new Guid("22222222-0000-0000-0000-000000000001"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Dưa lưới ruột cam Nhật Bản", null, false, "Hạt giống Dưa lưới", "Gieo hạt vào bầu ươm, giữ ẩm liên tục trong 3 ngày." },
-                    { new Guid("44444444-0000-0000-0000-000000000004"), new Guid("22222222-0000-0000-0000-000000000002"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Đất chuyên trồng rau ăn lá", null, false, "Đất sạch Namix", "Đổ trực tiếp vào chậu và gieo hạt, không cần trộn thêm phân." },
-                    { new Guid("44444444-0000-0000-0000-000000000005"), new Guid("22222222-0000-0000-0000-000000000002"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Mụn dừa ép bánh chuyên dùng ươm hạt", null, false, "Mụn dừa đã xử lý Chát", "Ngâm 1 bánh mụn dừa với 5 lít nước sạch trong 15 phút." },
-                    { new Guid("44444444-0000-0000-0000-000000000006"), new Guid("22222222-0000-0000-0000-000000000002"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Đất chuyên trồng sen đá, bonsai", null, false, "Đất Akadama Nhật Bản", "Trộn chung với đá Perlite theo tỷ lệ 7:3 để tăng độ thoát nước." },
-                    { new Guid("44444444-0000-0000-0000-000000000007"), new Guid("22222222-0000-0000-0000-000000000003"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Phân hữu cơ vi sinh trùn quế 100%", null, false, "Phân trùn quế", "Bón lót 1 lớp mỏng 2cm dưới đáy chậu hoặc bón thúc 2 tuần/lần." },
-                    { new Guid("44444444-0000-0000-0000-000000000008"), new Guid("22222222-0000-0000-0000-000000000003"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Kích rễ, dưỡng hoa cho hoa hồng, lan", null, false, "Dịch chuối Humic", "Pha 10ml dịch chuối với 1 lít nước, tưới gốc định kỳ 7 ngày 1 lần." },
-                    { new Guid("44444444-0000-0000-0000-000000000009"), new Guid("22222222-0000-0000-0000-000000000004"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Chậu nhựa có màng lưới lót đáy chống ngập", null, false, "Chậu nhựa thông minh", "Lắp lưới nhựa cách đáy 2cm trước khi đổ đất vào trồng." },
-                    { new Guid("44444444-0000-0000-0000-000000000010"), new Guid("22222222-0000-0000-0000-000000000004"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Bình nhựa tưới cây có bơm áp lực tay", null, false, "Bình xịt phun sương 2L", "Bơm nén khí 10-15 lần trước khi bóp cò tưới, xả khí sau khi dùng." }
+                    { new Guid("44444444-0000-0000-0000-000000000001"), new Guid("22222222-0000-0000-0000-000000000001"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Hạt giống cà chua bi F1 sinh trưởng mạnh", null, true, false, "Hạt giống Cà chua bi", "Ngâm hạt trong nước ấm 2 sôi 3 lạnh khoảng 4 tiếng, sau đó ủ khăn ẩm." },
+                    { new Guid("44444444-0000-0000-0000-000000000002"), new Guid("22222222-0000-0000-0000-000000000001"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Xà lách thủy canh hoặc thổ canh", null, true, false, "Hạt giống Xà lách lolo", "Gieo trực tiếp lên giá thể ẩm, không cần ngâm ủ." },
+                    { new Guid("44444444-0000-0000-0000-000000000003"), new Guid("22222222-0000-0000-0000-000000000001"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Dưa lưới ruột cam Nhật Bản", null, true, false, "Hạt giống Dưa lưới", "Gieo hạt vào bầu ươm, giữ ẩm liên tục trong 3 ngày." },
+                    { new Guid("44444444-0000-0000-0000-000000000004"), new Guid("22222222-0000-0000-0000-000000000002"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Đất chuyên trồng rau ăn lá", null, true, false, "Đất sạch Namix", "Đổ trực tiếp vào chậu và gieo hạt, không cần trộn thêm phân." },
+                    { new Guid("44444444-0000-0000-0000-000000000005"), new Guid("22222222-0000-0000-0000-000000000002"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Mụn dừa ép bánh chuyên dùng ươm hạt", null, true, false, "Mụn dừa đã xử lý Chát", "Ngâm 1 bánh mụn dừa với 5 lít nước sạch trong 15 phút." },
+                    { new Guid("44444444-0000-0000-0000-000000000006"), new Guid("22222222-0000-0000-0000-000000000002"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Đất chuyên trồng sen đá, bonsai", null, true, false, "Đất Akadama Nhật Bản", "Trộn chung với đá Perlite theo tỷ lệ 7:3 để tăng độ thoát nước." },
+                    { new Guid("44444444-0000-0000-0000-000000000007"), new Guid("22222222-0000-0000-0000-000000000003"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Phân hữu cơ vi sinh trùn quế 100%", null, true, false, "Phân trùn quế", "Bón lót 1 lớp mỏng 2cm dưới đáy chậu hoặc bón thúc 2 tuần/lần." },
+                    { new Guid("44444444-0000-0000-0000-000000000008"), new Guid("22222222-0000-0000-0000-000000000003"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Kích rễ, dưỡng hoa cho hoa hồng, lan", null, true, false, "Dịch chuối Humic", "Pha 10ml dịch chuối với 1 lít nước, tưới gốc định kỳ 7 ngày 1 lần." },
+                    { new Guid("44444444-0000-0000-0000-000000000009"), new Guid("22222222-0000-0000-0000-000000000004"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Chậu nhựa có màng lưới lót đáy chống ngập", null, true, false, "Chậu nhựa thông minh", "Lắp lưới nhựa cách đáy 2cm trước khi đổ đất vào trồng." },
+                    { new Guid("44444444-0000-0000-0000-000000000010"), new Guid("22222222-0000-0000-0000-000000000004"), new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Bình nhựa tưới cây có bơm áp lực tay", null, true, false, "Bình xịt phun sương 2L", "Bơm nén khí 10-15 lần trước khi bóp cò tưới, xả khí sau khi dùng." }
                 });
 
             migrationBuilder.InsertData(
@@ -401,6 +461,11 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     { new Guid("33333333-0000-0000-0000-000000000003"), "Bình Thủy, Cần Thơ", null, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "tranthib@gmail.com", null, "Trần Thị B", null, true, false, "hashed_password_here", "0912345678", new Guid("11111111-0000-0000-0000-000000000002"), false, null },
                     { new Guid("33333333-0000-0000-0000-000000000004"), "Cái Răng, Cần Thơ", null, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "lehoangc@gmail.com", null, "Lê Hoàng C", null, true, false, "hashed_password_here", "0933334444", new Guid("11111111-0000-0000-0000-000000000002"), false, null }
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AuditLogs_UserId",
+                table: "AuditLogs",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Categories_ParentCategoryId",
@@ -438,6 +503,16 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                 column: "ProductId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_OrderDetails_ProductPriceHistoryId",
+                table: "OrderDetails",
+                column: "ProductPriceHistoryId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_OrderDetails_ProductVariantId",
+                table: "OrderDetails",
+                column: "ProductVariantId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Orders_OrderCode",
                 table: "Orders",
                 column: "OrderCode",
@@ -452,6 +527,11 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                 name: "IX_Orders_VoucherId",
                 table: "Orders",
                 column: "VoucherId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductPriceHistories_ProductVariantId_StartDate_EndDate",
+                table: "ProductPriceHistories",
+                columns: new[] { "ProductVariantId", "StartDate", "EndDate" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProductReviews_ProductId",
@@ -494,6 +574,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "AuditLogs");
+
+            migrationBuilder.DropTable(
                 name: "ChatMessages");
 
             migrationBuilder.DropTable(
@@ -518,13 +601,10 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                 name: "ChatSessions");
 
             migrationBuilder.DropTable(
-                name: "ProductVariants");
-
-            migrationBuilder.DropTable(
                 name: "Orders");
 
             migrationBuilder.DropTable(
-                name: "Products");
+                name: "ProductPriceHistories");
 
             migrationBuilder.DropTable(
                 name: "Users");
@@ -533,10 +613,16 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                 name: "Vouchers");
 
             migrationBuilder.DropTable(
-                name: "Categories");
+                name: "ProductVariants");
 
             migrationBuilder.DropTable(
                 name: "Roles");
+
+            migrationBuilder.DropTable(
+                name: "Products");
+
+            migrationBuilder.DropTable(
+                name: "Categories");
         }
     }
 }
