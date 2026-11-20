@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCategoryStore } from "@/stores/useCategoryStore";
+import { useSearchHistoryStore } from "@/stores/useSearchHistoryStore";
 
 interface MobileSearchModalProps {
   onClose: () => void;
@@ -49,29 +50,22 @@ export default function MobileSearchModal({
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
-  const [recentSearches, setRecentSearches] = useState<string[]>(DEFAULT_RECENT);
+  const { searches: recentSearches, addSearch, removeSearch, clearSearches: handleClearAllRecent } = useSearchHistoryStore();
 
   const handleSearchSubmit = (keyword: string) => {
     const trimmed = keyword.trim();
     if (!trimmed) return;
 
-    // Add to recent searches
-    setRecentSearches((prev) => {
-      const filtered = prev.filter((item) => item.toLowerCase() !== trimmed.toLowerCase());
-      return [trimmed, ...filtered].slice(0, 6);
-    });
+    // Add to persistent recent searches in localStorage
+    addSearch(trimmed);
 
     onClose();
-    router.push(`/category/all?search=${encodeURIComponent(trimmed)}`);
+    router.push(`/products?search=${encodeURIComponent(trimmed)}`);
   };
 
   const handleRemoveRecent = (itemToRemove: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setRecentSearches((prev) => prev.filter((item) => item !== itemToRemove));
-  };
-
-  const handleClearAllRecent = () => {
-    setRecentSearches([]);
+    removeSearch(itemToRemove);
   };
 
   // Matching categories when user types

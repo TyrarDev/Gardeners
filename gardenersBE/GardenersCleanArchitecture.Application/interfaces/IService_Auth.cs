@@ -23,6 +23,7 @@ namespace GardenersCleanArchitecture.Application.interfaces
         Task<DTO_AuthResult> DeleteAllPasskeysAsync(System.Guid userId);
         string GenerateRefreshToken();
         Task<DTO_AuthResult> RefreshTokenAsync(string refreshToken);
+        Task<int> GetRefreshTokenExpiryDaysAsync();
 
         // 60-Minute Security Session & 2FA
         Task<DTO_SecuritySessionStatus> GetSecuritySessionStatusAsync(System.Guid userId);

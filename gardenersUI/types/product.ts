@@ -24,6 +24,7 @@ export interface ProductItem {
   rating: number;
   reviewCount: number;
   imageUrl: string;
+  images?: string[];
   tag?: string;
   variants: ProductVariantItem[];
 }

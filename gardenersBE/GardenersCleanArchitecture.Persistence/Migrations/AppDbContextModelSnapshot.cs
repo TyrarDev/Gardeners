@@ -89,23 +89,119 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("22222222-0000-0000-0000-000000000001"),
+                            Id = new Guid("01941f29-7c00-763d-8569-8224c03fe008"),
                             Name = "Hạt giống"
                         },
                         new
                         {
-                            Id = new Guid("22222222-0000-0000-0000-000000000002"),
+                            Id = new Guid("01941f29-7c00-74d8-9e8d-60cd4d8b0233"),
                             Name = "Đất trồng & Giá thể"
                         },
                         new
                         {
-                            Id = new Guid("22222222-0000-0000-0000-000000000003"),
+                            Id = new Guid("01941f29-7c00-7983-83a6-37c9961f62ed"),
                             Name = "Phân bón & Thuốc"
                         },
                         new
                         {
-                            Id = new Guid("22222222-0000-0000-0000-000000000004"),
+                            Id = new Guid("01941f29-7c00-757c-8882-9aef87c1b277"),
                             Name = "Chậu & Dụng cụ"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-794a-b263-fcb97250b1bf"),
+                            Name = "Rau ăn lá",
+                            ParentId = new Guid("01941f29-7c00-763d-8569-8224c03fe008")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            Name = "Củ & Quả",
+                            ParentId = new Guid("01941f29-7c00-763d-8569-8224c03fe008")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7176-96e8-312bc48d1d67"),
+                            Name = "Hoa & Cây kiểng",
+                            ParentId = new Guid("01941f29-7c00-763d-8569-8224c03fe008")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-701c-8371-a7620387d607"),
+                            Name = "Rau gia vị & Thảo mộc",
+                            ParentId = new Guid("01941f29-7c00-763d-8569-8224c03fe008")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71e4-ba35-a8a92511886d"),
+                            Name = "Đất sạch hữu cơ vi sinh",
+                            ParentId = new Guid("01941f29-7c00-74d8-9e8d-60cd4d8b0233")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75ce-90d4-d81eae65ec03"),
+                            Name = "Mụn & Xơ dừa xử lý",
+                            ParentId = new Guid("01941f29-7c00-74d8-9e8d-60cd4d8b0233")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-737d-a8c9-9468e6e463ab"),
+                            Name = "Giá thể sen đá & Bonsai",
+                            ParentId = new Guid("01941f29-7c00-74d8-9e8d-60cd4d8b0233")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75fe-996e-c05a2d9d8860"),
+                            Name = "Đá khoáng Perlite & Pumice",
+                            ParentId = new Guid("01941f29-7c00-74d8-9e8d-60cd4d8b0233")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e3d-a54d-5ca251c68788"),
+                            Name = "Phân hữu cơ & Trùn quế",
+                            ParentId = new Guid("01941f29-7c00-7983-83a6-37c9961f62ed")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78ab-aa28-c03a9fef9109"),
+                            Name = "Phân bón lá & Dịch chuối",
+                            ParentId = new Guid("01941f29-7c00-7983-83a6-37c9961f62ed")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79ae-b421-292ec723c1a4"),
+                            Name = "Phân tan chậm thông minh",
+                            ParentId = new Guid("01941f29-7c00-7983-83a6-37c9961f62ed")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-767e-afca-d2cb9eb69efa"),
+                            Name = "Thuốc sinh học & Dầu Neem",
+                            ParentId = new Guid("01941f29-7c00-7983-83a6-37c9961f62ed")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72db-b4b3-1da9f51f2e32"),
+                            Name = "Chậu thông minh & Khay ươm",
+                            ParentId = new Guid("01941f29-7c00-757c-8882-9aef87c1b277")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76a9-835c-0bcc807bc5b1"),
+                            Name = "Chậu đất nung Terracotta",
+                            ParentId = new Guid("01941f29-7c00-757c-8882-9aef87c1b277")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cbb-934f-4ac66f86d1a1"),
+                            Name = "Kéo cắt cành & Tỉa nhánh",
+                            ParentId = new Guid("01941f29-7c00-757c-8882-9aef87c1b277")
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ca8-93d3-864a877dbfce"),
+                            Name = "Bình tưới & Dụng cụ làm vườn",
+                            ParentId = new Guid("01941f29-7c00-757c-8882-9aef87c1b277")
                         });
                 });
 
@@ -138,6 +234,9 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
 
                     b.Property<string>("SessionToken")
                         .IsRequired()
@@ -354,113 +453,2290 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000001"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000001"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Hạt giống cà chua bi F1 sinh trưởng mạnh",
+                            Id = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            CategoryId = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Hạt giống cà chua bi F1 giống ngọt, sai quả, quả đỏ mọng giòn tan, kháng bệnh héo xanh vi khuẩn cực tốt.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Hạt giống Cà chua bi",
-                            UsageInstruction = "Ngâm hạt trong nước ấm 2 sôi 3 lạnh khoảng 4 tiếng, sau đó ủ khăn ẩm."
+                            UsageInstruction = "Ngâm hạt trong nước ấm 2 sôi 3 lạnh khoảng 4 tiếng, ủ khăn ẩm 24h trước khi gieo vào khay ươm."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000002"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000001"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Xà lách thủy canh hoặc thổ canh",
+                            Id = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            CategoryId = new Guid("01941f29-7c00-794a-b263-fcb97250b1bf"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Xà lách xoăn Lollo xanh & tím nhập khẩu, lá giòn ngọt không đắng, thích hợp trồng thủy canh hoặc thổ canh ban công.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Hạt giống Xà lách lolo",
-                            UsageInstruction = "Gieo trực tiếp lên giá thể ẩm, không cần ngâm ủ."
+                            UsageInstruction = "Gieo trực tiếp lên giá thể ẩm, che râm 2 ngày đầu, sau đó mang ra nơi có nắng nhẹ buổi sáng."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000003"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000001"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Dưa lưới ruột cam Nhật Bản",
+                            Id = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            CategoryId = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Dưa lưới ruột cam giống F1 Nhật Bản, vân lưới dày đẹp, độ ngọt Brix > 14%, hương thơm ngào ngạt.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Hạt giống Dưa lưới",
-                            UsageInstruction = "Gieo hạt vào bầu ươm, giữ ẩm liên tục trong 3 ngày."
+                            UsageInstruction = "Gieo hạt vào bầu ươm viên nén, tưới ẩm vừa đủ, bấm ngọn giữ nhánh chính khi cây leo giàn đạt 1m."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000004"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000002"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Đất chuyên trồng rau ăn lá",
+                            Id = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            CategoryId = new Guid("01941f29-7c00-794a-b263-fcb97250b1bf"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Cải ngọt bẹ xanh dày cọng, sinh trưởng siêu nhanh 25-30 ngày thu hoạch, vị ngọt thanh không xơ.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Cải ngọt F1",
+                            UsageInstruction = "Gieo sạ thưa trên bề mặt đất sạch Namix, tưới nước 2 lần/ngày sáng sớm và chiều mát."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            CategoryId = new Guid("01941f29-7c00-794a-b263-fcb97250b1bf"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Rau muống cọng nhỏ lá tre truyền thống, giòn ngon đặc biệt khi xào tỏi hoặc nấu canh, tái sinh cắt ăn 4-5 lứa.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Rau muống lá tre",
+                            UsageInstruction = "Ngâm hạt 3-6 giờ trong nước ấm, gieo thành từng rãnh cách nhau 10cm, bón lót phân trùn quế."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            CategoryId = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Dưa chuột bao tử giòn ngọt, tự thụ phấn không cần côn trùng, cho quả chùm từ nách lá, cực kỳ năng suất.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Dưa leo baby F1",
+                            UsageInstruction = "Làm giàn leo chữ A hoặc lưới đan, tưới đủ ẩm mỗi ngày, bón thúc phân hữu cơ khi cây bắt đầu ra hoa."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            CategoryId = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Ớt chỉ thiên quả chỉ thiên sai trĩu cành, vị cay nồng đặc trưng, kháng bệnh thán thư và xoăn ngọn lá.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Ớt hiểm siêu cay F1",
+                            UsageInstruction = "Ủ hạt nứt nanh rồi gieo vào chậu, đặt nơi đón nhiều ánh nắng trực tiếp từ 6-8 tiếng/ngày."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            CategoryId = new Guid("01941f29-7c00-701c-8371-a7620387d607"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Thảo mộc hương thảo Tây Ban Nha, hương thơm tinh dầu quyến rũ đuổi muỗi, dùng ướp bò bít tết thượng hạng.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Hương thảo Rosemary",
+                            UsageInstruction = "Dùng giá thể thoát nước nhanh (Akadama + Perlite), chỉ tưới khi đất khô hẳn, tránh úng rễ."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            CategoryId = new Guid("01941f29-7c00-701c-8371-a7620387d607"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bạc hà Âu cay thơm the mát, pha trà thảo mộc, sinh tố detox giải nhiệt mùa hè, lan nhánh bò cực khỏe.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Bạc hà Peppermint",
+                            UsageInstruction = "Gieo trên đất ẩm tơi xốp, ngắt ngọn tỉa cành thường xuyên để kích thích cây đâm chồi nhánh mới."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            CategoryId = new Guid("01941f29-7c00-7176-96e8-312bc48d1d67"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Hướng dương lùn trồng chậu để bàn cao 35-45cm, bông to màu vàng rực rỡ, nở bền đẹp đón Tết và trang trí nhà.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Hoa hướng dương lùn",
+                            UsageInstruction = "Mỗi chậu trồng 1-2 cây, bón bổ sung phân NPK tan chậm khi cây bắt đầu hình thành nụ hoa chính."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            CategoryId = new Guid("01941f29-7c00-71e4-ba35-a8a92511886d"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Đất sạch hữu cơ chuyên trồng rau ăn lá phối trộn mụn dừa, trùn quế, vỏ trấu hun và vi sinh vật đối kháng Trichoderma.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Đất sạch Namix",
-                            UsageInstruction = "Đổ trực tiếp vào chậu và gieo hạt, không cần trộn thêm phân."
+                            UsageInstruction = "Đổ trực tiếp vào khay chậu và gieo hạt, không cần pha trộn thêm bất kỳ loại phân lót nào."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000005"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000002"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Mụn dừa ép bánh chuyên dùng ươm hạt",
+                            Id = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            CategoryId = new Guid("01941f29-7c00-75ce-90d4-d81eae65ec03"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Mụn dừa ép bánh tiện lợi được rửa sạch chất Tannin và Lignin gây chát, EC < 0.5mS/cm, xốp mềm giữ ẩm tối ưu.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Mụn dừa đã xử lý Chát",
-                            UsageInstruction = "Ngâm 1 bánh mụn dừa với 5 lít nước sạch trong 15 phút."
+                            UsageInstruction = "Ngâm 1 bánh mụn dừa với 4-5 lít nước sạch trong 10-15 phút, bánh sẽ nở bung gấp 5-6 lần."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000006"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000002"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Đất chuyên trồng sen đá, bonsai",
+                            Id = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            CategoryId = new Guid("01941f29-7c00-737d-a8c9-9468e6e463ab"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Đất sét nung tự nhiên vùng núi lửa Nhật Bản, cấu trúc hạt xốp cứng giữ ẩm và dưỡng chất nhưng không hề ngập úng.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Đất Akadama Nhật Bản",
-                            UsageInstruction = "Trộn chung với đá Perlite theo tỷ lệ 7:3 để tăng độ thoát nước."
+                            UsageInstruction = "Dùng nguyên chất hoặc trộn với đá Pumice tỉ lệ 6:4 để trồng sen đá, xương rồng, bonsai rễ trần."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000007"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000003"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Phân hữu cơ vi sinh trùn quế 100%",
+                            Id = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            CategoryId = new Guid("01941f29-7c00-75fe-996e-c05a2d9d8860"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Đá khoáng trương nở nhiệt độ cao, hạt xốp trắng vô trùng, giúp đất thông thoáng khí gấp 3 lần, rễ cây đâm tủa cực mạnh.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Đá trân châu Perlite siêu nhẹ",
+                            UsageInstruction = "Trộn tỉ lệ 20% - 30% vào đất sạch hoặc mụn xơ dừa trước khi gieo trồng kiểng lá, hoa hồng."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            CategoryId = new Guid("01941f29-7c00-75fe-996e-c05a2d9d8860"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Đá bọt núi lửa tự nhiên giàu khoáng chất vi lượng, hạt cứng không rã mục, tạo độ tơi xốp vĩnh cửu cho chậu kiểng.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Đá Pumice bọt núi lửa Thổ Nhĩ Kỳ",
+                            UsageInstruction = "Lót đáy chậu 2cm để thoát nước chống thối rễ, hoặc trộn vào giá thể sen đá tỉ lệ 30%."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            CategoryId = new Guid("01941f29-7c00-737d-a8c9-9468e6e463ab"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Vỏ thông tự nhiên đã qua sấy nhiệt độ cao diệt trừ nấm mốc sâu bọ, chứa resin tự nhiên giúp kháng khuẩn rễ lan.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Vỏ thông Eco Bark khử trùng",
+                            UsageInstruction = "Ngâm nước 30 phút trước khi vào chậu hoa lan hoặc rải mặt chậu Monstera giữ ẩm thẩm mỹ."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            CategoryId = new Guid("01941f29-7c00-75ce-90d4-d81eae65ec03"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Trấu được đốt yếm khí thành than sinh học biochar, giàu Kali hữu cơ, giúp đất xốp tơi và giữ phân bón không trôi.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Trấu hun nguyên cánh vô trùng",
+                            UsageInstruction = "Trộn 10-15% vào đất trồng rau, hoa kiểng hoặc rải một lớp mỏng xua đuổi ốc sên cắn lá."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            CategoryId = new Guid("01941f29-7c00-71e4-ba35-a8a92511886d"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Đất thịt phù sa phối trộn phân bò hoai mục và khoáng vi lượng, đầm rễ, thích hợp trồng hoa hồng, cây ăn trái chậu to.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Đất sạch hữu cơ vi sinh MultiSoil",
+                            UsageInstruction = "Bón lót đáy chậu một lớp phân trùn quế rồi cho đất vào trồng cây, tưới đẫm nước định hình rễ."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            CategoryId = new Guid("01941f29-7c00-7e3d-a54d-5ca251c68788"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Phân trùn quế nguyên chất 100% giàu Acid Humic, Fulvic và hệ vi sinh vật đối kháng, an toàn tuyệt đối cho rau sạch.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Phân trùn quế",
-                            UsageInstruction = "Bón lót 1 lớp mỏng 2cm dưới đáy chậu hoặc bón thúc 2 tuần/lần."
+                            UsageInstruction = "Rải một lớp mỏng 1-2cm lên mặt chậu định kỳ 2 tuần/lần hoặc trộn 20% khi thay đất mới."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000008"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000003"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Kích rễ, dưỡng hoa cho hoa hồng, lan",
+                            Id = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            CategoryId = new Guid("01941f29-7c00-78ab-aa28-c03a9fef9109"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Dịch chuối ủ men vi sinh hữu cơ cô đặc bổ sung Kali hữu cơ, Kích rễ bật mầm chồi, hoa nở to thắm màu lâu tàn.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Dịch chuối Humic",
-                            UsageInstruction = "Pha 10ml dịch chuối với 1 lít nước, tưới gốc định kỳ 7 ngày 1 lần."
+                            UsageInstruction = "Pha 10-15ml dịch chuối với 1 lít nước sạch, tưới gốc hoặc phun lá vào sáng sớm định kỳ mỗi tuần."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000009"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000004"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Chậu nhựa có màng lưới lót đáy chống ngập",
+                            Id = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            CategoryId = new Guid("01941f29-7c00-767e-afca-d2cb9eb69efa"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Tinh dầu Neem Ấn Độ nguyên chất ép lạnh 100%, khắc tinh của bọ trĩ, nhện đỏ, rệp sáp, an toàn không độc hại.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Dầu Neem nguyên chất ép lạnh Neem Oil",
+                            UsageInstruction = "Pha 5ml dầu Neem + 5ml nước rửa chén hữu cơ vào 1L nước, lắc tan thành màu sữa rồi phun đều 2 mặt lá."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            CategoryId = new Guid("01941f29-7c00-767e-afca-d2cb9eb69efa"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Vi sinh vật hữu ích đối kháng nấm Fusarium, Phytophthora gây vàng lá thối rễ, lở cổ rễ trên cà chua, dưa leo, hoa hồng.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Chế phẩm Trichoderma kháng nấm rễ",
+                            UsageInstruction = "Hòa 20g bột với 10L nước tưới đẫm gốc cây định kỳ 15-20 ngày/lần hoặc trộn vào đất ủ phân hữu cơ."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            CategoryId = new Guid("01941f29-7c00-79ae-b421-292ec723c1a4"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Phân bón thông minh bọc màng polymer tan chậm có kiểm soát suốt 6 tháng, phóng thích dưỡng chất đều đặn theo nhiệt độ.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Phân tan chậm Osmocote Hà Lan 14-14-14",
+                            UsageInstruction = "Rải 5-10 hạt quanh gốc chậu sen đá hoặc vùi 1 muỗng cà phê dưới mép chậu kiểng lá, tưới nước bình thường."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            CategoryId = new Guid("01941f29-7c00-78ab-aa28-c03a9fef9109"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Chiết xuất đạm thủy phân từ cá nước ngọt bổ sung Amino Acid, giúp lá cây xanh dày mướt, đọt mập khỏe mượt mà.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Đạm cá hữu cơ đậm đặc Fish Emulsion",
+                            UsageInstruction = "Pha loãng 10ml cho bình 2L nước, phun ướt đều tán lá lúc trời râm mát mỗi 7-10 ngày một lần."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            CategoryId = new Guid("01941f29-7c00-7e3d-a54d-5ca251c68788"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Phân bò ủ hoai mục bằng chế phẩm sinh học loại bỏ cỏ dại mầm bệnh, tơi xốp giàu mùn hữu cơ tái sinh đất bạc màu.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Phân bò vi sinh đã qua xử lý hoai mục",
+                            UsageInstruction = "Trộn 15-20% vào đất trồng hoặc xới nhẹ quanh gốc cây ăn quả, bón 1-2 bát con mỗi gốc."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            CategoryId = new Guid("01941f29-7c00-78ab-aa28-c03a9fef9109"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Phân bón dinh dưỡng cân đối N-P-K kết hợp vi lượng Chelate chống rụng hoa rụng trái, tan nhanh 100% không cặn.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Phân bón NPK vi sinh 20-20-20 TE hòa tan",
+                            UsageInstruction = "Pha 1-2g cho 1 lít nước sạch, tưới gốc hoặc phun dưỡng lá vào giai đoạn cây chuẩn bị trổ hoa."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            CategoryId = new Guid("01941f29-7c00-72db-b4b3-1da9f51f2e32"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Chậu nhựa PP nguyên sinh cao cấp có vỉ thoát nước trữ nước chống úng rễ, chống tràn nước ra sàn ban công chung cư.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Chậu nhựa thông minh",
-                            UsageInstruction = "Lắp lưới nhựa cách đáy 2cm trước khi đổ đất vào trồng."
+                            UsageInstruction = "Lắp lưới nhựa cách đáy chậu trước khi đổ đất, nút xả đáy có thể tháo linh hoạt khi mùa mưa nhiều."
                         },
                         new
                         {
-                            Id = new Guid("44444444-0000-0000-0000-000000000010"),
-                            CategoryId = new Guid("22222222-0000-0000-0000-000000000004"),
-                            CreatedProduct = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Bình nhựa tưới cây có bơm áp lực tay",
+                            Id = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            CategoryId = new Guid("01941f29-7c00-7ca8-93d3-864a877dbfce"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bình tưới cây có bơm nén khí áp lực tay, đầu vòi đồng điều chỉnh tia phun sương mịn hoặc tia nước xa 5 mét.",
                             IsActive = true,
                             IsCombo = false,
                             Name = "Bình xịt phun sương 2L",
-                            UsageInstruction = "Bơm nén khí 10-15 lần trước khi bóp cò tưới, xả khí sau khi dùng."
+                            UsageInstruction = "Bơm piston 10-15 lần để nén áp lực, khóa cò tự động rảnh tay khi phun tưới diện tích rộng."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            CategoryId = new Guid("01941f29-7c00-76a9-835c-0bcc807bc5b1"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Chậu gốm đất nung nhập khẩu nung nhiệt độ cao, thành chậu xốp thoáng khí hút ẩm tự nhiên, phong cách mộc mạc châu Âu.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Chậu đất nung Terracotta phong cách Vintage",
+                            UsageInstruction = "Thích hợp trồng sen đá, xương rồng, hương thảo, bonsai nhỏ để bàn làm việc hoặc kệ sách."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            CategoryId = new Guid("01941f29-7c00-7cbb-934f-4ac66f86d1a1"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bộ dụng cụ gồm xẻng xúc đất, cào xới đất và mũi chỉ nhổ cỏ bằng Inox 304 không gỉ sét, cán gỗ sồi cầm êm đầm tay.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Bộ 3 dụng cụ làm vườn mini Inox cán gỗ",
+                            UsageInstruction = "Dùng sang chậu, xới xáo đất bề mặt và bón phân cho chậu cây cảnh ban công căn hộ tiện lợi."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            CategoryId = new Guid("01941f29-7c00-7cbb-934f-4ac66f86d1a1"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Kéo cắt tỉa cành trợ lực thép SK5 Nhật Bản tôi cao tần sắc bén, cắt cành cứng đường kính 20mm ngọt lịm không dập cành.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Kéo cắt tỉa cành cây thép Nhật SK5",
+                            UsageInstruction = "Mở chốt an toàn trước khi bấm cắt, lau sạch nhựa cây và nhỏ dầu bảo dưỡng sau mỗi lần sử dụng."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            CategoryId = new Guid("01941f29-7c00-7ca8-93d3-864a877dbfce"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bình tưới vòi sen dáng dài Bắc Âu cổ điển bằng inox sơn tĩnh điện cao cấp, dòng nước êm dịu không làm xói đất rễ non.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Bình tưới cây vòi sen inox cán dài 1.5L",
+                            UsageInstruction = "Đổ nước sạch vào bình, nghiêng nhẹ để tưới sát gốc cây treo hoặc chậu để bàn không bắn bẩn ra ngoài."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            CategoryId = new Guid("01941f29-7c00-72db-b4b3-1da9f51f2e32"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Khay ươm hạt nhựa PET đen dẻo dai tái sử dụng nhiều mùa, lỗ thoát nước đáy chuẩn giúp bầu rễ thông thoáng.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Khay ươm hạt giống 50 lỗ nhựa dẻo",
+                            UsageInstruction = "Cho mụn dừa hoặc đất tribat vào từng lỗ, gieo 1-2 hạt mỗi ô rồi tưới phun sương ẩm đều khay."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            CategoryId = new Guid("01941f29-7c00-7cbb-934f-4ac66f86d1a1"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Trụ quấn xơ dừa tự nhiên lõi ống PVC nối dài được, hút ẩm giữ nước giúp rễ khí sinh kiểng lá Monstera bám leo phát triển lá to.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Trụ xơ dừa leo giàn Monstera 80cm",
+                            UsageInstruction = "Cắm trụ thẳng đứng vào giữa chậu cây, dùng dây quấn cố định thân kiểng lá sát bề mặt xơ dừa."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            CategoryId = new Guid("01941f29-7c00-72db-b4b3-1da9f51f2e32"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Gói giải pháp trọn vẹn dành cho ban công: Gồm 2 chậu thông minh trữ nước, 2 bao đất sạch Namix 20dm³, 1 túi phân trùn quế 2kg và 3 gói hạt giống rau ăn lá F1.",
+                            IsActive = true,
+                            IsCombo = true,
+                            Name = "Combo Vườn Rau Ban Công Thông Minh",
+                            UsageInstruction = "Lắp màng trữ nước dưới đáy chậu, đổ đất sạch Namix, gieo hạt giống và rải một lớp mụn dừa giữ ẩm trên cùng."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-714d-a1cd-dc0b8647c618"),
+                            CategoryId = new Guid("01941f29-7c00-7e3d-a54d-5ca251c68788"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bộ 3 sản phẩm hàng đầu: 1 Chai Dịch chuối Humic 500ml kích rễ sai nụ, 1 Chai Dầu neem nguyên chất phòng trừ sâu bọ trĩ, 1 Kéo tỉa cành thép SK5 Nhật Bản.",
+                            IsActive = true,
+                            IsCombo = true,
+                            Name = "Combo Chăm Sóc Hoa Hồng & Cây Cảnh Toàn Diện",
+                            UsageInstruction = "Cắt tỉa cành tăm hoa tàn bằng kéo SK5, định kỳ 7 ngày tưới gốc dịch chuối và phun dầu neem vào chiều mát."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            CategoryId = new Guid("01941f29-7c00-737d-a8c9-9468e6e463ab"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Set trồng sen đá hoàn chỉnh: 1 Túi Đất Akadama Nhật 2L, 1 Túi Đá Pumice 2kg, 2 Chậu đất nung Terracotta Vintage và 1 Hũ phân tan chậm Osmocote Hà Lan.",
+                            IsActive = true,
+                            IsCombo = true,
+                            Name = "Combo Sen Đá & Kiểng Lá Để Bàn",
+                            UsageInstruction = "Trộn Akadama và Pumice theo tỷ lệ 1:1, trồng sen đá vào chậu đất nung, rải 5 hạt phân tan chậm quanh gốc."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            CategoryId = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Dâu tây đỏ F1 Tochiotome Nhật Bản ngọt thơm, quả to đều mọng nước, sinh trưởng khỏe, chịu nhiệt tốt thích hợp trồng chậu ban công.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Dâu tây đỏ F1 Nhật Bản",
+                            UsageInstruction = "Ngâm hạt trong nước ấm 4 tiếng, ủ ngăn mát tủ lạnh 3 ngày kích nảy mầm trước khi gieo vào giá thể ẩm mịn."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            CategoryId = new Guid("01941f29-7c00-794a-b263-fcb97250b1bf"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Cải xoăn Kale khủng long giàu vitamin và khoáng chất, lá dợn sóng xanh thẫm, thu hoạch tỉa lá ăn quanh năm liên tục 6-8 tháng.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Cải kale xoăn Khủng Long Tuscan",
+                            UsageInstruction = "Gieo trực tiếp vào khay ươm sâu 0.5cm, tưới ẩm hàng ngày. Sang chậu sau 15-20 ngày khi cây có 4 lá thật."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            CategoryId = new Guid("01941f29-7c00-7707-8725-f29749cfc816"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Giống đậu bắp đỏ Rubi độc lạ giàu anthocyanin chống oxy hóa, quả mềm ngọt không xơ, cây kháng bệnh phấn trắng xuất sắc.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Hạt giống Đậu bắp đỏ F1 siêu năng suất",
+                            UsageInstruction = "Ngâm hạt trong nước ấm 30 độ C trong 6 giờ, ủ nứt nanh rồi gieo mỗi hốc 1 hạt."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            CategoryId = new Guid("01941f29-7c00-75fe-996e-c05a2d9d8860"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Rêu dớn trắng tự nhiên nhập khẩu Chile sợi dài xốp, tiệt trùng sạch mầm bệnh, giữ ẩm tối đa và kháng khuẩn tự nhiên cho rễ lan & kiểng lá.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Dớn trắng Chi-lê Sphagnum Moss cao cấp",
+                            UsageInstruction = "Ngâm nước sạch 10-15 phút để dớn nở phồng, vắt ráo rồi quấn bầu rễ lan, lót đáy chậu hoặc bọc trụ trèo Monstera."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            CategoryId = new Guid("01941f29-7c00-75fe-996e-c05a2d9d8860"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Khoáng chất Silicat ngậm nước nung nở cấu trúc nhiều tầng xốp nhẹ, trao đổi ion Cation (CEC) cực cao, giữ ẩm và kích hoạt ra rễ thần tốc.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Đá khoáng Vermiculite ươm mầm giữ ẩm",
+                            UsageInstruction = "Phối trộn 20-30% cùng đá Perlite và mụn dừa làm giá thể ươm hạt giống, giâm cành hoặc rải mặt chậu giữ ẩm."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            CategoryId = new Guid("01941f29-7c00-7e3d-a54d-5ca251c68788"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Phân dơi hoang dã sấy khô tiệt trùng giàu Lân tự nhiên (P2O5 > 10%) và vi lượng quý, giúp kích rễ cực mạnh, thúc hoa sai quả ngọt và bền màu.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Phân dơi hữu cơ sấy khô nguyên chất",
+                            UsageInstruction = "Bón lót 50g/gốc hoặc rải 1 muỗng canh quanh rìa chậu mỗi 20 ngày/lần, tưới nước sau khi bón."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            CategoryId = new Guid("01941f29-7c00-767e-afca-d2cb9eb69efa"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Dung dịch hạt nano bạc đồng kích thước siêu nhỏ phá hủy màng tế bào nấm khuẩn, đặc trị thán thư, đốm lá, rỉ sắt an toàn không tồn dư hóa chất.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Chế phẩm Nano Bạc đồng trị nấm khuẩn sinh học",
+                            UsageInstruction = "Pha 15-20ml cho bình 2L nước, phun ướt đều 2 mặt lá vào sáng sớm hoặc chiều râm mát khi xuất hiện vết đốm bệnh."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            CategoryId = new Guid("01941f29-7c00-7cbb-934f-4ac66f86d1a1"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Dụng cụ kiểm tra độ ẩm, độ pH và cường độ ánh sáng của đất với 2 đầu dò kép kim loại nhạy bén, hoạt động bằng nguyên lý điện hóa không cần dùng pin.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Đồng hồ đo độ ẩm & pH đất 3 trong 1",
+                            UsageInstruction = "Cắm sâu 2 que kim loại khoảng 5-10cm vào đất ẩm gần vùng rễ, gạt công tắc chọn đo pH hoặc Độ ẩm để đọc chỉ số hiển thị."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            CategoryId = new Guid("01941f29-7c00-7cbb-934f-4ac66f86d1a1"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Bộ phụ kiện định hình thân cây gồm 50 kẹp nhựa mở nhanh và 50 sợi dây thít cốt nhựa bọc kẽm uốn dẻo, cố định cành cà chua, hoa hồng vào giàn leo.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Bộ kẹp dây leo & Dây thít làm vườn 100 cái",
+                            UsageInstruction = "Bóp nhẹ khóa kẹp để ôm gọn cành cây vào cọc chống hoặc trụ giàn, không siết chặt làm tổn thương thân mềm."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            CategoryId = new Guid("01941f29-7c00-72db-b4b3-1da9f51f2e32"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Chậu nhựa PP chịu nhiệt dẻo dai thiết kế ốp sát lan can hoặc tường, có móc kim loại sơn tĩnh điện và vỉ trữ nước chống tràn thông minh.",
+                            IsActive = true,
+                            IsCombo = false,
+                            Name = "Chậu treo ban công bán nguyệt gắn lan can",
+                            UsageInstruction = "Móc chắc chắn vào thanh nan lan can ban công (rộng từ 3-8cm), lót đáy chậu và trồng dạ yến thảo, dâu tây hoặc rau gia vị."
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            CategoryId = new Guid("01941f29-7c00-72db-b4b3-1da9f51f2e32"),
+                            CreatedProduct = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Trọn gói trồng dâu tây sai trĩu quả: 2 Chậu treo bán nguyệt ban công, 1 Gói hạt giống dâu tây đỏ F1 Nhật Bản Tochiotome, 1 Bao đất Namix chuyên quả mọng và 1 Hũ phân dơi hữu cơ 500g.",
+                            IsActive = true,
+                            IsCombo = true,
+                            Name = "Combo Tự Tay Trồng Dâu Tây Ban Công",
+                            UsageInstruction = "Đổ đất Namix vào 2 chậu bán nguyệt, gieo hạt giống dâu tây đã kích mầm, bón lót 1 thìa phân dơi và treo lên lan can ngập tràn ánh nắng."
+                        });
+                });
+
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsMain")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductImages");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74d8-979b-8c2cdf3b8ae6"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743276/product21_lbvkyq.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ff1-9c68-412f32d3a50f"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749751/product21_2_ygsxm4.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b90-893a-1baef70f3053"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749758/product21_3_iu6tyj.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7003-8d49-0cfe03d0964d"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749755/product21_4_gsnj7g.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f7a-8db6-ed19116e7e4a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742570/product12_z2u9ii.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f67-9dd0-053e85835aac"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748026/product12_2_p2yoxj.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c09-8b11-2762fcbb50b5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748032/product12_3_p5y32i.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-755f-ba42-68c87d269323"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748066/product12_4_goyt89.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7dc9-91f6-68921b5fd55a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744290/product42_ncvcwo.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7922-b5a3-85a0a72ac4e8"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753278/product42_2_eltlze.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77d6-8a76-025318793605"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753304/product42_3_udzaus.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-701d-a8a2-66739e819c8e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753332/product42_4_x3nhbj.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7199-95bd-3b1e7f9c26f7"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744083/product35_yjzpt7.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c76-91a9-59b7a174d246"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752226/product35_2_qqphi4.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-714d-bfbb-92a7648c8a0d"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752230/product35_3_eyuo4h.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7696-ad4b-159a20e5f8d3"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752236/product35_4_wd660v.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c2f-a564-41fb6983dcea"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744343/product44_uqremz.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-741f-a916-b88740f730db"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753612/product44_2_pidp99.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-740e-ad90-0c8f3410dc2f"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753623/product44_3_nuqukh.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c8b-ba47-c640a1e46676"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753570/product44_4_eksc1k.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d44-aa71-32dca61bcaf1"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743321/product22_csxifa.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7edb-a7ce-f7daaa975171"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749887/product22_2_xdp3om.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bdc-9431-1b14dfb4cf56"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749896/product22_3_ztsbjo.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7711-9acd-c06eb7704152"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749891/product22_4_bwmr2b.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d8c-95dd-eb80393ee8cb"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742856/product15_knxs35.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d79-ab08-ee828065890e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748457/product15_2_dp0eic.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e10-b06c-d9c3e8704e19"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748461/product15_3_ci0gzh.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a9a-8615-dd664f47846e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748464/product15_4_xtfcog.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-770d-bfbd-f7518d54c5db"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743561/product25_o02aro.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7967-8b48-c7ef9f6085a1"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750533/product25_2_ryh26q.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c5b-b1bf-b5f39a8f3e82"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750540/product25_3_xhttyy.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-757b-8347-f741174db011"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750547/product25_4_ly7t8x.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7468-9190-799b03be4450"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743495/product24_pxo14q.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7395-a88f-3fa3dca91fea"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750320/product24_2_l6gw4b.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-723a-aadf-723efea090af"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750322/product24_3_nafitg.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70c2-b37e-01cbe08ae22b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750315/product24_4_dygqzg.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bb6-ad74-44bf59f2b1ff"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744305/product43_kklj3c.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75a9-843c-d247bc444727"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753442/product43_2_i5rcfw.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77f5-af3f-9d3882fbeeeb"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753457/product43_3_aqjaxr.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-707d-a016-f57646b8e694"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753473/product43_4_pudxqp.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-782c-ac5c-3332d5fddb1f"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744156/product37_lacetb.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-735a-926a-b35ee7fa60f9"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752625/product37_2_pjvazv.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ca2-a030-9f870f373809"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752635/product37_3_fzbxfm.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d84-90a3-6883bbf8bd3e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752629/product37_4_poeikz.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7667-a5ed-164c1d26b29c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743945/product31_ixzaso.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74b7-b555-1d46de0c6265"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751592/product31_2_lkbtxc.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-769c-9314-83d99f0e2654"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751605/product31_3_x8otwg.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c69-954a-5ae6a1a021b2"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751631/product31_4_iztbpx.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75b7-afab-00fc9239e1a5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744004/product32_rm0pfd.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d56-83e2-885f1f31c3ee"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751798/product32_2_sdrcvs.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72df-8bd8-36507a591866"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751753/product32_3_cgbtca.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fa4-8917-8034b4398601"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751741/product32_4_cbigr5.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71c9-b699-f94a305b3570"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742244/product8_lgbgct.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-713e-acb4-eb9e6edb5632"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747385/product8_2_iqbisq.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f50-9dc4-0f0b85b4ca0c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747391/product8_3_sekahx.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74bd-b58d-a16c4ddcd66c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747394/product8_4_jra4ah.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e1f-9001-0dfe5a768c54"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742444/product10_flfcuq.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79c9-a771-8481a75e44d1"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747704/product10_2_hgmf54.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75cc-908b-7680837c685e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747706/product10_3_m1g2nv.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c66-a679-84c7bef1e347"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747709/product10_4_da0cn1.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c8b-bcf0-087f513d007b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742492/product11_jrkmuv.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7843-84a5-eee5b1bb7e61"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747850/product11_2_oaax3o.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7deb-8b5d-c6a1067baa47"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747853/product11_3_khnbsg.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7939-9dea-2929f6542f68"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747856/product11_4_uzy6rs.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-73a0-8487-d55b3e6233d7"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744201/product39_iwfevs.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79d0-95bc-731f97328b89"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752910/product39_2_m82a98.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f6d-9dfb-be6c68b107b9"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752904/product39_3_ldgyut.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74cb-9d6e-9e977f2e63b3"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752931/product39_4_iizm3v.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7567-9dbf-ece7486c5b6e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794741810/product5_zeraax.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c9d-935d-2099ab2db734"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746569/product5_2_z9m4ed.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70ba-b527-06c22a8851a4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746641/product5_3_l22ili.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78e1-9488-529b96745481"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746638/product5_4_ocuyj8.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7963-892a-bf9671e39efc"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794741352/product1_jkogst.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ec8-9f03-a842cb9b62c5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794745979/product1_2_uyrl5v.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fb3-a7ab-f7e8206d380a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794745981/product1_3_wfeazi.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f16-afaf-5f8a096c1b4b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794745983/product1_4_p8f5vy.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78cd-b4f7-c799ccf5d4cd"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794745157/product48_xd4exs.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-762d-a0f9-d903b363c09e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794754294/product48_2_pkzbdu.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75fa-bddb-dc62a70a33dc"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794754313/product48_3_qaiivx.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78f9-b176-00de2f2757fd"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794754288/product48_4_ucf7yp.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b5b-ac9f-4c171e3caed3"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743840/product29_gjscb2.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74b7-b8ab-cc0b1fe3c30f"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751232/product29_2_nfjuxe.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70b2-8dc1-e09e27ee0618"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751281/product29_3_qlq2yw.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7221-8422-d7feb95a00c6"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751297/product29_4_azelp8.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-756a-bfb9-0c4fcd73605d"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743618/product26_ph7js6.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-73c2-9c17-0e2ec2baa4d5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750671/product26_2_xjiuqi.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a28-88b4-f1bc23c65124"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750673/product26_3_gihiy1.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7da0-93a8-85d83203ad9d"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750678/product26_4_gy2wv1.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bff-bac8-9bd098cdad1a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742662/product13_hylu53.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f97-ad8d-36b3c30ffdb2"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748179/product13_2_mmnpjj.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ca8-96c7-070906b54464"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748180/product13_3_mrx9ih.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7db3-b8f0-87d622b872b0"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748183/product13_4_tg8ds4.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-796d-ac5c-1a63421d5a9b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743070/product18_e509v2.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f7f-94d3-f9d4c2bcbfe4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749194/product18_2_r9fhta.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e97-ace0-9ba76d833af4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749210/product18_3_ltkv7x.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74a5-9ca4-7a62f215c872"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749199/product18_4_xuacka.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d49-adf2-7f71a0b7ba23"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744072/product34_dzisq2.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f30-a694-bb0c2cabe766"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752105/product34_2_nr0pzl.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-785a-be97-64ec507d7bd0"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752100/product34_3_hfecr0.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-727e-bf18-255a87d5a49f"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752131/product34_4_oypwtk.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-73c7-a307-73afdfebb29a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794741711/product4_ktlccn.png",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79c2-869a-591f83360e33"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746448/product4_2_gt3ihm.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-739e-84ad-67db34a212cd"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746452/product4_3_whht5f.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b91-8cce-fa8390cd403a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746465/product4_4_ds0oyo.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fe4-8b0e-e16b05f1960a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744206/product40_vbmqvx.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e11-8842-b983e10671d0"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753050/product40_2_qwy5kh.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d5a-b1c2-969c914e9f65"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753056/product40_3_dakiuz.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-760c-93c7-b39e1d2455ee"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753034/product40_4_mwwvcp.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-791f-9886-679a110ec00b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742961/product16_ztb1hv.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b54-a72f-4545db9b5b08"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748650/product16_2_lltqpx.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bac-8f5c-4c3f480342cd"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748653/product16_3_awtebt.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72d0-9a53-5e07b02e34ff"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748647/product16_4_wij5oe.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75fc-8370-a84a4cfbf3f5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743005/product17_o4yv1c.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e4b-a4ec-e104c2175da0"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748888/product17_2_vz9haz.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7741-b51b-c843019bf609"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748896/product17_3_ttrgqk.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-742e-94f8-964dcf7341ff"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748908/product17_4_hrkqea.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7558-83d4-3baf6f20df3c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744275/product41_pno353.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7544-9e03-c4f2a2239a19"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753170/product41_2_yecaxj.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7410-8096-6b4378eb9080"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753178/product41_3_zafswa.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c8e-88ec-fc520ad4c627"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753204/product41_4_crmauy.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7978-9b22-0f0c8bb91c96"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742376/product9_bsoele.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72e4-8c5f-3c9870583d66"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747560/product9_2_g7kotw.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d02-a04c-72aa83888d0c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747564/product9_3_a4dnhf.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76bb-a2fa-ac57f32f4c0e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747567/product9_4_iairzp.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7314-bffd-46adfffe81ed"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794741602/product3_urn3ml.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76d4-9bf4-c09567b9e9e9"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746315/product3_2_w1mezp.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7582-9a89-9bc70d599d18"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746318/product3_3_xzs1bf.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7101-b564-5ecb56b0b711"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746319/product3_4_m0v5u7.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c91-bde5-ba7e2f32298c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744008/product33_wzeqkp.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-780e-b97c-216e69be490f"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751917/product33_2_inkui3.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7375-a935-828d4f8ecf7e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751967/product33_3_crfrcv.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7347-8cf6-47caaff74b00"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751926/product33_4_bl26bb.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7dbd-9f06-cda82add769c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742820/product14_lniiuc.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a5f-a5b3-7d11227499aa"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748353/product14_2_ftyca9.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cee-848f-794b30bf6cb4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748349/product14_3_ndwi8g.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7daa-b23f-260c5417adf1"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794748350/product14_4_nmwkvz.avif",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74eb-bb5a-1249018d1427"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743755/product28_ohil7g.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77c7-87dd-74d68b323ca3"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751133/product28_2_f7lvlx.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7914-9ac6-476a2a63be7a"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751137/product28_3_b9ffvs.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-764c-9065-f50d658b8cf5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751153/product28_4_aw4801.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f1e-8232-c6dc10fb221b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794742048/product7_uje8aq.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-714d-a1cd-dc0b8647c618"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-796b-ab09-546ee90f35dc"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747065/product7_2_wbwuv7.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-714d-a1cd-dc0b8647c618"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7617-a722-301003a9bac6"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747068/product7_3_bmdsm0.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-714d-a1cd-dc0b8647c618"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7be3-b69a-43bde5d7450b"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794747072/product7_4_kg2qkv.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-714d-a1cd-dc0b8647c618"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f8f-8782-92a84d6e375c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743665/product27_a919wa.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74f2-86a0-17ebf24b22d9"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750858/product27_2_crfnbe.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7119-af85-79d6662d93c0"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750968/product27_3_bl3he7.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74e5-937c-78aed6fec5ba"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750894/product27_4_myxx74.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7130-be84-a4588bbaab31"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744349/product45_t8ds1l.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7dcf-a957-61121f5c502c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753713/product45_2_hpwxv0.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e33-8666-a3fbad262023"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753709/product45_3_xu2giz.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79e8-a924-342aaebdb47e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753781/product45_4_e1opgr.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e1f-875e-0a6a94613d80"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743888/product30_mntqk1.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-728c-8ca2-8a38d319f0f4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751428/product30_2_ibcshh.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7132-b3cb-b98b692800e1"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751432/product30_3_jcpn1r.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7292-b80f-4da0be631273"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794751458/product30_4_qd7cyf.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d96-83ff-4db723441654"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794741937/product6_bmvpwu.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7261-8647-2b5d4621a635"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746781/product6_2_ny9ede.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7173-bf55-275cddf5a1b8"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746854/product6_3_sk0ux2.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75aa-86db-87d1fd852fa2"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746807/product6_4_epocyn.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71e4-9163-736f6dccd5b7"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744142/product36_sqejqh.png",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7772-a9f4-9879db7d8850"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752488/product36_2_zahmsk.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e10-a48e-e092bff6b93c"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752492/product36_3_xenyms.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-703f-9940-8f0f5be01a23"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752470/product36_4_sflyex.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7200-9ed4-c701ee180b65"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794741426/product2_fblmib.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d80-af69-6b83236e33df"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746126/product2_2_ixlt2b.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7aeb-af82-8ae9f21042ba"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746128/product2_3_edagiv.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7763-8c77-b627f0a5dcde"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794746131/product2_4_syqchd.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7671-b67b-b75f4cdeda78"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794744170/product38_qyb6co.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71d8-9c55-010ed2377029"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752776/product38_2_i2wcfw.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e0d-8ffb-bdc9aa95a9f6"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752788/product38_3_gve5lz.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71a2-9aec-0eefed254787"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794752804/product38_4_qyna8o.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7143-a98b-9d360fda84e5"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743427/product23_iiuyh9.webp",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7964-83f9-12e632ebd926"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750181/product23_2_c2g2jm.webp",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79fe-9305-d11ff260d773"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750059/product23_3_nnodjr.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7083-aff7-19603f7ea7db"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794750063/product23_4_lxwuy6.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7641-8542-0d1a90dcb8b1"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743201/product20_q2k0kb.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b5b-8cbc-dce92d9cf6af"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749608/product20_2_ljvuko.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74f5-91fd-a8dec66b30be"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749605/product20_3_f01ete.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d51-9926-c66752dcb116"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749601/product20_4_xejvdi.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a59-8d3a-7eba1d901f76"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794745116/product47_n3lbzf.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77fa-9c2c-7fe6c8113cf8"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794754141/product47_2_jllrlq.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ac1-8f32-a42c9177fa52"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794754191/product47_3_lqdube.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7018-a784-67c391d9de12"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794754208/product47_4_uqifhh.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f5d-ad05-9b6d32366699"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794743131/product19_lari1z.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ffc-bff0-df0548f1bb48"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749424/product19_2_sqxbkh.png",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7502-a6ad-61141284971e"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749426/product19_3_ie0uxb.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77a3-a329-1d01b8ce55be"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794749429/product19_4_lrreql.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ba1-8722-76367eb9cbd4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794745100/product46_pl1bee.jpg",
+                            IsMain = true,
+                            ProductId = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            SortOrder = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7901-923c-630ac68fcb59"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753897/product46_2_lv2yco.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77c3-be6a-d727cdd381d4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753919/product46_3_jzud4m.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70e1-b050-ac9061cf7de4"),
+                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ImageUrl = "https://res.cloudinary.com/diydtrqcf/image/upload/v1794753984/product46_4_xmzltg.jpg",
+                            IsMain = false,
+                            ProductId = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            SortOrder = 3
                         });
                 });
 
@@ -487,6 +2763,673 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasIndex("ProductVariantId", "StartDate", "EndDate");
 
                     b.ToTable("ProductPriceHistories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-746f-a559-9491435d22dc"),
+                            Price = 35000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7e6d-939b-d3399fa4ed35"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7349-aa80-8a3f80f89b87"),
+                            Price = 120000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7f0a-a9f8-26378544a718"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a46-9281-358c578b6f13"),
+                            Price = 25000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7e49-abda-dd49160f3c92"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fc6-9938-433100566442"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7950-8a8c-8ae0c150ef92"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79b2-92cd-50e305cd21c7"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7794-bb99-1f694d8c0156"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7639-a9a5-13f1449f4f01"),
+                            Price = 180000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7339-9340-794a3fe1d698"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bbe-a7bc-352a88be25c0"),
+                            Price = 20000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7d37-a9b6-4187fa2b62f2"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fdb-b571-e1cd3806c698"),
+                            Price = 65000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7a42-bb90-6dbb5834f6f2"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7913-9b21-697b086e1da3"),
+                            Price = 22000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7c35-a997-99eeb723f4d5"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7799-b90c-5b9b2ec2bf7d"),
+                            Price = 78000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7356-96d5-b305ca1a108c"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a33-8ad5-6707d02c95a7"),
+                            Price = 32000m,
+                            ProductVariantId = new Guid("01941f29-7c00-717b-992c-6d020a1a2257"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7348-bde5-0f4225ce15ca"),
+                            Price = 125000m,
+                            ProductVariantId = new Guid("01941f29-7c00-76cb-9cc2-1f54ce1de6a6"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7acc-beaf-7d8328dc69b9"),
+                            Price = 28000m,
+                            ProductVariantId = new Guid("01941f29-7c00-73aa-b0ca-3690feb5cf11"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7686-8e1e-38e42b5a1ba6"),
+                            Price = 95000m,
+                            ProductVariantId = new Guid("01941f29-7c00-780c-840f-f3aabb37fff1"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c17-b428-bd4d9780a9c5"),
+                            Price = 38000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7631-acdf-4815fcfa55f8"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-767d-a6f8-4ac7181c6545"),
+                            Price = 55000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7d3f-893d-a379552e5ca3"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c76-908d-86844fdbb9ed"),
+                            Price = 29000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7905-9f7d-551ed6e07e52"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c7d-8cf5-7bff81501d61"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-709f-8762-5eaa7e5a8725"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7001-87e8-f7023a574837"),
+                            Price = 30000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7186-bd41-8cd0e34a4124"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7366-92f2-d0e70c688cd5"),
+                            Price = 85000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7d59-9ce7-b9bcb1d5d8f4"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72ff-8dbd-4da93c16d954"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7a5d-9449-9523297bea1f"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7df7-932d-9d0cdae9e0ca"),
+                            Price = 165000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7633-97c4-8edd9a57f851"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74b0-88d1-361ecfe61032"),
+                            Price = 25000m,
+                            ProductVariantId = new Guid("01941f29-7c00-78b3-8adb-e94e62afb1da"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7050-b265-137075348158"),
+                            Price = 220000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7900-98e0-0df83ae69d5a"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7559-9755-356c69b00aa0"),
+                            Price = 55000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7894-8676-b9db1524bb85"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7adc-9537-6bf2a1283c68"),
+                            Price = 290000m,
+                            ProductVariantId = new Guid("01941f29-7c00-78ca-a492-52a890f359e7"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7830-98ea-97ffb09617a9"),
+                            Price = 35000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7621-80dd-e45f76e2cddb"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76c9-a7e1-0858425bb221"),
+                            Price = 120000m,
+                            ProductVariantId = new Guid("01941f29-7c00-74be-ba9e-0fef55427e61"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76cd-aa4e-acc12631fc31"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-738d-8ccf-88871f6cd83c"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c87-89ed-068854b2416c"),
+                            Price = 185000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7d96-927b-3473c9810ae5"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7392-920e-ecedf44f0c52"),
+                            Price = 48000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7810-8ab8-ef6c58c663c4"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a63-b636-9d1b44a03600"),
+                            Price = 195000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7623-a68b-2ca7dff374ad"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79f7-afbf-275ad2912f38"),
+                            Price = 25000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7b8a-b63c-34224d4df12e"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7818-b4ac-789ecc81c052"),
+                            Price = 95000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7431-9803-505436cc105f"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a28-9afe-01c2e911a4ca"),
+                            Price = 68000m,
+                            ProductVariantId = new Guid("01941f29-7c00-715c-9a49-59f0408e80a2"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7740-9946-84d864ffbe06"),
+                            Price = 145000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7b50-9003-5164f3de0489"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72a2-91ab-316cabe2f8e9"),
+                            Price = 30000m,
+                            ProductVariantId = new Guid("01941f29-7c00-76b9-845f-c7b0198a317d"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70cc-8516-a6f04ee70cae"),
+                            Price = 125000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7328-8bf1-afc7c89fdb59"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7723-ba2c-547f60e83978"),
+                            Price = 65000m,
+                            ProductVariantId = new Guid("01941f29-7c00-79fd-a038-8968ea9a7fad"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7447-b964-1046454511ea"),
+                            Price = 115000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7d6b-823f-17283754f30c"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7142-84be-9fe0a97fc13d"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-72e2-b96a-eab395300c6b"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71a3-a0d3-3d07e4880dcc"),
+                            Price = 160000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7472-851f-d0c75ebf14b3"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-753a-a56a-2571134dd688"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-72e5-96c4-35d68bad9022"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ee2-ad24-bac1dc4f4667"),
+                            Price = 82000m,
+                            ProductVariantId = new Guid("01941f29-7c00-72be-b264-81c98f407dc1"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bd8-8757-fd3bb6c866a8"),
+                            Price = 85000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7de6-b838-a50df605a001"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f35-8b67-de2813d8b287"),
+                            Price = 155000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7f96-ab2f-42fcd889c054"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f53-a9c2-401b50285080"),
+                            Price = 70000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7db3-9ffb-cb609a173677"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-711e-9668-54c6c78cd04a"),
+                            Price = 240000m,
+                            ProductVariantId = new Guid("01941f29-7c00-71a8-b70f-d56b020223df"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-791b-959e-c747f1c11202"),
+                            Price = 32000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7b8b-9eb4-0a4065eef7f6"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79cd-91cf-66e091991dbf"),
+                            Price = 115000m,
+                            ProductVariantId = new Guid("01941f29-7c00-767e-a143-301429dcf9be"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7133-8886-4ade1c733ae6"),
+                            Price = 42000m,
+                            ProductVariantId = new Guid("01941f29-7c00-71e7-a949-a83b24abeada"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7471-9a1a-ba2244b4b9c6"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7745-be4f-143e95efa233"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ffb-b58b-4a02c31bb0fd"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7628-994d-fcc7583fe932"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79eb-8e2c-8dea17fac955"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7357-be44-96c124245fa4"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-706d-8294-481579d9442b"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7cdf-96c3-f1e986ab8885"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78fe-9f68-8464510c1dc7"),
+                            Price = 110000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7a1b-9f4e-9287b6a8fd48"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7228-ba37-d8b108b431bc"),
+                            Price = 35000m,
+                            ProductVariantId = new Guid("01941f29-7c00-74d8-a8f8-df5c7c499953"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-759c-a107-69f2de579d34"),
+                            Price = 79000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7093-9aed-13ccc7176e43"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72e9-a3c4-f967cb3d57ab"),
+                            Price = 65000m,
+                            ProductVariantId = new Guid("01941f29-7c00-76be-82ca-38ea3288c87e"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77a1-a9e9-4deab2f55daa"),
+                            Price = 120000m,
+                            ProductVariantId = new Guid("01941f29-7c00-763a-bdb4-1dde59069212"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fc8-a3f2-72e5ddd30386"),
+                            Price = 135000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7842-b0d0-a10353dc1335"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7638-81a2-94afc725382b"),
+                            Price = 210000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7a4f-87f3-278c69cfc137"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fa6-a605-a34b27564009"),
+                            Price = 145000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7f5b-98cb-58489ad7baaf"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7352-9f58-c1363d26a605"),
+                            Price = 165000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7026-8a6d-b4f5398b4f0d"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-794f-8ef7-09b74c8791ce"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7af2-8740-37ecf8c0bc36"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ec1-a9ad-d438a85bfbbc"),
+                            Price = 80000m,
+                            ProductVariantId = new Guid("01941f29-7c00-749c-8029-527dcf4ecd5a"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-766f-ba0d-8f9b3ab68202"),
+                            Price = 55000m,
+                            ProductVariantId = new Guid("01941f29-7c00-75db-a9be-55be43d3d9fe"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75c9-98b7-a56f107376ed"),
+                            Price = 100000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7760-8bd7-596fd7aa32de"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7060-9812-b31e6358622d"),
+                            Price = 285000m,
+                            ProductVariantId = new Guid("01941f29-7c00-79b1-8352-9c660ff64869"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7970-b4b6-8e2294e02e84"),
+                            Price = 520000m,
+                            ProductVariantId = new Guid("01941f29-7c00-734c-979f-479403833b4b"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7422-8bf4-3ce9a0a046a3"),
+                            Price = 245000m,
+                            ProductVariantId = new Guid("01941f29-7c00-75e9-b6e0-a33909ca143b"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74f1-a17c-15872633a5a6"),
+                            Price = 185000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7b13-b7c4-5347b7fd6f82"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70a3-b059-dd1c72a78713"),
+                            Price = 320000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7fde-baa6-619e4cf5cbbc"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fbb-b0c6-b4045d81303e"),
+                            Price = 48000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7bdb-b644-ad8e26988bcb"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7068-867b-de91ca5d6ca6"),
+                            Price = 190000m,
+                            ProductVariantId = new Guid("01941f29-7c00-70b4-81dd-eb845f553078"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b20-bbde-e9ba5c53452c"),
+                            Price = 38000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7452-9d89-3d74caf53c59"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76a4-bd7c-d87cfde0ca3a"),
+                            Price = 135000m,
+                            ProductVariantId = new Guid("01941f29-7c00-71af-81da-6b89c268c9dc"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-73e6-96f6-3d1889cdf5b0"),
+                            Price = 28000m,
+                            ProductVariantId = new Guid("01941f29-7c00-72e5-9486-250adc2e4484"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7632-8033-3114837ea468"),
+                            Price = 85000m,
+                            ProductVariantId = new Guid("01941f29-7c00-728b-a6dd-ef49a757d678"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-753d-8e83-a450f1567897"),
+                            Price = 65000m,
+                            ProductVariantId = new Guid("01941f29-7c00-776d-a551-1624bb7d80f1"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-764a-8efd-9ceeb7e1c1bf"),
+                            Price = 340000m,
+                            ProductVariantId = new Guid("01941f29-7c00-72bc-82a0-5fbecbdcaa9f"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77f2-be34-b343bab8d627"),
+                            Price = 45000m,
+                            ProductVariantId = new Guid("01941f29-7c00-73b7-b6cf-c01ddf5c77d0"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ef0-a76c-798296fd3020"),
+                            Price = 150000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7656-8a9f-5b3099d8a399"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7745-9aad-40f868bf252d"),
+                            Price = 55000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7230-b646-16c8e895c731"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7216-a662-3325fa072f89"),
+                            Price = 195000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7423-bf11-304a6f87c420"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72ed-9422-4ab2c4dde7c6"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-774c-bf4b-2030ced9258a"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-724b-9f07-79ed41656fd2"),
+                            Price = 260000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7228-8b3e-0b6618d9ca08"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7972-9d80-93c60160eb2b"),
+                            Price = 115000m,
+                            ProductVariantId = new Guid("01941f29-7c00-77bc-8571-ce8ffb16611c"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7621-9a37-028d1ac0cd7c"),
+                            Price = 165000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7019-bbb5-c40fe56022c2"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cd0-8a22-2ad35ebed3a0"),
+                            Price = 42000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7ca2-a991-051ef0e8bae5"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-703c-8349-b18b849f4feb"),
+                            Price = 75000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7e9e-af31-c923e1fe8007"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-700d-92d1-0fd45b06e984"),
+                            Price = 68000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7ca9-a937-f33a1aca5a5b"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7835-b370-658f8cd36432"),
+                            Price = 68000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7670-aaa3-01118538142e"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7773-aa1a-27ddbf226fe6"),
+                            Price = 48000m,
+                            ProductVariantId = new Guid("01941f29-7c00-737b-b126-9ac18ed5007e"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bb5-9856-b981a4ff09a7"),
+                            Price = 190000m,
+                            ProductVariantId = new Guid("01941f29-7c00-7cf5-8fc5-1f738c07a717"),
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductReview", b =>
@@ -552,6 +3495,1053 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("ProductVariants");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e6d-939b-d3399fa4ed35"),
+                            OriginalPrice = 42000m,
+                            Price = 35000m,
+                            ProductId = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            SKU = "HG-CCB-2G",
+                            Status = 1,
+                            StockQuantity = 150,
+                            VariantName = "Gói 2g (~50 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f0a-a9f8-26378544a718"),
+                            OriginalPrice = 145000m,
+                            Price = 120000m,
+                            ProductId = new Guid("01941f29-7c00-76a5-8f74-1350bc7741b7"),
+                            SKU = "HG-CCB-10G",
+                            Status = 1,
+                            StockQuantity = 80,
+                            VariantName = "Gói 10g (~250 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e49-abda-dd49160f3c92"),
+                            OriginalPrice = 30000m,
+                            Price = 25000m,
+                            ProductId = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            SKU = "HG-XL-5G",
+                            Status = 1,
+                            StockQuantity = 200,
+                            VariantName = "Gói 5g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7950-8a8c-8ae0c150ef92"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-74a9-81ab-cd5b2d34257e"),
+                            SKU = "HG-XL-20G",
+                            Status = 1,
+                            StockQuantity = 90,
+                            VariantName = "Gói 20g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7794-bb99-1f694d8c0156"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            SKU = "HG-DL-10H",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Gói 10 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7339-9340-794a3fe1d698"),
+                            OriginalPrice = 210000m,
+                            Price = 180000m,
+                            ProductId = new Guid("01941f29-7c00-7dac-ab6d-5ad163c160fd"),
+                            SKU = "HG-DL-50H",
+                            Status = 1,
+                            StockQuantity = 50,
+                            VariantName = "Gói 50 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d37-a9b6-4187fa2b62f2"),
+                            OriginalPrice = 25000m,
+                            Price = 20000m,
+                            ProductId = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            SKU = "HG-CN-20G",
+                            Status = 1,
+                            StockQuantity = 250,
+                            VariantName = "Gói 20g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a42-bb90-6dbb5834f6f2"),
+                            OriginalPrice = 80000m,
+                            Price = 65000m,
+                            ProductId = new Guid("01941f29-7c00-7c7b-9a8e-dcbda4d80c88"),
+                            SKU = "HG-CN-100G",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Gói 100g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7c35-a997-99eeb723f4d5"),
+                            OriginalPrice = 28000m,
+                            Price = 22000m,
+                            ProductId = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            SKU = "HG-RM-100G",
+                            Status = 1,
+                            StockQuantity = 300,
+                            VariantName = "Gói 100g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7356-96d5-b305ca1a108c"),
+                            OriginalPrice = 95000m,
+                            Price = 78000m,
+                            ProductId = new Guid("01941f29-7c00-7a14-9687-b965b20f98f9"),
+                            SKU = "HG-RM-500G",
+                            Status = 1,
+                            StockQuantity = 140,
+                            VariantName = "Gói 500g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-717b-992c-6d020a1a2257"),
+                            OriginalPrice = 40000m,
+                            Price = 32000m,
+                            ProductId = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            SKU = "HG-DLC-20H",
+                            Status = 1,
+                            StockQuantity = 180,
+                            VariantName = "Gói 20 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76cb-9cc2-1f54ce1de6a6"),
+                            OriginalPrice = 150000m,
+                            Price = 125000m,
+                            ProductId = new Guid("01941f29-7c00-7ac1-971a-ad29a4eadd1e"),
+                            SKU = "HG-DLC-100H",
+                            Status = 1,
+                            StockQuantity = 85,
+                            VariantName = "Gói 100 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-73aa-b0ca-3690feb5cf11"),
+                            OriginalPrice = 35000m,
+                            Price = 28000m,
+                            ProductId = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            SKU = "HG-OT-1G",
+                            Status = 1,
+                            StockQuantity = 190,
+                            VariantName = "Gói 1g (~50 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-780c-840f-f3aabb37fff1"),
+                            OriginalPrice = 115000m,
+                            Price = 95000m,
+                            ProductId = new Guid("01941f29-7c00-71e5-8e76-193b1dd45ad2"),
+                            SKU = "HG-OT-5G",
+                            Status = 1,
+                            StockQuantity = 75,
+                            VariantName = "Gói 5g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7631-acdf-4815fcfa55f8"),
+                            OriginalPrice = 45000m,
+                            Price = 38000m,
+                            ProductId = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            SKU = "HG-HT-20H",
+                            Status = 1,
+                            StockQuantity = 110,
+                            VariantName = "Gói 20 hạt"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d3f-893d-a379552e5ca3"),
+                            OriginalPrice = 65000m,
+                            Price = 55000m,
+                            ProductId = new Guid("01941f29-7c00-7364-a7f1-23a3a64826c6"),
+                            SKU = "CAY-HT-CHAU",
+                            Status = 1,
+                            StockQuantity = 60,
+                            VariantName = "Chậu cây con ươm sẵn"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7905-9f7d-551ed6e07e52"),
+                            OriginalPrice = 35000m,
+                            Price = 29000m,
+                            ProductId = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            SKU = "HG-BH-30H",
+                            Status = 1,
+                            StockQuantity = 130,
+                            VariantName = "Gói 30 hạt"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-709f-8762-5eaa7e5a8725"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-749e-9ba5-c3ad2854001a"),
+                            SKU = "CAY-BH-CHAU",
+                            Status = 1,
+                            StockQuantity = 70,
+                            VariantName = "Chậu cây con ươm sẵn"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7186-bd41-8cd0e34a4124"),
+                            OriginalPrice = 38000m,
+                            Price = 30000m,
+                            ProductId = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            SKU = "HG-HD-15H",
+                            Status = 1,
+                            StockQuantity = 160,
+                            VariantName = "Gói 15 hạt"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d59-9ce7-b9bcb1d5d8f4"),
+                            OriginalPrice = 100000m,
+                            Price = 85000m,
+                            ProductId = new Guid("01941f29-7c00-7cca-ae59-c4a884011ae3"),
+                            SKU = "HG-HD-50H",
+                            Status = 1,
+                            StockQuantity = 90,
+                            VariantName = "Gói 50 hạt"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a5d-9449-9523297bea1f"),
+                            OriginalPrice = 85000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            SKU = "DS-NMX-20L",
+                            Status = 1,
+                            StockQuantity = 100,
+                            VariantName = "Bao 20dm³ (~10kg)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7633-97c4-8edd9a57f851"),
+                            OriginalPrice = 190000m,
+                            Price = 165000m,
+                            ProductId = new Guid("01941f29-7c00-7b51-90ef-821b1110838e"),
+                            SKU = "DS-NMX-50L",
+                            Status = 1,
+                            StockQuantity = 60,
+                            VariantName = "Bao 50dm³ (~25kg)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78b3-8adb-e94e62afb1da"),
+                            OriginalPrice = 30000m,
+                            Price = 25000m,
+                            ProductId = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            SKU = "GT-MD-500G",
+                            Status = 1,
+                            StockQuantity = 300,
+                            VariantName = "Bánh nén 500g (nở 5L)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7900-98e0-0df83ae69d5a"),
+                            OriginalPrice = 260000m,
+                            Price = 220000m,
+                            ProductId = new Guid("01941f29-7c00-7e45-9ebf-fdc53befbe67"),
+                            SKU = "GT-MD-10B",
+                            Status = 1,
+                            StockQuantity = 40,
+                            VariantName = "Thùng 10 bánh nén"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7894-8676-b9db1524bb85"),
+                            OriginalPrice = 65000m,
+                            Price = 55000m,
+                            ProductId = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            SKU = "GT-AKA-2L",
+                            Status = 1,
+                            StockQuantity = 110,
+                            VariantName = "Túi 2L hạt trung"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78ca-a492-52a890f359e7"),
+                            OriginalPrice = 340000m,
+                            Price = 290000m,
+                            ProductId = new Guid("01941f29-7c00-771c-b612-6032560b6dac"),
+                            SKU = "GT-AKA-14L",
+                            Status = 1,
+                            StockQuantity = 35,
+                            VariantName = "Bao 14L nhập khẩu"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7621-80dd-e45f76e2cddb"),
+                            OriginalPrice = 42000m,
+                            Price = 35000m,
+                            ProductId = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            SKU = "GT-PER-5L",
+                            Status = 1,
+                            StockQuantity = 220,
+                            VariantName = "Túi 5L tiện dụng"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74be-ba9e-0fef55427e61"),
+                            OriginalPrice = 145000m,
+                            Price = 120000m,
+                            ProductId = new Guid("01941f29-7c00-7142-8c76-7522bb580c8d"),
+                            SKU = "GT-PER-20L",
+                            Status = 1,
+                            StockQuantity = 95,
+                            VariantName = "Bao 20L tiết kiệm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-738d-8ccf-88871f6cd83c"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            SKU = "GT-PUM-2KG",
+                            Status = 1,
+                            StockQuantity = 175,
+                            VariantName = "Túi 2kg hạt 3-6mm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d96-927b-3473c9810ae5"),
+                            OriginalPrice = 220000m,
+                            Price = 185000m,
+                            ProductId = new Guid("01941f29-7c00-7011-9dac-c2c6fb65589d"),
+                            SKU = "GT-PUM-10KG",
+                            Status = 1,
+                            StockQuantity = 65,
+                            VariantName = "Bao 10kg hạt 5-8mm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7810-8ab8-ef6c58c663c4"),
+                            OriginalPrice = 58000m,
+                            Price = 48000m,
+                            ProductId = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            SKU = "GT-VT-3L",
+                            Status = 1,
+                            StockQuantity = 140,
+                            VariantName = "Túi 3L hạt 10-15mm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7623-a68b-2ca7dff374ad"),
+                            OriginalPrice = 230000m,
+                            Price = 195000m,
+                            ProductId = new Guid("01941f29-7c00-7f4c-8ff1-6545dcaf71f9"),
+                            SKU = "GT-VT-15L",
+                            Status = 1,
+                            StockQuantity = 50,
+                            VariantName = "Bao 15L hạt 15-25mm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b8a-b63c-34224d4df12e"),
+                            OriginalPrice = 30000m,
+                            Price = 25000m,
+                            ProductId = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            SKU = "GT-TH-10L",
+                            Status = 1,
+                            StockQuantity = 180,
+                            VariantName = "Bao 10L"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7431-9803-505436cc105f"),
+                            OriginalPrice = 120000m,
+                            Price = 95000m,
+                            ProductId = new Guid("01941f29-7c00-78a5-b6e7-f1545898cdc3"),
+                            SKU = "GT-TH-50L",
+                            Status = 1,
+                            StockQuantity = 70,
+                            VariantName = "Bao 50L"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-715c-9a49-59f0408e80a2"),
+                            OriginalPrice = 80000m,
+                            Price = 68000m,
+                            ProductId = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            SKU = "DS-MLS-20L",
+                            Status = 1,
+                            StockQuantity = 130,
+                            VariantName = "Bao 20dm³"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b50-9003-5164f3de0489"),
+                            OriginalPrice = 170000m,
+                            Price = 145000m,
+                            ProductId = new Guid("01941f29-7c00-7805-98a5-bd21104010b4"),
+                            SKU = "DS-MLS-50L",
+                            Status = 1,
+                            StockQuantity = 60,
+                            VariantName = "Bao 50dm³"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76b9-845f-c7b0198a317d"),
+                            OriginalPrice = 36000m,
+                            Price = 30000m,
+                            ProductId = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            SKU = "PB-TQ-2KG",
+                            Status = 1,
+                            StockQuantity = 250,
+                            VariantName = "Túi 2kg vi sinh"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7328-8bf1-afc7c89fdb59"),
+                            OriginalPrice = 150000m,
+                            Price = 125000m,
+                            ProductId = new Guid("01941f29-7c00-75b1-9669-0f85ff7447d4"),
+                            SKU = "PB-TQ-10KG",
+                            Status = 1,
+                            StockQuantity = 85,
+                            VariantName = "Bao 10kg nguyên chất"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79fd-a038-8968ea9a7fad"),
+                            OriginalPrice = 78000m,
+                            Price = 65000m,
+                            ProductId = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            SKU = "PB-DC-500ML",
+                            Status = 1,
+                            StockQuantity = 140,
+                            VariantName = "Chai 500ml"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7d6b-823f-17283754f30c"),
+                            OriginalPrice = 140000m,
+                            Price = 115000m,
+                            ProductId = new Guid("01941f29-7c00-779f-a49a-46da9d78bfbb"),
+                            SKU = "PB-DC-1000ML",
+                            Status = 1,
+                            StockQuantity = 70,
+                            VariantName = "Chai 1000ml"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72e2-b96a-eab395300c6b"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            SKU = "TB-NEEM-100ML",
+                            Status = 1,
+                            StockQuantity = 160,
+                            VariantName = "Chai 100ml đậm đặc"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7472-851f-d0c75ebf14b3"),
+                            OriginalPrice = 195000m,
+                            Price = 160000m,
+                            ProductId = new Guid("01941f29-7c00-74c5-a5ab-b7de631a7d2b"),
+                            SKU = "TB-NEEM-250ML",
+                            Status = 1,
+                            StockQuantity = 80,
+                            VariantName = "Chai 250ml kèm chất nhũ hóa"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72e5-96c4-35d68bad9022"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            SKU = "TB-TRI-500G",
+                            Status = 1,
+                            StockQuantity = 190,
+                            VariantName = "Gói 500g bột hòa nước"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72be-b264-81c98f407dc1"),
+                            OriginalPrice = 98000m,
+                            Price = 82000m,
+                            ProductId = new Guid("01941f29-7c00-762d-92cf-1f15622a009e"),
+                            SKU = "TB-TRI-1KG",
+                            Status = 1,
+                            StockQuantity = 100,
+                            VariantName = "Túi 1kg vi sinh đối kháng"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7de6-b838-a50df605a001"),
+                            OriginalPrice = 100000m,
+                            Price = 85000m,
+                            ProductId = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            SKU = "PB-OSM-500G",
+                            Status = 1,
+                            StockQuantity = 150,
+                            VariantName = "Hũ 500g hạt vàng"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f96-ab2f-42fcd889c054"),
+                            OriginalPrice = 185000m,
+                            Price = 155000m,
+                            ProductId = new Guid("01941f29-7c00-7af7-8686-53328313da8c"),
+                            SKU = "PB-OSM-1KG",
+                            Status = 1,
+                            StockQuantity = 70,
+                            VariantName = "Túi 1kg tiết kiệm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7db3-9ffb-cb609a173677"),
+                            OriginalPrice = 85000m,
+                            Price = 70000m,
+                            ProductId = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            SKU = "PB-DC-500ML",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Chai 500ml"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71a8-b70f-d56b020223df"),
+                            OriginalPrice = 290000m,
+                            Price = 240000m,
+                            ProductId = new Guid("01941f29-7c00-70c4-a47d-66b7824cff72"),
+                            SKU = "PB-DC-2L",
+                            Status = 1,
+                            StockQuantity = 50,
+                            VariantName = "Can 2L gia đình"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b8b-9eb4-0a4065eef7f6"),
+                            OriginalPrice = 40000m,
+                            Price = 32000m,
+                            ProductId = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            SKU = "PB-BO-5L",
+                            Status = 1,
+                            StockQuantity = 200,
+                            VariantName = "Bao 5dm³ (~3kg)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-767e-a143-301429dcf9be"),
+                            OriginalPrice = 140000m,
+                            Price = 115000m,
+                            ProductId = new Guid("01941f29-7c00-7ce3-82b9-6a50a931665a"),
+                            SKU = "PB-BO-25L",
+                            Status = 1,
+                            StockQuantity = 80,
+                            VariantName = "Bao 25dm³ (~15kg)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71e7-a949-a83b24abeada"),
+                            OriginalPrice = 50000m,
+                            Price = 42000m,
+                            ProductId = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            SKU = "PB-NPK-250G",
+                            Status = 1,
+                            StockQuantity = 170,
+                            VariantName = "Hũ 250g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7745-be4f-143e95efa233"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-75f8-a014-67fe8afa1b60"),
+                            SKU = "PB-NPK-500G",
+                            Status = 1,
+                            StockQuantity = 90,
+                            VariantName = "Hũ 500g"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7628-994d-fcc7583fe932"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            SKU = "DC-CN-M",
+                            Status = 1,
+                            StockQuantity = 180,
+                            VariantName = "Size 48x20x16cm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7357-be44-96c124245fa4"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-7795-a3e1-cec0cb38461b"),
+                            SKU = "DC-CN-L",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Size 65x25x20cm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cdf-96c3-f1e986ab8885"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            SKU = "DC-BX-2L",
+                            Status = 1,
+                            StockQuantity = 95,
+                            VariantName = "Bình 2L áp suất"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a1b-9f4e-9287b6a8fd48"),
+                            OriginalPrice = 130000m,
+                            Price = 110000m,
+                            ProductId = new Guid("01941f29-7c00-7de2-8544-e236327a2eb7"),
+                            SKU = "DC-BX-3L",
+                            Status = 1,
+                            StockQuantity = 45,
+                            VariantName = "Bình 3L áp suất cao"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-74d8-a8f8-df5c7c499953"),
+                            OriginalPrice = 45000m,
+                            Price = 35000m,
+                            ProductId = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            SKU = "DC-TRC-15CM",
+                            Status = 1,
+                            StockQuantity = 160,
+                            VariantName = "Đường kính 15cm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7093-9aed-13ccc7176e43"),
+                            OriginalPrice = 95000m,
+                            Price = 79000m,
+                            ProductId = new Guid("01941f29-7c00-7606-b2a5-0eb3c75c979e"),
+                            SKU = "DC-TRC-22CM",
+                            Status = 1,
+                            StockQuantity = 90,
+                            VariantName = "Đường kính 22cm kèm đĩa lót"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-76be-82ca-38ea3288c87e"),
+                            OriginalPrice = 85000m,
+                            Price = 65000m,
+                            ProductId = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            SKU = "DC-B3-STD",
+                            Status = 1,
+                            StockQuantity = 150,
+                            VariantName = "Bộ 3 món tiêu chuẩn"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-763a-bdb4-1dde59069212"),
+                            OriginalPrice = 150000m,
+                            Price = 120000m,
+                            ProductId = new Guid("01941f29-7c00-7cfa-9c79-ec66e90b5c29"),
+                            SKU = "DC-B3-PRO",
+                            Status = 1,
+                            StockQuantity = 80,
+                            VariantName = "Bộ 3 món Inox 304 cao cấp"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7842-b0d0-a10353dc1335"),
+                            OriginalPrice = 165000m,
+                            Price = 135000m,
+                            ProductId = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            SKU = "DC-KEO-CONG",
+                            Status = 1,
+                            StockQuantity = 140,
+                            VariantName = "Lưỡi cong trợ lực"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7a4f-87f3-278c69cfc137"),
+                            OriginalPrice = 250000m,
+                            Price = 210000m,
+                            ProductId = new Guid("01941f29-7c00-720d-adf0-b80e03fb6e91"),
+                            SKU = "DC-KEO-TITAN",
+                            Status = 1,
+                            StockQuantity = 60,
+                            VariantName = "Lưỡi thẳng mạ Titan vàng"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7f5b-98cb-58489ad7baaf"),
+                            OriginalPrice = 180000m,
+                            Price = 145000m,
+                            ProductId = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            SKU = "DC-BT-XANH",
+                            Status = 1,
+                            StockQuantity = 85,
+                            VariantName = "Màu Xanh Rêu Pastel"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7026-8a6d-b4f5398b4f0d"),
+                            OriginalPrice = 200000m,
+                            Price = 165000m,
+                            ProductId = new Guid("01941f29-7c00-70ab-befa-bd7ddc7a3214"),
+                            SKU = "DC-BT-BAC",
+                            Status = 1,
+                            StockQuantity = 55,
+                            VariantName = "Màu Bạc Inox bóng"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7af2-8740-37ecf8c0bc36"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            SKU = "DC-KHAY-5K",
+                            Status = 1,
+                            StockQuantity = 200,
+                            VariantName = "Xấp 5 khay 50 lỗ"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-749c-8029-527dcf4ecd5a"),
+                            OriginalPrice = 100000m,
+                            Price = 80000m,
+                            ProductId = new Guid("01941f29-7c00-7ac5-8d74-9852f5fe6739"),
+                            SKU = "DC-KHAY-10K",
+                            Status = 1,
+                            StockQuantity = 110,
+                            VariantName = "Xấp 10 khay tặng kèm que cắm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75db-a9be-55be43d3d9fe"),
+                            OriginalPrice = 70000m,
+                            Price = 55000m,
+                            ProductId = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            SKU = "DC-TRU-80CM",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Cây đơn 80cm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7760-8bd7-596fd7aa32de"),
+                            OriginalPrice = 130000m,
+                            Price = 100000m,
+                            ProductId = new Guid("01941f29-7c00-7591-a472-1a16feabc20b"),
+                            SKU = "DC-TRU-2C",
+                            Status = 1,
+                            StockQuantity = 70,
+                            VariantName = "Combo 2 cây kèm dây buộc"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-79b1-8352-9c660ff64869"),
+                            OriginalPrice = 350000m,
+                            Price = 285000m,
+                            ProductId = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            SKU = "CB-VR-2C",
+                            Status = 1,
+                            StockQuantity = 60,
+                            VariantName = "Combo Cơ Bản 2 Chậu"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-734c-979f-479403833b4b"),
+                            OriginalPrice = 640000m,
+                            Price = 520000m,
+                            ProductId = new Guid("01941f29-7c00-7870-9244-4d69803a173b"),
+                            SKU = "CB-VR-4C",
+                            Status = 1,
+                            StockQuantity = 35,
+                            VariantName = "Combo Đầy Đủ 4 Chậu Kèm Bình Tưới"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-75e9-b6e0-a33909ca143b"),
+                            OriginalPrice = 310000m,
+                            Price = 245000m,
+                            ProductId = new Guid("01941f29-7c00-714d-a1cd-dc0b8647c618"),
+                            SKU = "CB-HH-3M",
+                            Status = 1,
+                            StockQuantity = 80,
+                            VariantName = "Bộ Combo 3 Món Chăm Sóc"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7b13-b7c4-5347b7fd6f82"),
+                            OriginalPrice = 235000m,
+                            Price = 185000m,
+                            ProductId = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            SKU = "CB-SD-2C",
+                            Status = 1,
+                            StockQuantity = 90,
+                            VariantName = "Set Trồng 2 Cây Mini"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7fde-baa6-619e4cf5cbbc"),
+                            OriginalPrice = 410000m,
+                            Price = 320000m,
+                            ProductId = new Guid("01941f29-7c00-785e-8192-670fb719293c"),
+                            SKU = "CB-SD-4C",
+                            Status = 1,
+                            StockQuantity = 45,
+                            VariantName = "Set Trồng 4 Cây Đầy Đủ"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bdb-b644-ad8e26988bcb"),
+                            OriginalPrice = 58000m,
+                            Price = 48000m,
+                            ProductId = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            SKU = "HG-DT-20H",
+                            Status = 1,
+                            StockQuantity = 110,
+                            VariantName = "Gói 20 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-70b4-81dd-eb845f553078"),
+                            OriginalPrice = 230000m,
+                            Price = 190000m,
+                            ProductId = new Guid("01941f29-7c00-7e6d-9c3a-db81b4bd38f8"),
+                            SKU = "HG-DT-100H",
+                            Status = 1,
+                            StockQuantity = 65,
+                            VariantName = "Gói 100 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7452-9d89-3d74caf53c59"),
+                            OriginalPrice = 45000m,
+                            Price = 38000m,
+                            ProductId = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            SKU = "HG-KL-2G",
+                            Status = 1,
+                            StockQuantity = 140,
+                            VariantName = "Gói 2g (~400 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-71af-81da-6b89c268c9dc"),
+                            OriginalPrice = 160000m,
+                            Price = 135000m,
+                            ProductId = new Guid("01941f29-7c00-793a-82c3-90f7b30c8448"),
+                            SKU = "HG-KL-10G",
+                            Status = 1,
+                            StockQuantity = 75,
+                            VariantName = "Gói 10g (~2000 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72e5-9486-250adc2e4484"),
+                            OriginalPrice = 35000m,
+                            Price = 28000m,
+                            ProductId = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            SKU = "HG-DB-5G",
+                            Status = 1,
+                            StockQuantity = 130,
+                            VariantName = "Gói 5g (~60 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-728b-a6dd-ef49a757d678"),
+                            OriginalPrice = 105000m,
+                            Price = 85000m,
+                            ProductId = new Guid("01941f29-7c00-7144-a23a-ac7ecbc840cc"),
+                            SKU = "HG-DB-20G",
+                            Status = 1,
+                            StockQuantity = 70,
+                            VariantName = "Gói 20g (~250 hạt)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-776d-a551-1624bb7d80f1"),
+                            OriginalPrice = 75000m,
+                            Price = 65000m,
+                            ProductId = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            SKU = "GT-DON-150G",
+                            Status = 1,
+                            StockQuantity = 95,
+                            VariantName = "Gói ép 150g (Nở 12L)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-72bc-82a0-5fbecbdcaa9f"),
+                            OriginalPrice = 390000m,
+                            Price = 340000m,
+                            ProductId = new Guid("01941f29-7c00-7c47-bd26-64ba229111e8"),
+                            SKU = "GT-DON-1KG",
+                            Status = 1,
+                            StockQuantity = 40,
+                            VariantName = "Bánh ép 1kg (Nở 80L)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-73b7-b6cf-c01ddf5c77d0"),
+                            OriginalPrice = 55000m,
+                            Price = 45000m,
+                            ProductId = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            SKU = "GT-VER-5L",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Túi 5 Lít (Size 3-6mm)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7656-8a9f-5b3099d8a399"),
+                            OriginalPrice = 175000m,
+                            Price = 150000m,
+                            ProductId = new Guid("01941f29-7c00-701e-a55c-1b3f18444b0d"),
+                            SKU = "GT-VER-20L",
+                            Status = 1,
+                            StockQuantity = 50,
+                            VariantName = "Bao 20 Lít (Size 3-6mm)"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7230-b646-16c8e895c731"),
+                            OriginalPrice = 65000m,
+                            Price = 55000m,
+                            ProductId = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            SKU = "PB-DOI-500G",
+                            Status = 1,
+                            StockQuantity = 100,
+                            VariantName = "Túi 500g nguyên chất"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7423-bf11-304a6f87c420"),
+                            OriginalPrice = 230000m,
+                            Price = 195000m,
+                            ProductId = new Guid("01941f29-7c00-7cb7-8166-dbbf943e6897"),
+                            SKU = "PB-DOI-2KG",
+                            Status = 1,
+                            StockQuantity = 60,
+                            VariantName = "Túi 2kg tiết kiệm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-774c-bf4b-2030ced9258a"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            SKU = "TB-NANO-100ML",
+                            Status = 1,
+                            StockQuantity = 110,
+                            VariantName = "Chai 100ml đậm đặc"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7228-8b3e-0b6618d9ca08"),
+                            OriginalPrice = 310000m,
+                            Price = 260000m,
+                            ProductId = new Guid("01941f29-7c00-7762-a122-23912aa85ecc"),
+                            SKU = "TB-NANO-500ML",
+                            Status = 1,
+                            StockQuantity = 45,
+                            VariantName = "Chai 500ml siêu tiết kiệm"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-77bc-8571-ce8ffb16611c"),
+                            OriginalPrice = 140000m,
+                            Price = 115000m,
+                            ProductId = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            SKU = "DC-DO-PH-STD",
+                            Status = 1,
+                            StockQuantity = 85,
+                            VariantName = "Bản tiêu chuẩn 3 trong 1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7019-bbb5-c40fe56022c2"),
+                            OriginalPrice = 199000m,
+                            Price = 165000m,
+                            ProductId = new Guid("01941f29-7c00-7646-ba70-77c2edcda589"),
+                            SKU = "DC-DO-PH-PRO",
+                            Status = 1,
+                            StockQuantity = 50,
+                            VariantName = "Bản cao cấp kim loại mạ vàng"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ca2-a991-051ef0e8bae5"),
+                            OriginalPrice = 50000m,
+                            Price = 42000m,
+                            ProductId = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            SKU = "DC-KEP-100C",
+                            Status = 1,
+                            StockQuantity = 160,
+                            VariantName = "Set 50 kẹp + 50 dây thít"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7e9e-af31-c923e1fe8007"),
+                            OriginalPrice = 90000m,
+                            Price = 75000m,
+                            ProductId = new Guid("01941f29-7c00-7f0b-a3ef-2d4d345c011c"),
+                            SKU = "DC-KEP-200C",
+                            Status = 1,
+                            StockQuantity = 90,
+                            VariantName = "Set 100 kẹp + 100 dây thít"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7ca9-a937-f33a1aca5a5b"),
+                            OriginalPrice = 80000m,
+                            Price = 68000m,
+                            ProductId = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            SKU = "DC-CTR-TRANG",
+                            Status = 1,
+                            StockQuantity = 120,
+                            VariantName = "Chậu màu Trắng Sữa + Móc"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7670-aaa3-01118538142e"),
+                            OriginalPrice = 80000m,
+                            Price = 68000m,
+                            ProductId = new Guid("01941f29-7c00-7634-b123-c6c14b073f78"),
+                            SKU = "DC-CTR-REU",
+                            Status = 1,
+                            StockQuantity = 100,
+                            VariantName = "Chậu màu Xanh Rêu + Móc"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-737b-b126-9ac18ed5007e"),
+                            OriginalPrice = 58000m,
+                            Price = 48000m,
+                            ProductId = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            SKU = "HG-DT-20H",
+                            Status = 1,
+                            StockQuantity = 110,
+                            VariantName = "Gói 20 hạt F1"
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7cf5-8fc5-1f738c07a717"),
+                            OriginalPrice = 230000m,
+                            Price = 190000m,
+                            ProductId = new Guid("01941f29-7c00-7ef5-a7ee-e26a78fe979a"),
+                            SKU = "HG-DT-100H",
+                            Status = 1,
+                            StockQuantity = 65,
+                            VariantName = "Gói 100 hạt F1"
+                        });
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.Role", b =>
@@ -572,12 +4562,12 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("11111111-0000-0000-0000-000000000001"),
+                            Id = new Guid("01941f29-7c00-7385-aad6-9db1a2e42c34"),
                             RoleName = "Admin"
                         },
                         new
                         {
-                            Id = new Guid("11111111-0000-0000-0000-000000000002"),
+                            Id = new Guid("01941f29-7c00-76b4-8199-88dc92e9b026"),
                             RoleName = "Customer"
                         });
                 });
@@ -663,7 +4653,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("33333333-0000-0000-0000-000000000001"),
+                            Id = new Guid("01941f29-7c00-7de8-b90f-2fbfcea46a97"),
                             Address = "Cần Thơ",
                             Created = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@gardeners.vn",
@@ -672,12 +4662,12 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             IsDisable = false,
                             Password = "hashed_password_here",
                             Phone = "0901234567",
-                            RoleId = new Guid("11111111-0000-0000-0000-000000000001"),
+                            RoleId = new Guid("01941f29-7c00-7385-aad6-9db1a2e42c34"),
                             TwoStep = false
                         },
                         new
                         {
-                            Id = new Guid("33333333-0000-0000-0000-000000000002"),
+                            Id = new Guid("01941f29-7c00-7c1a-b9a2-4fb9ed882563"),
                             Address = "Ninh Kiều, Cần Thơ",
                             Created = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "nguyenvana@gmail.com",
@@ -686,12 +4676,12 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             IsDisable = false,
                             Password = "hashed_password_here",
                             Phone = "0987654321",
-                            RoleId = new Guid("11111111-0000-0000-0000-000000000002"),
+                            RoleId = new Guid("01941f29-7c00-76b4-8199-88dc92e9b026"),
                             TwoStep = false
                         },
                         new
                         {
-                            Id = new Guid("33333333-0000-0000-0000-000000000003"),
+                            Id = new Guid("01941f29-7c00-73da-a3a2-071b4dc7d552"),
                             Address = "Bình Thủy, Cần Thơ",
                             Created = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "tranthib@gmail.com",
@@ -700,12 +4690,12 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             IsDisable = false,
                             Password = "hashed_password_here",
                             Phone = "0912345678",
-                            RoleId = new Guid("11111111-0000-0000-0000-000000000002"),
+                            RoleId = new Guid("01941f29-7c00-76b4-8199-88dc92e9b026"),
                             TwoStep = false
                         },
                         new
                         {
-                            Id = new Guid("33333333-0000-0000-0000-000000000004"),
+                            Id = new Guid("01941f29-7c00-74fb-b176-b0912fe5cf43"),
                             Address = "Cái Răng, Cần Thơ",
                             Created = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "lehoangc@gmail.com",
@@ -714,7 +4704,7 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                             IsDisable = false,
                             Password = "hashed_password_here",
                             Phone = "0933334444",
-                            RoleId = new Guid("11111111-0000-0000-0000-000000000002"),
+                            RoleId = new Guid("01941f29-7c00-76b4-8199-88dc92e9b026"),
                             TwoStep = false
                         });
                 });
@@ -788,6 +4778,44 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Vouchers");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-78e1-a5a0-c2597237dda0"),
+                            Code = "VUONXANH10",
+                            DiscountType = "Percent",
+                            DiscountValue = 10m,
+                            EndDate = new DateTime(2029, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsExpired = false,
+                            MaxDiscountValue = 50000m,
+                            MinOrderValue = 100000m,
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7bf0-bfde-9e155c558f32"),
+                            Code = "FREESHIP50K",
+                            DiscountType = "FixedAmount",
+                            DiscountValue = 50000m,
+                            EndDate = new DateTime(2029, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsExpired = false,
+                            MaxDiscountValue = 50000m,
+                            MinOrderValue = 300000m,
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("01941f29-7c00-7423-8c69-4d1cb756e168"),
+                            Code = "GARDEN20",
+                            DiscountType = "Percent",
+                            DiscountValue = 20m,
+                            EndDate = new DateTime(2029, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsExpired = false,
+                            MaxDiscountValue = 100000m,
+                            MinOrderValue = 200000m,
+                            StartDate = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.AuditLog", b =>
@@ -908,6 +4936,17 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductImage", b =>
+                {
+                    b.HasOne("GardenersCleanArchitecture.Domain.Entities.Product", "Product")
+                        .WithMany("ProductImages")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("GardenersCleanArchitecture.Domain.Entities.ProductPriceHistory", b =>
                 {
                     b.HasOne("GardenersCleanArchitecture.Domain.Entities.ProductVariant", "ProductVariant")
@@ -985,6 +5024,8 @@ namespace GardenersCleanArchitecture.Persistence.Migrations
                     b.Navigation("ComboItems");
 
                     b.Navigation("OrderDetails");
+
+                    b.Navigation("ProductImages");
 
                     b.Navigation("ProductReviews");
 

@@ -5,7 +5,10 @@ using GardenersCleanArchitecture.Application.Responses;
 using GardenersCleanArchitecture.Domain.Entities;
 using GardenersCleanArchitecture.Infrastructure.Helper;
 using GardenersCleanArchitecture.Persistence.DBContext;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,15 +19,25 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
     public class Service_Order : IService_Order
     {
         private readonly AppDbContext _context;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<Service_Order> _logger;
 
-        public Service_Order(AppDbContext context)
+        public Service_Order(
+            AppDbContext context,
+            IConfiguration configuration,
+            ILogger<Service_Order> logger)
         {
             _context = context;
+            _configuration = configuration;
+            _logger = logger;
         }
 
-        public async Task<ResponseKeysetPagination<OrderHistoryDto>> GetOrderHistoryKeysetAsync(Guid? userId, KeysetPaginationRequest request)
+        public async Task<ResponseKeysetPagination<OrderHistoryDto>> GetOrderHistoryKeysetAsync(
+            Guid? userId,
+            KeysetPaginationRequest request,
+            string? status = null,
+            string? keyword = null)
         {
-            // Tự động kiểm tra và tạo dữ liệu mẫu phong phú nếu bảng Orders chưa có dữ liệu
             await EnsureSeedOrdersAsync(userId);
 
             var pageSize = Math.Clamp(request.PageSize, 1, 50);
@@ -41,6 +54,20 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(status) && !status.Equals("all", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(o => o.OrderStatus.ToLower() == status.Trim().ToLower());
+            }
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = keyword.Trim().ToLower();
+                query = query.Where(o =>
+                    o.OrderCode.ToLower().Contains(kw) ||
+                    o.OrderNote.ToLower().Contains(kw) ||
+                    o.ShipAddress.ToLower().Contains(kw));
+            }
+
             var totalCount = await query.CountAsync();
 
             List<Order> rawItems;
@@ -51,8 +78,6 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
                 if (request.Backward)
                 {
-                    // Lùi về trang trước (những hóa đơn mới hơn cursor):
-                    // CreateOrder > cursorTime HOẶC (CreateOrder == cursorTime VÀ Id > cursorId)
                     rawItems = await query
                         .Where(o => o.CreateOrder > cursorTime || (o.CreateOrder == cursorTime && o.Id.CompareTo(cursorId) > 0))
                         .OrderBy(o => o.CreateOrder)
@@ -62,8 +87,6 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 }
                 else
                 {
-                    // Tiến tới trang sau (những hóa đơn cũ hơn cursor):
-                    // CreateOrder < cursorTime HOẶC (CreateOrder == cursorTime VÀ Id < cursorId)
                     rawItems = await query
                         .Where(o => o.CreateOrder < cursorTime || (o.CreateOrder == cursorTime && o.Id.CompareTo(cursorId) < 0))
                         .OrderByDescending(o => o.CreateOrder)
@@ -74,7 +97,6 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
             else
             {
-                // Trang đầu tiên: Lấy các đơn mới nhất
                 rawItems = await query
                     .OrderByDescending(o => o.CreateOrder)
                     .ThenByDescending(o => o.Id)
@@ -87,7 +109,6 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             if (request.Backward)
             {
-                // Đảo ngược lại để danh sách luôn hiển thị theo thứ tự mới nhất -> cũ nhất
                 pageItems.Reverse();
             }
 
@@ -143,18 +164,258 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             };
         }
 
+        public async Task<ResponseObject<OrderHistoryDto>> GetOrderByIdAsync(Guid id)
+        {
+            await EnsureSeedOrdersAsync(null);
+
+            var order = await _context.Orders
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null)
+            {
+                return new ResponseObject<OrderHistoryDto>(
+                    StatusCodes.Status404NotFound,
+                    "Không tìm thấy đơn hàng yêu cầu.",
+                    null);
+            }
+
+            return new ResponseObject<OrderHistoryDto>(
+                StatusCodes.Status200OK,
+                "Lấy thông tin chi tiết đơn hàng thành công.",
+                MapToDto(order));
+        }
+
+        public async Task<ResponseObject<OrderHistoryDto>> UpdateOrderStatusAsync(Guid id, UpdateOrderStatusDto dto)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                .ThenInclude(od => od.ProductVariant)
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null)
+            {
+                return new ResponseObject<OrderHistoryDto>(
+                    StatusCodes.Status404NotFound,
+                    "Không tìm thấy đơn hàng để cập nhật.",
+                    null);
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.OrderStatus))
+            {
+                return new ResponseObject<OrderHistoryDto>(
+                    StatusCodes.Status400BadRequest,
+                    "Trạng thái đơn hàng không hợp lệ.",
+                    null);
+            }
+
+            var oldStatus = order.OrderStatus;
+            order.OrderStatus = dto.OrderStatus.Trim();
+
+            // Nếu đơn hàng bị hủy: Hoàn lại số lượng tồn kho (Restock)
+            if (order.OrderStatus.Equals("Đã hủy", StringComparison.OrdinalIgnoreCase) &&
+                !oldStatus.Equals("Đã hủy", StringComparison.OrdinalIgnoreCase))
+            {
+                order.PaymentStatus = order.PaymentStatus == "Đã thanh toán" ? "Hoàn tiền" : "Đã hủy";
+
+                foreach (var detail in order.OrderDetails)
+                {
+                    if (detail.ProductVariant != null)
+                    {
+                        detail.ProductVariant.StockQuantity += detail.Quantity;
+                    }
+                }
+            }
+            else if (order.OrderStatus.Equals("Hoàn thành", StringComparison.OrdinalIgnoreCase))
+            {
+                order.PaymentStatus = "Đã thanh toán";
+                order.PaidAt ??= DateTime.UtcNow;
+            }
+
+            await _context.SaveChangesAsync();
+
+            return new ResponseObject<OrderHistoryDto>(
+                StatusCodes.Status200OK,
+                $"Đã cập nhật trạng thái đơn hàng {order.OrderCode} sang '{order.OrderStatus}'.",
+                MapToDto(order));
+        }
+
+        public async Task<ResponseObject<OrderHistoryDto>> CreateOrderAsync(Guid? userId, CreateOrderRequest request)
+        {
+            if (request == null || request.TotalAmount <= 0)
+            {
+                return new ResponseObject<OrderHistoryDto>(
+                    StatusCodes.Status400BadRequest,
+                    "Thông tin đơn hàng không hợp lệ.",
+                    null);
+            }
+
+            var actualUserId = userId;
+            if (!actualUserId.HasValue)
+            {
+                var existingUser = await _context.Users.FirstOrDefaultAsync();
+                actualUserId = existingUser?.Id ?? Guid.NewGuid();
+            }
+
+            var orderCode = !string.IsNullOrWhiteSpace(request.OrderCode)
+                ? request.OrderCode.Trim()
+                : "GDN" + (DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 1000000);
+
+            var summary = request.Items.Count > 0
+                ? string.Join(" + ", request.Items.Select(i => $"{i.ProductName} x{i.Quantity}"))
+                : (request.OrderNote ?? "Đơn hàng Gardeners");
+
+            var isPayOS = (request.PaymentMethod?.ToLower() == "payos");
+            var paymentMethod = isPayOS ? "payOS VietQR" : "COD Tiền mặt";
+            var paymentStatus = isPayOS ? "Chờ thanh toán" : "Thanh toán khi nhận hàng";
+            var orderStatus = "Chờ xác nhận";
+
+            // Lưu kèm thông tin người nhận vào OrderNote để khi thanh toán PayOS thành công vẫn lấy được chính xác email
+            var contactPrefix = $"[Khách hàng: {request.RecipientName ?? "Quý khách"} | SĐT: {request.Phone ?? ""} | Email: {request.CustomerEmail ?? ""}]";
+            var fullNote = $"{contactPrefix} {summary}";
+
+            var order = new Order
+            {
+                UserId = actualUserId.Value,
+                OrderCode = orderCode,
+                OrderNote = fullNote,
+                ShipAddress = string.IsNullOrWhiteSpace(request.ShipAddress) ? "Chưa cung cấp" : request.ShipAddress,
+                ShipFee = request.ShipFee,
+                Discount = request.Discount,
+                TotalAmount = request.TotalAmount,
+                PaymentMethod = paymentMethod,
+                PaymentStatus = paymentStatus,
+                OrderStatus = orderStatus,
+                CreateOrder = DateTime.UtcNow,
+                TransactionRef = string.Empty
+            };
+
+            await _context.Orders.AddAsync(order);
+
+            // Xử lý tạo OrderDetail và trừ kho tồn thực tế (Inventory Deduction)
+            foreach (var item in request.Items)
+            {
+                ProductVariant? variant = null;
+
+                if (item.ProductId.HasValue)
+                {
+                    variant = await _context.ProductVariants
+                        .Include(v => v.Product)
+                        .FirstOrDefaultAsync(v => v.ProductId == item.ProductId.Value &&
+                            (string.IsNullOrEmpty(item.VariantName) || v.VariantName.ToLower() == item.VariantName.ToLower()));
+
+                    variant ??= await _context.ProductVariants
+                        .FirstOrDefaultAsync(v => v.ProductId == item.ProductId.Value);
+                }
+
+                if (variant == null && !string.IsNullOrWhiteSpace(item.ProductName))
+                {
+                    var pName = item.ProductName.Trim().ToLower();
+                    variant = await _context.ProductVariants
+                        .Include(v => v.Product)
+                        .FirstOrDefaultAsync(v => v.Product != null && v.Product.Name.ToLower() == pName);
+                }
+
+                if (variant != null)
+                {
+                    // Trừ số lượng tồn kho (Inventory Deduction)
+                    var qtyToDeduct = Math.Max(1, item.Quantity);
+                    variant.StockQuantity = Math.Max(0, variant.StockQuantity - qtyToDeduct);
+
+                    var orderDetail = new OrderDetail
+                    {
+                        OrderId = order.Id,
+                        ProductId = variant.ProductId,
+                        ProductVariantId = variant.Id,
+                        Quantity = qtyToDeduct
+                    };
+                    await _context.OrderDetails.AddAsync(orderDetail);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            // Tự động gửi email xác nhận đặt hàng thành công tới khách hàng
+            // LƯU Ý QUAN TRỌNG:
+            // - Đơn COD: Gửi email ngay vì khách đã hoàn tất đặt hàng thành công.
+            // - Đơn PayOS: TUYỆT ĐỐI KHÔNG GỬI Ở ĐÂY vì khách mới chỉ chuyển sang trang thanh toán, CHƯA quét mã và CHƯA thanh toán!
+            //   Đơn PayOS chỉ gửi email khi PayOS xác nhận đã thanh toán tại Service_PayOS.MarkOrderAsPaidAsync.
+            if (!isPayOS)
+            {
+                try
+                {
+                    var customerEmail = !string.IsNullOrWhiteSpace(request.CustomerEmail)
+                        ? request.CustomerEmail.Trim()
+                        : (await _context.Users.Where(u => u.Id == actualUserId.Value).Select(u => u.Email).FirstOrDefaultAsync());
+
+                    if (!string.IsNullOrWhiteSpace(customerEmail) && customerEmail.Contains('@'))
+                    {
+                        var recipientName = !string.IsNullOrWhiteSpace(request.RecipientName)
+                            ? request.RecipientName.Trim()
+                            : "Quý khách hàng";
+
+                        OrderEmailHelper.SendOrderConfirmationEmailInBackground(
+                            _configuration,
+                            _logger,
+                            customerEmail,
+                            recipientName,
+                            order.OrderCode,
+                            order.TotalAmount,
+                            order.PaymentMethod,
+                            order.PaymentStatus,
+                            order.ShipAddress,
+                            request.Phone ?? string.Empty,
+                            request.Items);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Lỗi kích hoạt gửi email cho đơn hàng COD {OrderCode}", order.OrderCode);
+                }
+            }
+
+            return new ResponseObject<OrderHistoryDto>(
+                StatusCodes.Status201Created,
+                $"Tạo đơn hàng {order.OrderCode} thành công.",
+                MapToDto(order));
+        }
+
         private static OrderHistoryDto MapToDto(Order o)
         {
+            var summary = string.IsNullOrWhiteSpace(o.OrderNote)
+                ? "Sản phẩm vật tư nông nghiệp & hạt giống F1"
+                : o.OrderNote;
+
+            var parsedItems = summary
+                .Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select((part, idx) => new OrderItemDto
+                {
+                    ProductName = part,
+                    VariantName = idx == 0 ? "Tiêu chuẩn nhà vườn" : "Gói tiết kiệm",
+                    Quantity = 1,
+                    UnitPrice = idx == 0 ? Math.Max(0, o.TotalAmount * 0.65m) : Math.Max(0, o.TotalAmount * 0.35m),
+                    ImageUrl = idx % 2 == 0
+                        ? "https://images.unsplash.com/photo-1592841200221-a6898f307baa?w=400&auto=format&fit=crop&q=80"
+                        : "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&auto=format&fit=crop&q=80"
+                })
+                .ToList();
+
             return new OrderHistoryDto
             {
                 Id = o.Id,
                 OrderCode = o.OrderCode,
                 CreateOrder = o.CreateOrder,
+                PaidAt = o.PaidAt,
+                ShipFee = o.ShipFee > 0 ? o.ShipFee : 30000m,
+                Discount = o.Discount,
                 TotalAmount = o.TotalAmount,
-                ItemsSummary = string.IsNullOrWhiteSpace(o.OrderNote) ? "Sản phẩm vật tư nông nghiệp & hạt giống F1" : o.OrderNote,
+                ShipAddress = string.IsNullOrWhiteSpace(o.ShipAddress) ? "Ninh Kiều, TP. Cần Thơ" : o.ShipAddress,
+                ItemsSummary = summary,
                 PaymentMethod = o.PaymentMethod,
                 PaymentStatus = o.PaymentStatus,
-                OrderStatus = o.OrderStatus
+                TransactionRef = o.TransactionRef,
+                OrderStatus = o.OrderStatus,
+                Items = parsedItems
             };
         }
 
@@ -162,7 +423,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         {
             if (await _context.Orders.AnyAsync()) return;
 
-            var defaultUserId = targetUserId ?? Guid.Parse("33333333-0000-0000-0000-000000000002");
+            var defaultUserId = targetUserId ?? GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("User_CustomerA");
 
             var sampleOrders = new List<Order>
             {
@@ -170,16 +431,51 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 {
                     Id = Guid.CreateVersion7(),
                     UserId = defaultUserId,
+                    OrderCode = "INV-2026-0912",
+                    OrderNote = "Combo Hạt giống Cà chua bi Cherry F1 + Chậu nhựa thông minh tự dưỡng",
+                    ShipAddress = "123 Đường Nông Nghiệp Xanh, Quận 7, TP. Hồ Chí Minh",
+                    ShipFee = 0m,
+                    Discount = 30000m,
+                    TotalAmount = 385000m,
+                    PaymentMethod = "VNPay QR",
+                    PaymentStatus = "Đã thanh toán",
+                    TransactionRef = "VNP99201824",
+                    OrderStatus = "Đang giao",
+                    CreateOrder = DateTime.UtcNow.AddHours(-8),
+                    PaidAt = DateTime.UtcNow.AddHours(-8)
+                },
+                new Order
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = defaultUserId,
+                    OrderCode = "INV-2026-0905",
+                    OrderNote = "Đất sạch hữu cơ Namix 20L + Dịch chuối Humic kích rễ hoa hồng",
+                    ShipAddress = "Số 45 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ",
+                    ShipFee = 30000m,
+                    Discount = 0m,
+                    TotalAmount = 265000m,
+                    PaymentMethod = "COD Tiền mặt",
+                    PaymentStatus = "Chờ thanh toán",
+                    TransactionRef = "COD77482910",
+                    OrderStatus = "Chờ xác nhận",
+                    CreateOrder = DateTime.UtcNow.AddDays(-1)
+                },
+                new Order
+                {
+                    Id = Guid.CreateVersion7(),
+                    UserId = defaultUserId,
                     OrderCode = "INV-2026-0891",
                     OrderNote = "Bộ 5 gói Hạt Giống Ớt Chỉ Thiên F1 + Phân Bón Hữu Cơ Trùn Quế",
                     ShipAddress = "Ninh Kiều, Cần Thơ",
+                    ShipFee = 0m,
+                    Discount = 45000m,
                     TotalAmount = 450000m,
                     PaymentMethod = "VNPay QR",
                     PaymentStatus = "Đã thanh toán",
                     TransactionRef = "VNP14892019",
                     OrderStatus = "Hoàn thành",
-                    CreateOrder = DateTime.UtcNow.AddDays(-2),
-                    PaidAt = DateTime.UtcNow.AddDays(-2)
+                    CreateOrder = DateTime.UtcNow.AddDays(-3),
+                    PaidAt = DateTime.UtcNow.AddDays(-3)
                 },
                 new Order
                 {
@@ -188,6 +484,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     OrderCode = "INV-2026-0850",
                     OrderNote = "Combo 3 Chậu Nhựa Thông Minh Chống Ngập + Đĩa Lót 30cm",
                     ShipAddress = "Ninh Kiều, Cần Thơ",
+                    ShipFee = 0m,
+                    Discount = 20000m,
                     TotalAmount = 390000m,
                     PaymentMethod = "Ví MoMo",
                     PaymentStatus = "Đã thanh toán",
@@ -203,6 +501,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     OrderCode = "INV-2026-0742",
                     OrderNote = "Hệ thống Van tưới thông minh Wi-Fi điều khiển qua Smartphone",
                     ShipAddress = "Ninh Kiều, Cần Thơ",
+                    ShipFee = 0m,
+                    Discount = 100000m,
                     TotalAmount = 1250000m,
                     PaymentMethod = "Thẻ ATM Nội địa",
                     PaymentStatus = "Đã thanh toán",
@@ -218,6 +518,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     OrderCode = "INV-2026-0690",
                     OrderNote = "Dịch chuối Humic ủ vi sinh đậm đặc 1L (2 chai) + Kéo tỉa cành Sk5 Nhật",
                     ShipAddress = "Ninh Kiều, Cần Thơ",
+                    ShipFee = 0m,
+                    Discount = 0m,
                     TotalAmount = 580000m,
                     PaymentMethod = "VNPay QR",
                     PaymentStatus = "Đã thanh toán",
@@ -233,63 +535,137 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     OrderCode = "INV-2026-0511",
                     OrderNote = "Đất sạch hữu cơ vi sinh Tribat 20dm3 (3 bao) + Phân trùn quế",
                     ShipAddress = "Ninh Kiều, Cần Thơ",
+                    ShipFee = 30000m,
+                    Discount = 0m,
                     TotalAmount = 320000m,
                     PaymentMethod = "COD Tiền mặt",
-                    PaymentStatus = "Đã thanh toán",
+                    PaymentStatus = "Đã hủy",
                     TransactionRef = "COD81920384",
-                    OrderStatus = "Hoàn thành",
-                    CreateOrder = DateTime.UtcNow.AddDays(-32),
-                    PaidAt = DateTime.UtcNow.AddDays(-32)
-                },
-                new Order
-                {
-                    Id = Guid.CreateVersion7(),
-                    UserId = defaultUserId,
-                    OrderCode = "INV-2026-0428",
-                    OrderNote = "Bình xịt tưới cây áp lực cao 2L + Gói hạt giống Xà lách xoăn Lollo Bionda",
-                    ShipAddress = "Ninh Kiều, Cần Thơ",
-                    TotalAmount = 195000m,
-                    PaymentMethod = "Ví MoMo",
-                    PaymentStatus = "Đã thanh toán",
-                    TransactionRef = "MOMO4819203",
-                    OrderStatus = "Hoàn thành",
-                    CreateOrder = DateTime.UtcNow.AddDays(-45),
-                    PaidAt = DateTime.UtcNow.AddDays(-45)
-                },
-                new Order
-                {
-                    Id = Guid.CreateVersion7(),
-                    UserId = defaultUserId,
-                    OrderCode = "INV-2026-0355",
-                    OrderNote = "Đất Akadama Nhật Bản nhập khẩu 14L + Đá Perlite trộn giá thể",
-                    ShipAddress = "Ninh Kiều, Cần Thơ",
-                    TotalAmount = 670000m,
-                    PaymentMethod = "Thẻ Quốc tế Visa/Master",
-                    PaymentStatus = "Đã thanh toán",
-                    TransactionRef = "VISA8192837",
-                    OrderStatus = "Hoàn thành",
-                    CreateOrder = DateTime.UtcNow.AddDays(-60),
-                    PaidAt = DateTime.UtcNow.AddDays(-60)
-                },
-                new Order
-                {
-                    Id = Guid.CreateVersion7(),
-                    UserId = defaultUserId,
-                    OrderCode = "INV-2026-0210",
-                    OrderNote = "Hạt giống Cà chua bi Cherry F1 (3 gói) + Viên nén xơ dừa ươm hạt",
-                    ShipAddress = "Ninh Kiều, Cần Thơ",
-                    TotalAmount = 145000m,
-                    PaymentMethod = "VNPay QR",
-                    PaymentStatus = "Đã thanh toán",
-                    TransactionRef = "VNP39182741",
-                    OrderStatus = "Hoàn thành",
-                    CreateOrder = DateTime.UtcNow.AddDays(-80),
-                    PaidAt = DateTime.UtcNow.AddDays(-80)
+                    OrderStatus = "Đã hủy",
+                    CreateOrder = DateTime.UtcNow.AddDays(-32)
                 }
             };
 
             await _context.Orders.AddRangeAsync(sampleOrders);
             await _context.SaveChangesAsync();
+        }
+
+        // =========================================================================
+        // ADMIN: QUẢN LÝ ĐƠN HÀNG TOÀN DIỆN
+        // =========================================================================
+
+        public async Task<AdminServiceResult> GetAllOrdersAdminAsync(string? status = null, string? keyword = null, int page = 1, int pageSize = 50)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+
+            var query = _context.Orders
+                .AsNoTracking()
+                .Include(o => o.User)
+                .Include(o => o.Voucher)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.Product)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.ProductVariant)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                var s = status.Trim();
+                query = query.Where(o => o.OrderStatus.ToLower() == s.ToLower() || o.PaymentStatus.ToLower() == s.ToLower());
+            }
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = keyword.Trim().ToLower();
+                query = query.Where(o => o.OrderCode.ToLower().Contains(kw)
+                    || (o.User != null && ((o.User.FullName != null && o.User.FullName.ToLower().Contains(kw))
+                        || (o.User.Email != null && o.User.Email.ToLower().Contains(kw))
+                        || (o.User.Phone != null && o.User.Phone.Contains(kw)))));
+            }
+
+            var total = await query.CountAsync();
+            var orders = await query
+                .OrderByDescending(o => o.CreateOrder)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(o => new
+                {
+                    id = o.Id.ToString(),
+                    orderCode = o.OrderCode,
+                    customer = o.User != null ? (o.User.FullName ?? o.User.Email ?? "Khách vãng lai") : "Khách vãng lai",
+                    customerEmail = o.User != null ? o.User.Email : "",
+                    customerPhone = o.User != null ? o.User.Phone : "",
+                    shippingAddress = o.ShipAddress,
+                    totalAmount = o.TotalAmount,
+                    shipFee = o.ShipFee,
+                    discount = o.Discount,
+                    voucherCode = o.Voucher != null ? o.Voucher.Code : null,
+                    paymentMethod = o.PaymentMethod,
+                    paymentStatus = o.PaymentStatus,
+                    status = o.OrderStatus,
+                    createdAt = o.CreateOrder.ToString("yyyy-MM-dd HH:mm:ss"),
+                    paidAt = o.PaidAt.HasValue ? o.PaidAt.Value.ToString("yyyy-MM-dd HH:mm:ss") : null,
+                    itemCount = o.OrderDetails.Count,
+                    items = o.OrderDetails.Select(d => new
+                    {
+                        productId = d.ProductId.ToString(),
+                        productName = d.Product != null ? d.Product.Name : "Vật tư nông nghiệp",
+                        variantName = d.ProductVariant != null ? d.ProductVariant.VariantName : "Mặc định",
+                        quantity = d.Quantity,
+                        unitPrice = d.UnitPrice,
+                        totalPrice = d.TotalPrice
+                    }).ToList()
+                })
+                .ToListAsync();
+
+            return AdminResponseHelper.Ok(new { total, page, pageSize, items = orders });
+        }
+
+        public async Task<AdminServiceResult> UpdateOrderStatusAdminAsync(Guid id, OrderStatusUpdateDto dto)
+        {
+            var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == id);
+            if (order == null) return AdminResponseHelper.NotFound(AdminResponseHelper.NotFoundBody("đơn hàng"));
+
+            if (!string.IsNullOrWhiteSpace(dto.OrderStatus))
+            {
+                order.OrderStatus = dto.OrderStatus.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(dto.PaymentStatus))
+            {
+                order.PaymentStatus = dto.PaymentStatus.Trim();
+                if (order.PaymentStatus.Equals("Paid", StringComparison.OrdinalIgnoreCase) && !order.PaidAt.HasValue)
+                {
+                    order.PaidAt = DateTime.UtcNow;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return AdminResponseHelper.Ok(new { success = true, message = $"Đã cập nhật trạng thái đơn hàng {order.OrderCode}." });
+        }
+
+        public async Task<AdminServiceResult> DeleteOrderAdminAsync(Guid id)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderDetails)
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null) return AdminResponseHelper.NotFound(AdminResponseHelper.NotFoundBody("đơn hàng"));
+
+            if (order.OrderStatus.Equals("Completed", StringComparison.OrdinalIgnoreCase) ||
+                order.OrderStatus.Equals("Delivered", StringComparison.OrdinalIgnoreCase))
+            {
+                return AdminResponseHelper.Bad(AdminResponseHelper.FkBody(
+                    $"Không thể xóa đơn hàng \"{order.OrderCode}\" vì đơn hàng này đã được giao thành công và hoàn tất giao dịch tài chính. Hãy chọn trạng thái Hủy đơn thay vì xóa bản ghi.",
+                    "Orders", "CK_Orders_Completed"));
+            }
+
+            _context.OrderDetails.RemoveRange(order.OrderDetails);
+            _context.Orders.Remove(order);
+            await _context.SaveChangesAsync();
+
+            return AdminResponseHelper.Ok(new { success = true, message = $"Đã xóa đơn hàng {order.OrderCode}." });
         }
     }
 }

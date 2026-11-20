@@ -16,6 +16,7 @@ import { useLinkSocial, useUnlinkSocial } from "@/hooks/useLoginMethodsQuery";
 import { toast } from "@/components/ui/Toast";
 import { openOAuthPopup } from "@/lib/oauth";
 import { loginWithFacebookSdk } from "@/lib/facebookSdk";
+import { usePublicSettingsQuery } from "@/hooks/useSettingsQuery";
 
 interface SocialAccountsManagerProps {
   google: SocialAccountStatus;
@@ -91,6 +92,18 @@ export default function SocialAccountsManager({
 }: SocialAccountsManagerProps) {
   const linkMutation = useLinkSocial();
   const unlinkMutation = useUnlinkSocial();
+
+  const { data: publicSettings } = usePublicSettingsQuery();
+  const googleEnabled = publicSettings?.oauthGoogleEnabled ?? true;
+  const facebookEnabled = publicSettings?.oauthFacebookEnabled ?? true;
+  const zaloEnabled = publicSettings?.oauthZaloEnabled ?? true;
+
+  const visibleProviders = PROVIDERS.filter((p) => {
+    if (p.key === "google") return googleEnabled;
+    if (p.key === "facebook") return facebookEnabled;
+    if (p.key === "zalo") return zaloEnabled;
+    return true;
+  });
 
   const [linkingProvider, setLinkingProvider] = useState<ProviderMeta | null>(null);
   const [unlinkingProvider, setUnlinkingProvider] = useState<ProviderMeta | null>(null);
@@ -224,7 +237,17 @@ export default function SocialAccountsManager({
 
       {/* Social Accounts Cards */}
       <div className="mt-6 space-y-3.5">
-        {PROVIDERS.map((provider) => {
+        {visibleProviders.length === 0 ? (
+          <div className="p-6 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 text-center space-y-1">
+            <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+              Các cổng liên kết mạng xã hội đang tạm tắt
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Hệ thống đang tạm ngừng tính năng liên kết qua bên thứ 3. Bạn có thể sử dụng Mật khẩu hoặc Passkey để bảo vệ tài khoản.
+            </p>
+          </div>
+        ) : (
+          visibleProviders.map((provider) => {
           const status = getStatus(provider.key);
           const isLinked = status?.isLinked;
 
@@ -295,7 +318,7 @@ export default function SocialAccountsManager({
               </div>
             </div>
           );
-        })}
+        }))}
       </div>
 
       {/* Modal Xác nhận Liên kết */}

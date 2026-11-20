@@ -33,7 +33,16 @@ import {
 import { toast } from "@/components/ui/Toast";
 import KeysetPagination from "@/components/ui/KeysetPagination";
 import Select from "@/components/ui/Select";
-import { createGoogleCalendarEvent, ensureGoogleCalendarToken } from "@/lib/googleCalendar";
+import {
+  createGoogleCalendarEvent,
+  ensureGoogleCalendarToken,
+  setGoogleAccessToken,
+} from "@/lib/googleCalendar";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { useGetLoginMethods, useLinkSocial } from "@/hooks/useLoginMethodsQuery";
+import { openOAuthPopup } from "@/lib/oauth";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 export interface PlantingCrop {
   id: string;
@@ -251,6 +260,80 @@ const INITIAL_CROPS: PlantingCrop[] = [
 ];
 
 export default function GardenSpaceTab() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { isAuthenticated, user } = useAuthStore();
+  const { data: loginMethods, refetch: refetchLoginMethods } = useGetLoginMethods();
+  const linkMutation = useLinkSocial();
+
+  const isGoogleLinked = Boolean(loginMethods?.google?.isLinked);
+  const [isGoogleLinkModalOpen, setIsGoogleLinkModalOpen] = useState(false);
+  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
+  const [pendingSyncAction, setPendingSyncAction] = useState<(() => void) | null>(null);
+
+  // Kiểm tra tài khoản đã liên kết Google trước khi cho phép thêm vào Google Calendar
+  const ensureGoogleLinked = (actionCallback?: () => void): boolean => {
+    if (!isAuthenticated || !isGoogleLinked) {
+      setPendingSyncAction(actionCallback ? () => actionCallback : null);
+      setIsGoogleLinkModalOpen(true);
+      return false;
+    }
+    return true;
+  };
+
+  // Mở popup liên kết tài khoản Google
+  const handleLinkGoogle = async () => {
+    if (!isAuthenticated) {
+      setIsGoogleLinkModalOpen(false);
+      router.push("/auth?tab=login");
+      return;
+    }
+
+    setIsLinkingGoogle(true);
+    openOAuthPopup({
+      provider: "google",
+      scope: "openid email profile https://www.googleapis.com/auth/calendar.events",
+      onSuccess: async (payload) => {
+        try {
+          await linkMutation.mutateAsync({
+            provider: "google",
+            email: payload.email,
+            name: payload.fullName,
+            token: payload.token,
+          });
+          if (payload.token) {
+            setGoogleAccessToken(payload.token);
+          }
+          await queryClient.invalidateQueries({ queryKey: ["login-methods"] });
+          await refetchLoginMethods();
+          setIsGoogleLinkModalOpen(false);
+          toast.success(
+            "Đã liên kết tài khoản Google!",
+            "Tài khoản của bạn đã được liên kết thành công. Bây giờ bạn có thể thêm lịch vào Google Calendar."
+          );
+          if (pendingSyncAction) {
+            const act = pendingSyncAction;
+            setPendingSyncAction(null);
+            act();
+          }
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : "Liên kết thất bại";
+          toast.error("Lỗi liên kết", msg);
+        } finally {
+          setIsLinkingGoogle(false);
+        }
+      },
+      onCancel: () => {
+        setIsLinkingGoogle(false);
+        toast.info("Đã hủy", "Bạn đã đóng cửa sổ liên kết Google.");
+      },
+      onError: (err) => {
+        setIsLinkingGoogle(false);
+        toast.error("Lỗi liên kết", err);
+      },
+    });
+  };
+
   const [crops, setCrops] = useState<PlantingCrop[]>(INITIAL_CROPS);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isKnowledgeModalOpen, setIsKnowledgeModalOpen] = useState(false);
@@ -403,6 +486,9 @@ export default function GardenSpaceTab() {
     crop: PlantingCrop,
     milestoneType: "sprout" | "transplant" | "fertilize" | "harvest"
   ) => {
+    if (!ensureGoogleLinked(() => openGoogleCalendarEvent(crop, milestoneType))) {
+      return;
+    }
     const { daysOffset, milestoneTitle, milestoneAdvice } = getMilestoneDetails(
       crop,
       milestoneType
@@ -518,6 +604,9 @@ export default function GardenSpaceTab() {
 
   // 3. Mở lần lượt cả 4 tab Google Calendar
   const openAllGoogleCalendarTabs = (crop: PlantingCrop) => {
+    if (!ensureGoogleLinked(() => openAllGoogleCalendarTabs(crop))) {
+      return;
+    }
     const milestones: ("sprout" | "transplant" | "fertilize" | "harvest")[] = [
       "sprout",
       "transplant",
@@ -539,6 +628,9 @@ export default function GardenSpaceTab() {
 
   // 4. ĐỒNG BỘ 1 CHẠM THẲNG VÀO GOOGLE CALENDAR QUA GOOGLE CALENDAR API (KHÔNG CẦN MỞ TAB)
   const syncCropToGoogleCalendarDirectly = async (crop: PlantingCrop) => {
+    if (!ensureGoogleLinked(() => syncCropToGoogleCalendarDirectly(crop))) {
+      return;
+    }
     setIsSyncingApi(true);
     try {
       const token = await ensureGoogleCalendarToken();
@@ -601,6 +693,9 @@ export default function GardenSpaceTab() {
     crop: PlantingCrop,
     milestoneType: "sprout" | "transplant" | "fertilize" | "harvest"
   ) => {
+    if (!ensureGoogleLinked(() => syncSingleMilestoneToGoogleDirectly(crop, milestoneType))) {
+      return;
+    }
     const milestoneKey = `${crop.id}-${milestoneType}`;
     setSyncingMilestoneKey(milestoneKey);
     try {
@@ -804,16 +899,38 @@ export default function GardenSpaceTab() {
     );
   };
 
-  // Xóa cây
+  // Xóa cây (hỗ trợ hoàn tác trong 5 giây)
   const handleDeleteCrop = (id: string, name: string) => {
-    setCrops(crops.filter((c) => c.id !== id));
+    const originalIndex = crops.findIndex((c) => c.id === id);
+    const removedCrop = crops[originalIndex];
+    if (!removedCrop) return;
+
+    setCrops((prev) => prev.filter((c) => c.id !== id));
     setCurrentCursor(null);
     setCursorHistory([null]);
-    toast.info("Đã xóa", `Đã xóa "${name}" khỏi nhật ký khu vườn.`);
+
+    toast.undo({
+      title: "Đã xóa cây trồng",
+      description: `"${name}" sẽ bị xóa khỏi nhật ký khu vườn sau 5 giây.`,
+      durationMs: 5000,
+      undoSuccessMessage: `Đã khôi phục "${name}" vào nhật ký khu vườn.`,
+      onUndo: () => {
+        setCrops((prev) => {
+          if (prev.some((c) => c.id === removedCrop.id)) return prev;
+          const next = [...prev];
+          const insertAt = originalIndex >= 0 && originalIndex <= next.length ? originalIndex : 0;
+          next.splice(insertAt, 0, removedCrop);
+          return next;
+        });
+      },
+      onCommit: () => {
+        // Đã xóa khỏi state và persisted storage
+      },
+    });
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-8 w-full">
       {/* 1. Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-100 dark:border-zinc-800">
         <div>
@@ -1784,6 +1901,35 @@ export default function GardenSpaceTab() {
                 </button>
               </div>
 
+              {/* THÔNG BÁO TRẠNG THÁI LIÊN KẾT TÀI KHOẢN GOOGLE */}
+              {isGoogleLinked ? (
+                <div className="flex items-center gap-2 p-3 mb-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">
+                    Tài khoản Google đã liên kết: <strong className="font-semibold">{loginMethods?.google?.emailOrName || user?.email || "Đã xác thực"}</strong>. Đã sẵn sàng thêm lịch.
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3 p-3 mb-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span className="truncate">
+                      {!isAuthenticated
+                        ? "Chưa đăng nhập. Cần liên kết tài khoản Google để thêm lịch."
+                        : "Chưa liên kết Google. Vui lòng liên kết để thêm lịch vào Calendar."}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLinkGoogle}
+                    disabled={isLinkingGoogle}
+                    className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] transition-all cursor-pointer shadow-2xs"
+                  >
+                    {isLinkingGoogle ? "Đang xử lý..." : !isAuthenticated ? "Đăng nhập" : "Liên kết ngay"}
+                  </button>
+                </div>
+              )}
+
               {/* KHỐI ĐỒNG BỘ TẤT CẢ NỔI BẬT NHẤT */}
               <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-teal-500/10 to-blue-500/10 border border-emerald-500/30 dark:border-emerald-500/20 mb-4">
                 <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm mb-1.5">
@@ -2189,6 +2335,121 @@ export default function GardenSpaceTab() {
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer"
                 >
                   Đã hiểu
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* 6. MODAL YÊU CẦU LIÊN KẾT GOOGLE TRƯỚC KHI THÊM LỊCH */}
+      <AnimatePresence>
+        {isGoogleLinkModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl p-6 sm:p-7 shadow-2xl border border-zinc-200 dark:border-zinc-800"
+            >
+              <div className="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 flex items-center justify-center border border-red-200/60 dark:border-red-900/40 shadow-xs">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                      Yêu cầu tài khoản Google
+                    </h3>
+                    <p className="text-xs text-zinc-500">
+                      Đồng bộ Google Calendar
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsGoogleLinkModalOpen(false);
+                    setPendingSyncAction(null);
+                  }}
+                  className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3.5 text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                {!isAuthenticated ? (
+                  <>
+                    <p>
+                      Tính năng thêm lịch vào <strong>Google Calendar</strong> yêu cầu đăng nhập bằng tài khoản có liên kết với Google.
+                    </p>
+                    <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300">
+                      <p className="font-semibold mb-1">Bạn chưa đăng nhập</p>
+                      <p className="text-[11px] leading-relaxed">
+                        Vui lòng đăng nhập hoặc tạo tài khoản để liên kết với Google và đồng bộ lịch gieo trồng của bạn.
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Chỉ những tài khoản đã liên kết với Google mới được phép thêm lịch vào Google Calendar. Tài khoản hiện tại của bạn chưa được liên kết.
+                    </p>
+                    <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 space-y-1">
+                      <p className="font-semibold flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Liên kết chỉ mất 5 giây</span>
+                      </p>
+                      <p className="text-[11px] leading-relaxed">
+                        Sau khi bấm liên kết và cấp quyền, hệ thống sẽ tự động thêm ngay lịch nhắc nhở vào Google Calendar của bạn.
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="mt-6 flex flex-col sm:flex-row items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsGoogleLinkModalOpen(false);
+                    setPendingSyncAction(null);
+                  }}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                >
+                  Để sau
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isLinkingGoogle}
+                  onClick={handleLinkGoogle}
+                  className="w-full sm:flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                >
+                  {isLinkingGoogle ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang liên kết Google...</span>
+                    </>
+                  ) : !isAuthenticated ? (
+                    <span>Đăng nhập ngay</span>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                      </svg>
+                      <span>Liên kết với Google ngay</span>
+                    </>
+                  )}
                 </button>
               </div>
             </motion.div>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using GardenersCleanArchitecture.Application.DTOs;
 using GardenersCleanArchitecture.Application.interfaces;
@@ -35,6 +36,46 @@ namespace GardenersCleanArchitecture.Api.Controllers
             }
 
             return Ok(category);
+        }
+
+        [HttpPost("/api/admin/categories")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CreateCategory([FromBody] CategoryUpsertDto dto)
+        {
+            var res = await _serviceCategory.CreateCategoryAsync(dto);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPut("/api/admin/categories/{id:guid}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateCategory(Guid id, [FromBody] CategoryUpsertDto dto)
+        {
+            var res = await _serviceCategory.UpdateCategoryAsync(id, dto);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpDelete("/api/admin/categories/{id:guid}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteCategory(Guid id)
+        {
+            var res = await _serviceCategory.DeleteCategoryAsync(id);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPost("/api/admin/import/categories/validate")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ValidateCategoriesImport([FromBody] List<CategoryImportRow>? rows)
+        {
+            var res = await _serviceCategory.ValidateCategoriesImportAsync(rows);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPost("/api/admin/import/categories")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ImportCategories([FromBody] List<CategoryImportRow>? rows)
+        {
+            var res = await _serviceCategory.ImportCategoriesAsync(rows);
+            return StatusCode(res.StatusCode, res.Payload);
         }
     }
 }

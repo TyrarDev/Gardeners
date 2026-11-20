@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -22,20 +23,23 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         private readonly IConfiguration _configuration;
         private readonly HttpClient _httpClient;
         private readonly ILogger<Service_ChatBot> _logger;
+        private readonly IChatRealtimeNotifier? _realtimeNotifier;
 
         public Service_ChatBot(
             AppDbContext context,
             IConfiguration configuration,
             HttpClient httpClient,
-            ILogger<Service_ChatBot> logger)
+            ILogger<Service_ChatBot> logger,
+            IChatRealtimeNotifier? realtimeNotifier = null)
         {
             _context = context;
             _configuration = configuration;
             _httpClient = httpClient;
             _logger = logger;
+            _realtimeNotifier = realtimeNotifier;
         }
 
-        public async Task<DTO_ChatBotResponse> ProcessMessageAsync(DTO_ChatBotRequest request)
+        public async Task<DTO_ChatBotResponse> ProcessMessageAsync(DTO_ChatBotRequest request, Guid? userId = null, string? ipAddress = null)
         {
             if (string.IsNullOrWhiteSpace(request.Message))
             {
@@ -53,23 +57,11 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             var model = _configuration["Gemini:Model"] ?? "gemini-2.0-flash";
             var baseUrl = _configuration["Gemini:BaseUrl"] ?? "https://generativelanguage.googleapis.com/v1beta";
 
-            // 3. RAG: Tìm kiếm tài liệu nội bộ liên quan trong KnowledgeBases (Ưu tiên số 1)
+            // 3. RAG: Tìm kiếm bài viết Cẩm nang nội bộ (KnowledgeBases) và sản phẩm của cửa hàng (Ưu tiên số 1)
             var matchedDocs = await SearchRelevantKnowledgeBasesAsync(request.Message);
             var matchedProducts = await SearchRelevantProductsAsync(request.Message);
 
-            var sources = new List<DTO_ChatSource>();
-
-            // Ghi nhận nguồn tài liệu nội bộ
-            foreach (var doc in matchedDocs)
-            {
-                sources.Add(new DTO_ChatSource
-                {
-                    Type = "document",
-                    Title = doc.Title,
-                    Snippet = doc.Content.Length > 160 ? doc.Content.Substring(0, 160) + "..." : doc.Content,
-                    Url = doc.Source
-                });
-            }
+            var sources = BuildInternalSources(matchedDocs);
 
             // Nếu chưa có API key, thông báo hướng dẫn người dùng cấu hình
             if (string.IsNullOrWhiteSpace(apiKey) || apiKey == "YOUR_GEMINI_API_KEY")
@@ -91,93 +83,10 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 };
             }
 
-            // 4. Xây dựng prompt ưu tiên tài liệu nội bộ & hỗ trợ tìm kiếm internet
-            var promptBuilder = new StringBuilder();
-
-            if (matchedDocs.Any())
-            {
-                promptBuilder.AppendLine("=== [TÀI LIỆU NỘI BỘ GARDENERS - ƯU TIÊN SỐ 1 ĐỂ TRẢ LỜI] ===");
-                for (int i = 0; i < matchedDocs.Count; i++)
-                {
-                    promptBuilder.AppendLine($"[Tài liệu #{i + 1}] Tiêu đề: {matchedDocs[i].Title} (Chủ đề: {matchedDocs[i].Category ?? "Chung"})");
-                    promptBuilder.AppendLine($"Nội dung: {matchedDocs[i].Content}");
-                    promptBuilder.AppendLine("--------------------------------------------------");
-                }
-            }
-
-            if (matchedProducts.Any())
-            {
-                promptBuilder.AppendLine("=== [DANH MỤC SẢN PHẨM PHÙ HỢP CỦA CỬA HÀNG GARDENERS] ===");
-                foreach (var prod in matchedProducts)
-                {
-                    promptBuilder.AppendLine($"- {prod.Name} (Giá: {prod.Price:N0}đ) - Danh mục: {prod.CategoryName}. {prod.Description}");
-                }
-            }
-
-            promptBuilder.AppendLine("\nCâu hỏi của khách hàng:");
-            promptBuilder.AppendLine(request.Message);
-
-            // 5. Chuẩn bị payload gọi Gemini API
-            var systemInstructionText = @"Bạn là Trợ lý Cây Trồng & Nông Nghiệp Thông Minh của Gardeners Store (Việt Nam).
-QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
-1. [ƯU TIÊN TUYỆT ĐỐI TÀI LIỆU NỘI BỘ]: Nếu câu hỏi có liên quan đến nội dung trong mục [TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng thông tin này để trả lời chính xác, đáng tin cậy.
-2. [TÌM KIẾM INTERNET KHI CẦN]: Nếu tài liệu nội bộ không chứa thông tin hoặc câu hỏi là thông tin thời tiết, thời sự, giống cây lạ hay nghiên cứu khoa học mở rộng, bạn HÃY SỬ DỤNG CÔNG CỤ TÌM KIẾM GOOGLE SEARCH để tìm thông tin chính xác nhất trên internet và trả lời.
-3. [GỢI Ý SẢN PHẨM]: Nếu người dùng hỏi về giải pháp, phòng bệnh, phân bón, đất hay thiết bị, hãy khéo léo giới thiệu các sản phẩm có trong danh mục của Gardeners nếu phù hợp.
-4. [PHONG CÁCH]: Thân thiện, tận tâm, chuyên nghiệp, ngôn ngữ tự nhiên, chia các bước rõ ràng (sử dụng bullet points, in đậm từ khóa quan trọng).
-5. [CÂU HỎI GỢI Ý]: Ở cuối câu trả lời, luôn để lại 2-3 câu hỏi gợi ý khách hàng có thể hỏi tiếp, đặt dưới tiêu đề '**Gợi ý câu hỏi:**' với mỗi câu bắt đầu bằng gạch đầu dòng '- '.";
-
+            // 4. Chuẩn bị payload gọi Gemini API: chỉ bật Google Search khi Cẩm nang nội bộ không có bài viết phù hợp
             var endpoint = $"{baseUrl}/models/{model}:generateContent?key={apiKey}";
-
-            var enableSearch = request.EnableWebSearch ?? true;
-
-            // Xây dựng request body
-            var contents = new List<object>();
-
-            // Thêm lịch sử hội thoại nếu có (tối đa 6 tin nhắn gần nhất để tối ưu token)
-            if (request.History != null && request.History.Any())
-            {
-                var recentHistory = request.History.TakeLast(6);
-                foreach (var msg in recentHistory)
-                {
-                    contents.Add(new
-                    {
-                        role = msg.Role == "model" ? "model" : "user",
-                        parts = new[] { new { text = msg.Content } }
-                    });
-                }
-            }
-
-            // Tin nhắn hiện tại kèm ngữ cảnh RAG
-            contents.Add(new
-            {
-                role = "user",
-                parts = new[] { new { text = promptBuilder.ToString() } }
-            });
-
-            var geminiPayload = new Dictionary<string, object>
-            {
-                ["contents"] = contents,
-                ["systemInstruction"] = new
-                {
-                    parts = new[] { new { text = systemInstructionText } }
-                },
-                ["generationConfig"] = new
-                {
-                    temperature = 0.6,
-                    maxOutputTokens = 2048
-                }
-            };
-
-            if (enableSearch)
-            {
-                geminiPayload["tools"] = new[]
-                {
-                    new Dictionary<string, object>
-                    {
-                        ["googleSearch"] = new Dictionary<string, object>()
-                    }
-                };
-            }
+            var enableSearch = (request.EnableWebSearch ?? true) && !matchedDocs.Any();
+            var geminiPayload = BuildGeminiPayload(request, matchedDocs, matchedProducts, enableSearch);
 
             string replyText = string.Empty;
             bool usedGoogleSearch = false;
@@ -285,6 +194,8 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             // Tách các câu hỏi gợi ý từ reply
             var followUps = ExtractFollowUpQuestions(ref replyText);
 
+            await SaveConversationTurnAsync(request.SessionToken, userId, ipAddress, request.Message, replyText);
+
             return new DTO_ChatBotResponse
             {
                 Reply = replyText,
@@ -298,6 +209,8 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
 
         public async IAsyncEnumerable<DTO_StreamChunk> ProcessMessageStreamAsync(
             DTO_ChatBotRequest request,
+            Guid? userId = null,
+            string? ipAddress = null,
             [System.Runtime.CompilerServices.EnumeratorCancellation] System.Threading.CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(request.Message))
@@ -319,21 +232,11 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             var model = _configuration["Gemini:Model"] ?? "gemini-2.0-flash";
             var baseUrl = _configuration["Gemini:BaseUrl"] ?? "https://generativelanguage.googleapis.com/v1beta";
 
-            // 3. RAG: Tìm kiếm tài liệu nội bộ liên quan trong KnowledgeBases (Ưu tiên số 1)
+            // 3. RAG: Tìm kiếm bài viết Cẩm nang nội bộ (KnowledgeBases) và sản phẩm của cửa hàng (Ưu tiên số 1)
             var matchedDocs = await SearchRelevantKnowledgeBasesAsync(request.Message);
             var matchedProducts = await SearchRelevantProductsAsync(request.Message);
 
-            var sources = new List<DTO_ChatSource>();
-            foreach (var doc in matchedDocs)
-            {
-                sources.Add(new DTO_ChatSource
-                {
-                    Type = "document",
-                    Title = doc.Title,
-                    Snippet = doc.Content.Length > 160 ? doc.Content.Substring(0, 160) + "..." : doc.Content,
-                    Url = doc.Source
-                });
-            }
+            var sources = BuildInternalSources(matchedDocs);
 
             // Chỉ gửi sources và sản phẩm ở cuối cùng (Type = done) sau khi nội dung đã nhả xong
 
@@ -371,86 +274,10 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                 yield break;
             }
 
-            // 4. Xây dựng prompt ưu tiên tài liệu nội bộ & hỗ trợ tìm kiếm internet
-            var promptBuilder = new StringBuilder();
-            if (matchedDocs.Any())
-            {
-                promptBuilder.AppendLine("=== [TÀI LIỆU NỘI BỘ GARDENERS - ƯU TIÊN SỐ 1 ĐỂ TRẢ LỜI] ===");
-                for (int i = 0; i < matchedDocs.Count; i++)
-                {
-                    promptBuilder.AppendLine($"[Tài liệu #{i + 1}] Tiêu đề: {matchedDocs[i].Title} (Chủ đề: {matchedDocs[i].Category ?? "Chung"})");
-                    promptBuilder.AppendLine($"Nội dung: {matchedDocs[i].Content}");
-                    promptBuilder.AppendLine("--------------------------------------------------");
-                }
-            }
-
-            if (matchedProducts.Any())
-            {
-                promptBuilder.AppendLine("=== [DANH MỤC SẢN PHẨM PHÙ HỢP CỦA CỬA HÀNG GARDENERS] ===");
-                foreach (var prod in matchedProducts)
-                {
-                    promptBuilder.AppendLine($"- {prod.Name} (Giá: {prod.Price:N0}đ) - Danh mục: {prod.CategoryName}. {prod.Description}");
-                }
-            }
-
-            promptBuilder.AppendLine("\nCâu hỏi của khách hàng:");
-            promptBuilder.AppendLine(request.Message);
-
-            var systemInstructionText = @"Bạn là Trợ lý Cây Trồng & Nông Nghiệp Thông Minh của Gardeners Store (Việt Nam).
-QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
-1. [ƯU TIÊN TUYỆT ĐỐI TÀI LIỆU NỘI BỘ]: Nếu câu hỏi có liên quan đến nội dung trong mục [TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng thông tin này để trả lời chính xác, đáng tin cậy.
-2. [TÌM KIẾM INTERNET KHI CẦN]: Nếu tài liệu nội bộ không chứa thông tin hoặc câu hỏi là thông tin thời tiết, thời sự, giống cây lạ hay nghiên cứu khoa học mở rộng, bạn HÃY SỬ DỤNG CÔNG CỤ TÌM KIẾM GOOGLE SEARCH để tìm thông tin chính xác nhất trên internet và trả lời.
-3. [GỢI Ý SẢN PHẨM]: Nếu người dùng hỏi về giải pháp, phòng bệnh, phân bón, đất hay thiết bị, hãy khéo léo giới thiệu các sản phẩm có trong danh mục của Gardeners nếu phù hợp.
-4. [PHONG CÁCH]: Thân thiện, tận tâm, chuyên nghiệp, ngôn ngữ tự nhiên, chia các bước rõ ràng (sử dụng bullet points, in đậm từ khóa quan trọng).
-5. [CÂU HỎI GỢI Ý]: Ở cuối câu trả lời, luôn để lại 2-3 câu hỏi gợi ý khách hàng có thể hỏi tiếp, đặt dưới tiêu đề '**Gợi ý câu hỏi:**' với mỗi câu bắt đầu bằng gạch đầu dòng '- '.";
-
+            // 4. Chuẩn bị payload gọi Gemini API: chỉ bật Google Search khi Cẩm nang nội bộ không có bài viết phù hợp
             var endpoint = $"{baseUrl}/models/{model}:streamGenerateContent?key={apiKey}&alt=sse";
-            var enableSearch = request.EnableWebSearch ?? true;
-
-            var contents = new List<object>();
-            if (request.History != null && request.History.Any())
-            {
-                var recentHistory = request.History.TakeLast(6);
-                foreach (var msg in recentHistory)
-                {
-                    contents.Add(new
-                    {
-                        role = msg.Role == "model" ? "model" : "user",
-                        parts = new[] { new { text = msg.Content } }
-                    });
-                }
-            }
-
-            contents.Add(new
-            {
-                role = "user",
-                parts = new[] { new { text = promptBuilder.ToString() } }
-            });
-
-            var geminiPayload = new Dictionary<string, object>
-            {
-                ["contents"] = contents,
-                ["systemInstruction"] = new
-                {
-                    parts = new[] { new { text = systemInstructionText } }
-                },
-                ["generationConfig"] = new
-                {
-                    temperature = 0.6,
-                    maxOutputTokens = 2048
-                }
-            };
-
-            if (enableSearch)
-            {
-                geminiPayload["tools"] = new[]
-                {
-                    new Dictionary<string, object>
-                    {
-                        ["googleSearch"] = new Dictionary<string, object>()
-                    }
-                };
-            }
+            var enableSearch = (request.EnableWebSearch ?? true) && !matchedDocs.Any();
+            var geminiPayload = BuildGeminiPayload(request, matchedDocs, matchedProducts, enableSearch);
 
             var fullAccumulatedText = new StringBuilder();
             bool usedGoogleSearch = false;
@@ -598,12 +425,26 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             else
             {
                 var fallbackText = BuildFallbackKnowledgeReply(request.Message, matchedDocs, matchedProducts);
-                yield return new DTO_StreamChunk { Type = "chunk", Text = fallbackText };
+                var words = fallbackText.Split(' ');
+                for (int i = 0; i < words.Length; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var word = words[i] + (i < words.Length - 1 ? " " : "");
+                    yield return new DTO_StreamChunk
+                    {
+                        Type = "chunk",
+                        Text = word
+                    };
+                    await Task.Delay(15, cancellationToken);
+                }
+                fullAccumulatedText.Append(fallbackText);
                 response?.Dispose();
             }
 
             var textForFollowUp = fullAccumulatedText.ToString();
             var followUps = ExtractFollowUpQuestions(ref textForFollowUp);
+
+            await SaveConversationTurnAsync(request.SessionToken, userId, ipAddress, request.Message, textForFollowUp);
 
             yield return new DTO_StreamChunk
             {
@@ -768,9 +609,116 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             _logger.LogInformation("Successfully seeded {Count} default KnowledgeBase articles", defaultKnowledge.Count);
         }
 
+        private static List<DTO_ChatSource> BuildInternalSources(List<KnowledgeBase> matchedDocs)
+        {
+            return matchedDocs.Select(doc => new DTO_ChatSource
+            {
+                Type = "document",
+                Title = doc.Title,
+                Snippet = doc.Content.Length > 160 ? doc.Content.Substring(0, 160) + "..." : doc.Content,
+                Url = !string.IsNullOrWhiteSpace(doc.Source) && doc.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                    ? doc.Source
+                    : $"/guides?id={doc.Id}"
+            }).ToList();
+        }
+
+        private static Dictionary<string, object> BuildGeminiPayload(
+            DTO_ChatBotRequest request,
+            List<KnowledgeBase> matchedDocs,
+            List<DTO_RecommendedProduct> matchedProducts,
+            bool enableSearch)
+        {
+            var promptBuilder = new StringBuilder();
+
+            if (matchedDocs.Any())
+            {
+                promptBuilder.AppendLine("=== [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS - ƯU TIÊN SỐ 1] ===");
+                for (int i = 0; i < matchedDocs.Count; i++)
+                {
+                    promptBuilder.AppendLine($"[Bài viết #{i + 1}] Tiêu đề: {matchedDocs[i].Title} (Chủ đề: {matchedDocs[i].Category ?? "Cẩm nang"}) | Link nội bộ: /guides?id={matchedDocs[i].Id}");
+                    promptBuilder.AppendLine($"Nội dung: {matchedDocs[i].Content}");
+                    promptBuilder.AppendLine("--------------------------------------------------");
+                }
+            }
+            else
+            {
+                promptBuilder.AppendLine("=== [CẨM NANG NỘI BỘ GARDENERS] ===");
+                promptBuilder.AppendLine("Không tìm thấy bài viết trùng khớp trực tiếp trong Cẩm nang nội bộ cho câu hỏi này. Hãy tra cứu thêm thông tin chính xác từ Google Search.");
+                promptBuilder.AppendLine("--------------------------------------------------");
+            }
+
+            if (matchedProducts.Any())
+            {
+                promptBuilder.AppendLine("=== [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE - BẮT BUỘC ƯU TIÊN KHI GỢI Ý] ===");
+                foreach (var prod in matchedProducts)
+                {
+                    promptBuilder.AppendLine($"- {prod.Name} (Giá: {prod.Price:N0}đ) - Danh mục: {prod.CategoryName}. {prod.Description}");
+                }
+            }
+
+            promptBuilder.AppendLine("\nCâu hỏi của khách hàng:");
+            promptBuilder.AppendLine(request.Message);
+
+            var systemInstructionText = @"Bạn là Trợ lý Cây Trồng & Nông Nghiệp Thông Minh của Gardeners Store (Việt Nam).
+QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
+1. [ƯU TIÊN DỮ LIỆU & BÀI VIẾT CỦA GARDENERS]: Nếu có nội dung trong mục [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng dữ liệu này làm nguồn chính để trả lời và nhắc tên bài viết Cẩm nang của Gardeners thay vì tìm nguồn ngoài.
+2. [CHỈ TÌM INTERNET KHI CẨM NANG KHÔNG CÓ]: Chỉ khi Cẩm nang nội bộ không có thông tin phù hợp mới sử dụng công cụ Google Search để tra cứu ngoài internet. Dù dùng thông tin từ internet, vẫn đối chiếu theo bối cảnh làm vườn tại Việt Nam và ưu tiên dẫn về bài viết/danh mục của Gardeners nếu liên quan.
+3. [ƯU TIÊN SẢN PHẨM BÊN MÌNH KHI GỢI Ý]: Khi câu trả lời có đề cập hoặc gợi ý giải pháp mua sắm (hạt giống, đất trồng, giá thể, phân bón, thuốc sinh học, chậu, dụng cụ tưới...), BẮT BUỘC ưu tiên giới thiệu các sản phẩm trong mục [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE] trước (nêu đúng tên sản phẩm và công dụng). KHÔNG tự ý quảng bá tên shop hay website bán hàng đối thủ bên ngoài.
+4. [PHONG CÁCH]: Thân thiện, tận tâm, chuyên nghiệp, chia bước rõ ràng (bullet points, in đậm từ khóa quan trọng).
+5. [CÂU HỎI GỢI Ý]: Ở cuối câu trả lời, luôn để lại 2-3 câu hỏi gợi ý khách hàng có thể hỏi tiếp, đặt dưới tiêu đề '**Gợi ý câu hỏi:**' với mỗi câu bắt đầu bằng gạch đầu dòng '- '.";
+
+            var contents = new List<object>();
+
+            if (request.History != null && request.History.Any())
+            {
+                foreach (var msg in request.History.TakeLast(6))
+                {
+                    contents.Add(new
+                    {
+                        role = msg.Role == "model" ? "model" : "user",
+                        parts = new[] { new { text = msg.Content } }
+                    });
+                }
+            }
+
+            contents.Add(new
+            {
+                role = "user",
+                parts = new[] { new { text = promptBuilder.ToString() } }
+            });
+
+            var geminiPayload = new Dictionary<string, object>
+            {
+                ["contents"] = contents,
+                ["systemInstruction"] = new
+                {
+                    parts = new[] { new { text = systemInstructionText } }
+                },
+                ["generationConfig"] = new
+                {
+                    temperature = 0.6,
+                    maxOutputTokens = 2048
+                }
+            };
+
+            if (enableSearch)
+            {
+                geminiPayload["tools"] = new[]
+                {
+                    new Dictionary<string, object>
+                    {
+                        ["googleSearch"] = new Dictionary<string, object>()
+                    }
+                };
+            }
+
+            return geminiPayload;
+        }
+
         private async Task<List<KnowledgeBase>> SearchRelevantKnowledgeBasesAsync(string query)
         {
             var cleanQuery = query.ToLower().Trim();
+            var cleanNoAccent = RemoveDiacritics(cleanQuery);
             var keywords = ExtractKeywords(cleanQuery);
             if (!keywords.Any()) return new List<KnowledgeBase>();
 
@@ -783,26 +731,29 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             {
                 int score = 0;
                 var titleLower = k.Title.ToLower();
+                var titleNoAccent = RemoveDiacritics(titleLower);
                 var catLower = (k.Category ?? "").ToLower();
                 var contentLower = k.Content.ToLower();
+                var contentNoAccent = RemoveDiacritics(contentLower);
 
                 // Trùng nguyên cụm từ hoặc tiêu đề chứa cụm tìm kiếm
-                if (titleLower.Contains(cleanQuery)) score += 80;
-                if (cleanQuery.Contains(titleLower)) score += 80;
+                if (titleLower.Contains(cleanQuery) || titleNoAccent.Contains(cleanNoAccent)) score += 80;
+                if (cleanQuery.Contains(titleLower) || cleanNoAccent.Contains(titleNoAccent)) score += 80;
 
-                // Khớp từng từ khóa trọng tâm
+                // Khớp từng từ khóa trọng tâm (hỗ trợ cả có dấu và không dấu)
                 foreach (var kw in keywords)
                 {
-                    if (titleLower.Contains(kw)) score += 35;
-                    else if (catLower.Contains(kw)) score += 20;
-                    else if (contentLower.Contains(kw)) score += 5;
+                    var kwNoAccent = RemoveDiacritics(kw);
+                    if (titleLower.Contains(kw) || titleNoAccent.Contains(kwNoAccent)) score += 35;
+                    else if (catLower.Contains(kw) || RemoveDiacritics(catLower).Contains(kwNoAccent)) score += 20;
+                    else if (contentLower.Contains(kw) || contentNoAccent.Contains(kwNoAccent)) score += 5;
                 }
 
                 return new { Item = k, Score = score };
             })
-            .Where(x => x.Score >= 35) // Chỉ lấy tài liệu THỰC SỰ khớp nội dung
+            .Where(x => x.Score >= 35) // Chỉ lấy bài viết Cẩm nang THỰC SỰ khớp nội dung
             .OrderByDescending(x => x.Score)
-            .Take(1) // Chỉ lấy 1 tài liệu chuẩn xác nhất để tránh lộn xộn
+            .Take(2) // Lấy tối đa 2 bài viết Cẩm nang liên quan nhất
             .Select(x => x.Item)
             .ToList();
 
@@ -811,36 +762,50 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
 
         private async Task<List<DTO_RecommendedProduct>> SearchRelevantProductsAsync(string query)
         {
-            var cleanQuery = query.ToLower();
+            var cleanQuery = query.ToLower().Trim();
+            var cleanNoAccent = RemoveDiacritics(cleanQuery);
             var keywords = ExtractKeywords(cleanQuery);
             if (!keywords.Any()) return new List<DTO_RecommendedProduct>();
 
-            var productsQuery = _context.Products
+            var allProducts = await _context.Products
                 .Include(p => p.Category)
                 .Include(p => p.ProductVariants)
+                .Include(p => p.ProductImages)
                 .Where(p => p.IsActive)
-                .AsNoTracking();
-
-            var allProducts = await productsQuery.Take(50).ToListAsync();
+                .AsNoTracking()
+                .ToListAsync();
 
             var matched = allProducts.Select(p =>
             {
                 int score = 0;
                 var nameLower = p.Name.ToLower();
+                var nameNoAccent = RemoveDiacritics(nameLower);
+                var catLower = (p.Category?.Name ?? "").ToLower();
+                var descLower = (p.Description ?? "").ToLower();
+                var usageLower = (p.UsageInstruction ?? "").ToLower();
 
-                // Phải khớp trực tiếp với tên sản phẩm hoặc từ khóa cụ thể trong tên
-                if (nameLower.Contains(cleanQuery)) score += 60;
+                if (nameLower.Contains(cleanQuery) || nameNoAccent.Contains(cleanNoAccent)) score += 80;
 
                 foreach (var kw in keywords)
                 {
-                    if (nameLower.Contains(kw)) score += 40;
+                    var kwNoAccent = RemoveDiacritics(kw);
+                    if (nameLower.Contains(kw) || nameNoAccent.Contains(kwNoAccent)) score += 40;
+                    else if (catLower.Contains(kw) || RemoveDiacritics(catLower).Contains(kwNoAccent)) score += 25;
+                    else if (descLower.Contains(kw) || usageLower.Contains(kw)
+                        || RemoveDiacritics(descLower).Contains(kwNoAccent)
+                        || RemoveDiacritics(usageLower).Contains(kwNoAccent)) score += 15;
                 }
 
                 var minPrice = p.ProductVariants.Any()
                     ? p.ProductVariants.Min(v => v.Price)
                     : 0;
 
-                var img = GetProductImageUrl(p.Name);
+                var mainImg = p.ProductImages
+                    .OrderByDescending(i => i.IsMain)
+                    .ThenBy(i => i.SortOrder)
+                    .FirstOrDefault()?.ImageUrl;
+
+                var img = !string.IsNullOrWhiteSpace(mainImg) ? mainImg : GetProductImageUrl(p.Name);
 
                 return new
                 {
@@ -856,13 +821,28 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                     Score = score
                 };
             })
-            .Where(x => x.Score >= 40) // Phải có từ khóa khớp trực tiếp trong tên sản phẩm
+            .Where(x => x.Score >= 30)
             .OrderByDescending(x => x.Score)
-            .Take(2)
+            .Take(3)
             .Select(x => x.Product)
             .ToList();
 
             return matched;
+        }
+
+        private static string RemoveDiacritics(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var normalized = text.Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(normalized.Length);
+            foreach (var c in normalized)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                {
+                    sb.Append(c == 'đ' ? 'd' : c == 'Đ' ? 'D' : c);
+                }
+            }
+            return sb.ToString().Normalize(NormalizationForm.FormC);
         }
 
         private async Task<string?> ResolveGeminiApiKeyAsync()
@@ -983,6 +963,241 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                 .Where(w => w.Length > 1 && !stopWords.Contains(w))
                 .Distinct()
                 .ToList();
+        }
+
+        public async Task<object> GetAdminChatSessionsAsync(string? keyword = null, int page = 1, int pageSize = 20)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var query = _context.ChatSessions
+                .AsNoTracking()
+                .Include(s => s.User)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = keyword.Trim().ToLower();
+                query = query.Where(s =>
+                    (s.Title != null && s.Title.ToLower().Contains(kw)) ||
+                    s.SessionToken.ToLower().Contains(kw) ||
+                    (s.User != null && ((s.User.FullName != null && s.User.FullName.ToLower().Contains(kw)) || s.User.Email.ToLower().Contains(kw))));
+            }
+
+            var total = await query.CountAsync();
+            var sessions = await query
+                .OrderByDescending(s => s.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var sessionIds = sessions.Select(s => s.Id).ToList();
+            var messagesBySession = await _context.ChatMessages
+                .AsNoTracking()
+                .Where(m => sessionIds.Contains(m.ChatSessionId))
+                .OrderBy(m => m.Id)
+                .ToListAsync();
+
+            var grouped = messagesBySession
+                .GroupBy(m => m.ChatSessionId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var items = sessions.Select(s =>
+            {
+                grouped.TryGetValue(s.Id, out var msgs);
+                msgs ??= new List<ChatMessage>();
+                var lastMsg = msgs.LastOrDefault();
+                var createdAt = ExtractTimeFromV7(s.Id);
+                var lastActivityAt = lastMsg != null ? ExtractTimeFromV7(lastMsg.Id) : createdAt;
+
+                return new DTO_AdminChatSessionItem
+                {
+                    Id = s.Id,
+                    SessionToken = s.SessionToken,
+                    Title = string.IsNullOrWhiteSpace(s.Title) ? "Cuộc hội thoại mới" : s.Title,
+                    UserId = s.UserId,
+                    UserName = s.User != null ? (string.IsNullOrWhiteSpace(s.User.FullName) ? s.User.Email : s.User.FullName) : "Khách vãng lai",
+                    UserEmail = s.User?.Email,
+                    IpAddress = s.IpAddress,
+                    MessageCount = msgs.Count,
+                    LastMessage = lastMsg?.Contents ?? string.Empty,
+                    CreatedAt = createdAt,
+                    LastActivityAt = lastActivityAt
+                };
+            })
+            .OrderByDescending(x => x.LastActivityAt)
+            .ToList();
+
+            return new { total, page, pageSize, items };
+        }
+
+        public async Task<DTO_AdminChatSessionDetail?> GetAdminChatSessionDetailAsync(Guid sessionId)
+        {
+            var session = await _context.ChatSessions
+                .AsNoTracking()
+                .Include(s => s.User)
+                .FirstOrDefaultAsync(s => s.Id == sessionId);
+
+            if (session == null) return null;
+
+            var messages = await _context.ChatMessages
+                .AsNoTracking()
+                .Where(m => m.ChatSessionId == sessionId)
+                .OrderBy(m => m.Id)
+                .ToListAsync();
+
+            return new DTO_AdminChatSessionDetail
+            {
+                Id = session.Id,
+                SessionToken = session.SessionToken,
+                Title = string.IsNullOrWhiteSpace(session.Title) ? "Cuộc hội thoại mới" : session.Title,
+                UserName = session.User != null ? (string.IsNullOrWhiteSpace(session.User.FullName) ? session.User.Email : session.User.FullName) : "Khách vãng lai",
+                UserEmail = session.User?.Email,
+                IpAddress = session.IpAddress,
+                CreatedAt = ExtractTimeFromV7(session.Id),
+                Messages = messages.Select(m => new DTO_AdminChatMessageItem
+                {
+                    Id = m.Id,
+                    Role = m.Role,
+                    Contents = m.Contents,
+                    CreatedAt = ExtractTimeFromV7(m.Id)
+                }).ToList()
+            };
+        }
+
+        public async Task<bool> DeleteAdminChatSessionAsync(Guid sessionId)
+        {
+            var session = await _context.ChatSessions.FirstOrDefaultAsync(s => s.Id == sessionId);
+            if (session == null) return false;
+
+            var msgs = await _context.ChatMessages.Where(m => m.ChatSessionId == sessionId).ToListAsync();
+            if (msgs.Count > 0) _context.ChatMessages.RemoveRange(msgs);
+            _context.ChatSessions.Remove(session);
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        private async Task SaveConversationTurnAsync(string? sessionToken, Guid? userId, string? ipAddress, string userMessage, string modelReply)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(userMessage) || string.IsNullOrWhiteSpace(modelReply)) return;
+
+                var token = string.IsNullOrWhiteSpace(sessionToken)
+                    ? $"sess-{Guid.NewGuid():N}"
+                    : sessionToken.Trim();
+
+                var session = await _context.ChatSessions
+                    .Include(s => s.User)
+                    .FirstOrDefaultAsync(s => s.SessionToken == token);
+
+                if (session == null)
+                {
+                    var trimmedTitle = userMessage.Trim();
+                    session = new ChatSession
+                    {
+                        SessionToken = token,
+                        UserId = userId,
+                        IpAddress = ipAddress,
+                        Title = trimmedTitle.Length > 80 ? trimmedTitle.Substring(0, 80) + "..." : trimmedTitle
+                    };
+                    _context.ChatSessions.Add(session);
+                }
+                else
+                {
+                    if (session.UserId == null && userId != null) session.UserId = userId;
+                    if (!string.IsNullOrWhiteSpace(ipAddress)) session.IpAddress = ipAddress;
+                    if (string.IsNullOrWhiteSpace(session.Title))
+                    {
+                        var trimmedTitle = userMessage.Trim();
+                        session.Title = trimmedTitle.Length > 80 ? trimmedTitle.Substring(0, 80) + "..." : trimmedTitle;
+                    }
+                }
+
+                var userMsgEntity = new ChatMessage
+                {
+                    ChatSessionId = session.Id,
+                    Role = "user",
+                    Contents = userMessage.Trim()
+                };
+                var modelMsgEntity = new ChatMessage
+                {
+                    ChatSessionId = session.Id,
+                    Role = "model",
+                    Contents = modelReply.Trim()
+                };
+
+                _context.ChatMessages.Add(userMsgEntity);
+                _context.ChatMessages.Add(modelMsgEntity);
+
+                await _context.SaveChangesAsync();
+
+                if (_realtimeNotifier != null)
+                {
+                    var userObj = session.User;
+                    if (userObj == null && session.UserId != null)
+                    {
+                        userObj = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == session.UserId);
+                    }
+
+                    var totalMsgs = await _context.ChatMessages.AsNoTracking().CountAsync(m => m.ChatSessionId == session.Id);
+                    var modelTime = ExtractTimeFromV7(modelMsgEntity.Id);
+
+                    await _realtimeNotifier.NotifyConversationUpdatedAsync(new DTO_ChatRealtimeUpdate
+                    {
+                        Session = new DTO_AdminChatSessionItem
+                        {
+                            Id = session.Id,
+                            SessionToken = session.SessionToken,
+                            Title = string.IsNullOrWhiteSpace(session.Title) ? "Cuộc hội thoại mới" : session.Title,
+                            UserId = session.UserId,
+                            UserName = userObj != null ? (string.IsNullOrWhiteSpace(userObj.FullName) ? userObj.Email : userObj.FullName) : "Khách vãng lai",
+                            UserEmail = userObj?.Email,
+                            IpAddress = session.IpAddress,
+                            MessageCount = totalMsgs,
+                            LastMessage = modelMsgEntity.Contents,
+                            CreatedAt = ExtractTimeFromV7(session.Id),
+                            LastActivityAt = modelTime
+                        },
+                        NewMessages = new List<DTO_AdminChatMessageItem>
+                        {
+                            new()
+                            {
+                                Id = userMsgEntity.Id,
+                                Role = userMsgEntity.Role,
+                                Contents = userMsgEntity.Contents,
+                                CreatedAt = ExtractTimeFromV7(userMsgEntity.Id)
+                            },
+                            new()
+                            {
+                                Id = modelMsgEntity.Id,
+                                Role = modelMsgEntity.Role,
+                                Contents = modelMsgEntity.Contents,
+                                CreatedAt = modelTime
+                            }
+                        }
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Không thể lưu lịch sử hội thoại chatbot vào database.");
+            }
+        }
+
+        private static DateTime ExtractTimeFromV7(Guid id)
+        {
+            try
+            {
+                var b = id.ToByteArray(bigEndian: true);
+                long ms = ((long)b[0] << 40) | ((long)b[1] << 32) | ((long)b[2] << 24) | ((long)b[3] << 16) | ((long)b[4] << 8) | b[5];
+                if (ms > 0) return DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime;
+            }
+            catch
+            {
+                // fallback
+            }
+            return DateTime.UtcNow;
         }
 
         private static string GetProductImageUrl(string productName)

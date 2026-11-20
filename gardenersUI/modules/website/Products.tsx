@@ -23,11 +23,18 @@ import {
 
 import { useWishlistStore } from "@/stores/useWishlistStore";
 import { useCartStore } from "@/stores/useCartStore";
+import { matchAnyField } from "@/lib/searchUtils";
 
-export default function ProductsPage() {
+export interface ProductsPageProps {
+  initialCategoryId?: string;
+}
+
+export default function ProductsPage({ initialCategoryId }: ProductsPageProps = {}) {
   // --- States for Filtering & Searching ---
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    initialCategoryId && initialCategoryId !== "all" ? initialCategoryId : null
+  );
   const [selectedPriceRange, setSelectedPriceRange] = useState<string>("all");
   const [minRating, setMinRating] = useState<number>(0);
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
@@ -82,15 +89,25 @@ export default function ProductsPage() {
     return allProducts
       .filter((prod) => {
         if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          const matchName = prod.name.toLowerCase().includes(q);
-          const matchDesc = prod.description?.toLowerCase().includes(q);
-          const matchCat = prod.categoryName?.toLowerCase().includes(q);
-          const matchSku = prod.variants?.some((v) => v.sku?.toLowerCase().includes(q));
-          if (!matchName && !matchDesc && !matchCat && !matchSku) return false;
+          const match = matchAnyField(
+            [
+              prod.name,
+              prod.description,
+              prod.categoryName,
+              ...(prod.variants?.map((v) => v.sku) || []),
+              ...(prod.variants?.map((v) => v.variantName) || []),
+            ],
+            searchQuery
+          );
+          if (!match) return false;
         }
 
-        if (selectedCategoryId && prod.categoryId !== selectedCategoryId) return false;
+        if (selectedCategoryId) {
+          const cat = categories.find((c) => c.id === selectedCategoryId);
+          const subIds = cat?.subCategories?.map((s) => s.id) || [];
+          const targetIds = [selectedCategoryId, ...subIds];
+          if (!targetIds.includes(prod.categoryId)) return false;
+        }
 
         const range = PRICE_RANGES.find((r) => r.id === selectedPriceRange);
         if (range && range.id !== "all") {
@@ -165,7 +182,12 @@ export default function ProductsPage() {
     onToggleWishlist: setOnlyWishlist,
     wishlistCount: favorites.length,
     totalProductsCount: allProducts.length,
-    getCategoryProductCount: (catId: string) => allProducts.filter((p) => p.categoryId === catId).length,
+    getCategoryProductCount: (catId: string) => {
+      const cat = categories.find((c) => c.id === catId);
+      const subIds = cat?.subCategories?.map((s) => s.id) || [];
+      const targetIds = [catId, ...subIds];
+      return allProducts.filter((p) => targetIds.includes(p.categoryId)).length;
+    },
     hasActiveFilters,
     onResetFilters: resetFilters,
   };

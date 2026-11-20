@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using GardenersCleanArchitecture.Application.DTOs;
 using GardenersCleanArchitecture.Application.interfaces;
@@ -84,6 +86,44 @@ namespace GardenersCleanArchitecture.Api.Controllers
         {
             var success = await _serviceSetting.SetSettingValueAsync(key, value);
             return Ok(new { success, key, value });
+        }
+
+        /// <summary>Cấu hình công khai (theme, bảo trì...) cho giao diện, không chứa khóa bí mật.</summary>
+        [HttpGet("public")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetPublic()
+        {
+            return Ok(await _serviceSetting.GetPublicSettingsAsync());
+        }
+
+        [HttpGet("/api/admin/system/settings")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAdminSettings()
+        {
+            return Ok(await _serviceSetting.GetAllSettingsAsync());
+        }
+
+        [HttpPut("/api/admin/system/settings")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateAdminSettings([FromBody] Dictionary<string, string>? values)
+        {
+            var res = await _serviceSetting.UpdateSettingsAsync(values);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpGet("/api/admin/system/audit-logs")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAuditLogs(
+            [FromQuery] string? action,
+            [FromQuery] string? table,
+            [FromQuery] string? search,
+            [FromQuery] string? status,
+            [FromQuery] DateTime? from,
+            [FromQuery] DateTime? to,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
+        {
+            return Ok(await _serviceSetting.GetAuditLogsAsync(action, table, search, status, from, to, page, pageSize));
         }
     }
 }

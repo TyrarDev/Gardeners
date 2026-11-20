@@ -8,8 +8,8 @@ import {
   Search,
   Sparkles,
   Store,
-  TvMinimalPlay,
-  Users,
+  TicketPercent,
+  BookOpen,
   ShoppingBag,
   Package,
   Heart,
@@ -21,9 +21,11 @@ import {
   PhoneCall,
   Loader2,
   ShieldCheck,
+  Settings,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useCategoryStore } from "@/stores/useCategoryStore";
+import { useSettingsModalStore } from "@/stores/useSettingsModalStore";
 
 interface MobileMenuModalProps {
   onClose: () => void;
@@ -59,6 +61,19 @@ export default function MobileMenuModal({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* Settings button */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              useSettingsModalStore.getState().openSettings();
+            }}
+            className="p-2 rounded-xl text-zinc-500 hover:text-emerald-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            title="Cài đặt & Giao diện"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+
           {/* Quick switch to search button */}
           <button
             type="button"
@@ -169,50 +184,50 @@ export default function MobileMenuModal({
           </Link>
 
           <Link
-            href="/explore"
+            href="/orders"
             onClick={onClose}
             className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 hover:bg-teal-50 dark:hover:bg-teal-950/40 border border-zinc-200/60 dark:border-zinc-800 transition-all flex flex-col gap-1.5 group"
           >
             <div className="w-8 h-8 rounded-xl bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-300 flex items-center justify-center">
-              <TvMinimalPlay className="w-4 h-4" />
+              <Package className="w-4 h-4" />
             </div>
             <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 group-hover:text-teal-600 transition-colors">
-              Video & Mẹo trồng
+              Đơn mua của tôi
             </span>
             <span className="text-[10px] text-zinc-400">
-              Khám phá video hướng dẫn
+              Theo dõi giao hàng & lịch sử
             </span>
           </Link>
 
           <Link
-            href="/community"
+            href="/vouchers"
+            onClick={onClose}
+            className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-zinc-200/60 dark:border-zinc-800 transition-all flex flex-col gap-1.5 group"
+          >
+            <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+              <TicketPercent className="w-4 h-4" />
+            </div>
+            <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 group-hover:text-emerald-600 transition-colors">
+              Kho Voucher & Ưu đãi
+            </span>
+            <span className="text-[10px] text-zinc-400">
+              Mã giảm giá & Freeship đơn
+            </span>
+          </Link>
+
+          <Link
+            href="/guides"
             onClick={onClose}
             className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-zinc-200/60 dark:border-zinc-800 transition-all flex flex-col gap-1.5 group"
           >
             <div className="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-              <Users className="w-4 h-4" />
+              <BookOpen className="w-4 h-4" />
             </div>
             <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 group-hover:text-indigo-600 transition-colors">
-              Hội yêu cây xanh
+              Cẩm nang gieo trồng
             </span>
             <span className="text-[10px] text-zinc-400">
-              Giao lưu kinh nghiệm làm vườn
-            </span>
-          </Link>
-
-          <Link
-            href="/profile"
-            onClick={onClose}
-            className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-zinc-200/60 dark:border-zinc-800 transition-all flex flex-col gap-1.5 group"
-          >
-            <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 flex items-center justify-center">
-              <User className="w-4 h-4" />
-            </div>
-            <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 group-hover:text-amber-600 transition-colors">
-              Hồ sơ & Bảo mật
-            </span>
-            <span className="text-[10px] text-zinc-400">
-              Đổi mật khẩu, passkey, thiết bị
+              Kỹ thuật ươm hạt & trị sâu bệnh
             </span>
           </Link>
         </div>

@@ -54,21 +54,24 @@ export default function KeysetPagination({
       </div>
 
       {/* 2. Bộ chọn PageSize & Nút điều hướng Trước / Sau */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 shrink-0 flex-nowrap">
         {onPageSizeChange && (
-          <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
-            <span className="text-[11px] font-medium">Hiển thị:</span>
-            <Select
-              value={pageSize}
-              onChange={(val) => onPageSizeChange(Number(val))}
-              options={pageSizeOptions.map((opt) => ({
-                value: opt,
-                label: `${opt} / trang`,
-              }))}
-              disabled={isLoading}
-              size="sm"
-              dropdownPlacement="top"
-            />
+          <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 shrink-0 flex-nowrap">
+            <span className="text-[11px] font-medium whitespace-nowrap shrink-0 select-none">Hiển thị:</span>
+            <div className="w-28 shrink-0">
+              <Select
+                value={pageSize}
+                onChange={(val) => onPageSizeChange(Number(val))}
+                options={pageSizeOptions.map((opt) => ({
+                  value: opt,
+                  label: `${opt} / trang`,
+                }))}
+                disabled={isLoading}
+                size="sm"
+                dropdownPlacement="top"
+                searchable={false}
+              />
+            </div>
           </div>
         )}
 

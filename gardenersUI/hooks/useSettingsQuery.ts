@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { setCloudinaryRuntimeConfig } from "@/lib/cloudinary";
 import { CompanyInfo } from "@/types";
 
 export function useAnnouncementsQuery() {
@@ -12,6 +13,60 @@ export function useAnnouncementsQuery() {
       return Array.isArray(res.data) ? res.data : [];
     },
     staleTime: 1000 * 60 * 10,
+  });
+}
+
+export interface PublicSystemSettings {
+  themeColor: string;
+  themeMode: string;
+  adminBannerUrl: string;
+  authBannerUrl?: string;
+  maintenanceMode: boolean;
+  allowRegistration: boolean;
+  chatbotEnabled: boolean;
+  oauthGoogleEnabled: boolean;
+  oauthFacebookEnabled: boolean;
+  oauthZaloEnabled: boolean;
+  allowCodPayment?: boolean;
+  allowGuestBrowsing?: boolean;
+  allowPhotoReviews?: boolean;
+  lowStockThreshold?: number;
+  minOrderValue?: number;
+  maxOrderQuantity?: number;
+  cloudinaryCloudName?: string;
+  cloudinaryUploadPreset?: string;
+  cloudinaryDefaultFolder?: string;
+}
+
+export function usePublicSettingsQuery() {
+  return useQuery({
+    queryKey: ["system-settings-public"],
+    queryFn: async (): Promise<PublicSystemSettings> => {
+      const res = await api.get<PublicSystemSettings>("/api/system-settings/public");
+      if (res.data) {
+        setCloudinaryRuntimeConfig({
+          cloudName: res.data.cloudinaryCloudName,
+          uploadPreset: res.data.cloudinaryUploadPreset,
+          defaultFolder: res.data.cloudinaryDefaultFolder,
+        });
+      }
+      return (
+        res.data ?? {
+          themeColor: "emerald",
+          themeMode: "system",
+          adminBannerUrl: "",
+          authBannerUrl: "",
+          maintenanceMode: false,
+          allowRegistration: true,
+          chatbotEnabled: true,
+          oauthGoogleEnabled: true,
+          oauthFacebookEnabled: true,
+          oauthZaloEnabled: true,
+        }
+      );
+    },
+    staleTime: 1000 * 5, // 5s để cập nhật cờ bảo trì nhanh chóng
+    refetchInterval: 1000 * 15, // tự động kiểm tra mỗi 15s để bật màn hình bảo trì theo thời gian thực
   });
 }
 

@@ -33,6 +33,7 @@ import {
   Settings,
   Save,
   X,
+  History,
 } from "lucide-react";
 import { useCartStore } from "@/stores/useCartStore";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -40,6 +41,7 @@ import { useSettingStore } from "@/stores/useSettingStore";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { toast } from "@/components/ui/Toast";
 import { VietnamAddressSelector } from "@/components/ui/VietnamAddressSelector";
+import api from "@/lib/api";
 
 // Format currency in VND
 const formatVND = (amount: number) => {
@@ -47,6 +49,57 @@ const formatVND = (amount: number) => {
     style: "currency",
     currency: "VND",
   }).format(amount);
+};
+
+interface SavedShippingData {
+  fullName: string;
+  phone: string;
+  email: string;
+  province: string;
+  district: string;
+  ward: string;
+  streetAddress: string;
+  notes?: string;
+  fullAddress?: string;
+}
+
+const parseOrderToShippingInfo = (order: any): SavedShippingData => {
+  let province = "TP. Hồ Chí Minh";
+  let district = "";
+  let ward = "";
+  let streetAddress = "";
+
+  const fullAddr = order.fullAddress || order.shipAddress || "";
+  if (fullAddr) {
+    const parts = fullAddr.split(",").map((s: string) => s.trim()).filter(Boolean);
+    if (parts.length >= 4) {
+      streetAddress = parts.slice(0, parts.length - 3).join(", ");
+      ward = parts[parts.length - 3];
+      district = parts[parts.length - 2];
+      province = parts[parts.length - 1];
+    } else if (parts.length === 3) {
+      streetAddress = parts[0];
+      district = parts[1];
+      province = parts[2];
+    } else if (parts.length === 2) {
+      streetAddress = parts[0];
+      province = parts[1];
+    } else {
+      streetAddress = fullAddr;
+    }
+  }
+
+  return {
+    fullName: order.recipientName || order.fullName || "",
+    phone: order.phone || order.phoneNumber || "",
+    email: order.email || order.customerEmail || "",
+    province: order.province || province,
+    district: order.district || district,
+    ward: order.ward || ward,
+    streetAddress: order.streetAddress || streetAddress,
+    notes: order.notes || order.orderNote || "",
+    fullAddress: fullAddr,
+  };
 };
 
 export default function CartPage() {
@@ -78,6 +131,63 @@ export default function CartPage() {
   const [streetAddress, setStreetAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [useAccountInfo, setUseAccountInfo] = useState<boolean>(false);
+  const [usePreviousOrderInfo, setUsePreviousOrderInfo] = useState<boolean>(false);
+  const [hasPreviousOrder, setHasPreviousOrder] = useState<boolean>(false);
+  const [previousOrderData, setPreviousOrderData] = useState<SavedShippingData | null>(null);
+
+  // Detect previous order info on mount (from localStorage, sessionStorage, or API)
+  useEffect(() => {
+    const checkPreviousOrder = async () => {
+      try {
+        // 1. Check direct saved shipping in localStorage
+        const localSaved = localStorage.getItem("gardeners_last_shipping");
+        if (localSaved) {
+          const parsed: SavedShippingData = JSON.parse(localSaved);
+          if (parsed && (parsed.fullName || parsed.phone || parsed.streetAddress)) {
+            setPreviousOrderData(parsed);
+            setHasPreviousOrder(true);
+            return;
+          }
+        }
+
+        // 2. Check lastOrder from sessionStorage or localStorage
+        const storedOrderStr =
+          sessionStorage.getItem("lastOrder") ||
+          localStorage.getItem("lastOrder") ||
+          sessionStorage.getItem("pendingPayOSOrder");
+        if (storedOrderStr) {
+          const parsed = JSON.parse(storedOrderStr);
+          if (parsed && (parsed.recipientName || parsed.phone || parsed.fullAddress)) {
+            const parsedShipping = parseOrderToShippingInfo(parsed);
+            setPreviousOrderData(parsedShipping);
+            setHasPreviousOrder(true);
+            try {
+              localStorage.setItem("gardeners_last_shipping", JSON.stringify(parsedShipping));
+            } catch {}
+            return;
+          }
+        }
+
+        // 3. If authenticated, fetch recent orders from backend API
+        if (isAuthenticated) {
+          const res = await api.get<{ items?: any[] }>("/api/orders?pageSize=1");
+          const latest = res.data?.items?.[0];
+          if (latest && (latest.shipAddress || latest.orderCode)) {
+            const parsedShipping = parseOrderToShippingInfo(latest);
+            setPreviousOrderData(parsedShipping);
+            setHasPreviousOrder(true);
+            try {
+              localStorage.setItem("gardeners_last_shipping", JSON.stringify(parsedShipping));
+            } catch {}
+          }
+        }
+      } catch (err) {
+        console.warn("Could not check previous order info:", err);
+      }
+    };
+
+    checkPreviousOrder();
+  }, [isAuthenticated]);
 
   // Shipping & Payment Options
   const [shippingMethod, setShippingMethod] = useState<"standard" | "express">("standard");
@@ -133,14 +243,43 @@ export default function CartPage() {
   // When useAccountInfo changes or user logs in, auto-fill profile data
   const handleToggleUseAccountInfo = (checked: boolean) => {
     setUseAccountInfo(checked);
-    if (checked && user) {
-      if (user.fullName) setFullName(user.fullName);
-      if (user.phoneNumber) setPhoneNumber(user.phoneNumber);
-      if (user.email) setEmail(user.email);
-      toast.success(
-        "Đã lấy thông tin tài khoản",
-        `Đã tự động điền thông tin của ${user.fullName || user.email}.`
-      );
+    if (checked) {
+      setUsePreviousOrderInfo(false);
+      if (user) {
+        if (user.fullName) setFullName(user.fullName);
+        if (user.phoneNumber) setPhoneNumber(user.phoneNumber);
+        if (user.email) setEmail(user.email);
+        toast.success(
+          "Đã lấy thông tin tài khoản",
+          `Đã tự động điền thông tin của ${user.fullName || user.email}.`
+        );
+      }
+    }
+  };
+
+  // When usePreviousOrderInfo changes, autofill ALL details from previous order
+  const handleToggleUsePreviousOrderInfo = (checked: boolean) => {
+    setUsePreviousOrderInfo(checked);
+    if (checked) {
+      setUseAccountInfo(false);
+
+      if (previousOrderData) {
+        if (previousOrderData.fullName) setFullName(previousOrderData.fullName);
+        if (previousOrderData.phone) setPhoneNumber(previousOrderData.phone);
+        if (previousOrderData.email) setEmail(previousOrderData.email);
+        if (previousOrderData.province) setProvince(previousOrderData.province);
+        if (previousOrderData.district) setDistrict(previousOrderData.district);
+        if (previousOrderData.ward) setWard(previousOrderData.ward);
+        if (previousOrderData.streetAddress) setStreetAddress(previousOrderData.streetAddress);
+        if (previousOrderData.notes) setNotes(previousOrderData.notes);
+
+        toast.success(
+          "Đã lấy thông tin đã đặt",
+          `Đã điền đầy đủ họ tên, số điện thoại, tỉnh thành và địa chỉ: ${previousOrderData.streetAddress ? previousOrderData.streetAddress + ", " : ""}${previousOrderData.province || ""}`
+        );
+      } else {
+        toast.info("Chưa có thông tin đơn hàng trước", "Hãy hoàn tất đơn hàng đầu tiên của bạn để sử dụng tính năng này.");
+      }
     }
   };
 
@@ -234,50 +373,158 @@ export default function CartPage() {
   };
 
   // Submit Order
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (!validateForm()) return;
 
     const fullAddr = `${streetAddress}${ward ? `, ${ward}` : ""}${district ? `, ${district}` : ""}, ${province}`;
+    const numericCode = Number(orderCode.replace(/\D/g, "")) || (Date.now() % 100000000);
+
+    setIsCheckingOut(true);
+
+    // Lưu đơn hàng vào backend database
+    try {
+      await api.post("/api/orders", {
+        orderCode: orderCode,
+        orderNote: `Đơn hàng đặt bởi ${fullName}`,
+        shipAddress: fullAddr,
+        recipientName: fullName,
+        phone: phoneNumber,
+        customerEmail: email,
+        shipFee: shippingFee,
+        discount: appliedDiscount,
+        totalAmount: finalTotal,
+        paymentMethod: paymentMethod === "payos" ? "payos" : "cod",
+        items: items.map((i) => ({
+          productId: i.productId,
+          productName: i.productName,
+          variantName: i.variantName || "",
+          quantity: i.quantity,
+          unitPrice: i.price,
+          imageUrl: i.imageUrl,
+        })),
+      });
+    } catch (e) {
+      console.warn("Lưu đơn hàng vào DB backend (offline fallback):", e);
+    }
+
+    // Save shipping info for future autofill
+    const shippingToSave: SavedShippingData = {
+      fullName,
+      phone: phoneNumber,
+      email,
+      province,
+      district,
+      ward,
+      streetAddress,
+      notes,
+      fullAddress: fullAddr,
+    };
+    try {
+      localStorage.setItem("gardeners_last_shipping", JSON.stringify(shippingToSave));
+      setPreviousOrderData(shippingToSave);
+      setHasPreviousOrder(true);
+    } catch {}
 
     if (paymentMethod === "payos") {
-      setIsCheckingOut(true);
+      let payOsData: any = null;
+      try {
+        const payOsRes = await api.post("/api/payment/payos/create-link", {
+          orderCode: numericCode,
+          amount: Math.round(finalTotal),
+          description: `GDN ${numericCode % 1000000}`,
+          buyerName: fullName,
+          buyerPhone: phoneNumber,
+          buyerEmail: email,
+          buyerAddress: fullAddr,
+          items: items.map((i) => ({
+            name: i.productName,
+            quantity: i.quantity,
+            price: Math.round(i.price),
+          })),
+        });
+        payOsData = payOsRes.data?.data;
+      } catch (err: any) {
+        console.warn("Khởi tạo PayOS link thất bại (sẽ dùng VietQR dự phòng):", err);
+      }
+
       const pendingOrder = {
         orderCode: orderCode,
+        numericOrderCode: numericCode,
         totalAmount: finalTotal,
         paymentMethod: "payos" as const,
         recipientName: fullName,
         phone: phoneNumber,
+        email: email,
         fullAddress: fullAddr,
         createdAt: new Date().toISOString(),
+        payOsData: payOsData,
       };
+      const lastOrder = {
+        orderCode: orderCode,
+        numericOrderCode: numericCode,
+        totalAmount: finalTotal,
+        paymentMethod: "payos" as const,
+        recipientName: fullName,
+        phone: phoneNumber,
+        email: email,
+        fullAddress: fullAddr,
+        createdAt: new Date().toISOString(),
+        items: items.map((i) => ({
+          productId: i.productId,
+          productName: i.productName,
+          variantName: i.variantName || "",
+          quantity: i.quantity,
+          unitPrice: i.price,
+          imageUrl: i.imageUrl,
+        })),
+        shippingFee: shippingFee,
+        discount: appliedDiscount,
+      };
+      sessionStorage.setItem("lastOrder", JSON.stringify(lastOrder));
       sessionStorage.setItem("pendingPayOSOrder", JSON.stringify(pendingOrder));
 
-      setTimeout(() => {
-        setIsCheckingOut(false);
-        toast.info("Chuyển tới cổng thanh toán payOS...", "Đang tạo mã VietQR cho đơn hàng.");
-        router.push(`/checkout/payment?orderCode=${orderCode}&amount=${finalTotal}`);
-      }, 500);
+      setIsCheckingOut(false);
+      // KHÔNG gọi clearCart() ở đây: Giữ nguyên giỏ hàng cho đến khi quét mã & thanh toán thành công
+      // Chỉ xóa giỏ hàng khi người dùng chuyển hướng tới màn hình /checkout/success
+
+      // Nếu có link thanh toán chính thức từ PayOS, mở trực tiếp cổng PayOS
+      if (payOsData?.checkoutUrl && payOsData.checkoutUrl.startsWith("http") && !payOsData.checkoutUrl.includes("localhost")) {
+        toast.info("Đang chuyển tới payOS...", "Chuyển hướng sang cổng thanh toán bảo mật VietQR của payOS.");
+        window.location.href = payOsData.checkoutUrl;
+        return;
+      }
+
+      toast.info("Chuyển tới cổng thanh toán payOS...", "Đang tạo mã VietQR cho đơn hàng.");
+      router.push(`/checkout/payment?orderCode=${orderCode}&amount=${finalTotal}`);
       return;
     }
 
     // COD Flow -> Directly to checkout/success
-    setIsCheckingOut(true);
-    setTimeout(() => {
-      setIsCheckingOut(false);
-      const codOrder = {
-        orderCode: orderCode,
-        totalAmount: finalTotal,
-        paymentMethod: "cod" as const,
-        recipientName: fullName,
-        phone: phoneNumber,
-        fullAddress: fullAddr,
-        createdAt: new Date().toISOString(),
-      };
-      sessionStorage.setItem("lastOrder", JSON.stringify(codOrder));
-      clearCart();
-      toast.success("Đặt hàng thành công!", "Đơn hàng COD của bạn đã được ghi nhận.");
-      router.push(`/checkout/success?orderCode=${orderCode}&amount=${finalTotal}&method=cod`);
-    }, 600);
+    setIsCheckingOut(false);
+    const codOrder = {
+      orderCode: orderCode,
+      totalAmount: finalTotal,
+      paymentMethod: "cod" as const,
+      recipientName: fullName,
+      phone: phoneNumber,
+      email: email,
+      fullAddress: fullAddr,
+      createdAt: new Date().toISOString(),
+      items: items.map((i) => ({
+        productId: i.productId,
+        productName: i.productName,
+        variantName: i.variantName || "",
+        quantity: i.quantity,
+        unitPrice: i.price,
+        imageUrl: i.imageUrl,
+      })),
+      shippingFee: shippingFee,
+      discount: appliedDiscount,
+    };
+    sessionStorage.setItem("lastOrder", JSON.stringify(codOrder));
+    clearCart();
+    toast.success("Đặt hàng thành công!", "Đơn hàng COD của bạn đã được ghi nhận.");
+    router.push(`/checkout/success?orderCode=${orderCode}&amount=${finalTotal}&method=cod`);
   };
 
   // Confirm PayOS payment completion
@@ -591,9 +838,9 @@ export default function CartPage() {
 
               {/* BLOCK 2: RECIPIENT INFORMATION (GUEST VS LOGGED IN) */}
               <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 shadow-xs space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center shrink-0">
                       <MapPin className="w-4 h-4" />
                     </div>
                     <div>
@@ -606,23 +853,44 @@ export default function CartPage() {
                     </div>
                   </div>
 
-                  {/* If Logged In: Fast Autofill Toggle */}
-                  {isAuthenticated && user && (
-                    <div className="flex items-center gap-2 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/20">
-                      <Checkbox
-                        size="sm"
-                        id="use-account-info-checkbox"
-                        checked={useAccountInfo}
-                        onChange={(e) => handleToggleUseAccountInfo(e.target.checked)}
-                        label={
-                          <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1 cursor-pointer">
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>Lấy thông tin từ tài khoản của tôi</span>
-                          </span>
-                        }
-                      />
-                    </div>
-                  )}
+                  {/* Autofill Toggles Stack */}
+                  <div className="flex flex-col items-start sm:items-end gap-2">
+                    {/* Toggle 1: Lấy thông tin từ tài khoản của tôi */}
+                    {isAuthenticated && user && (
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-500/25 hover:border-emerald-500/40 transition-colors shadow-2xs">
+                        <Checkbox
+                          size="sm"
+                          id="use-account-info-checkbox"
+                          checked={useAccountInfo}
+                          onChange={(e) => handleToggleUseAccountInfo(e.target.checked)}
+                          label={
+                            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 cursor-pointer select-none">
+                              <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>Lấy thông tin từ tài khoản của tôi</span>
+                            </span>
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {/* Toggle 2 (Nằm dưới): Lấy thông tin đã đặt trước đó */}
+                    {hasPreviousOrder && (
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50/90 dark:bg-teal-950/50 border border-teal-500/30 hover:border-teal-500/50 transition-colors shadow-2xs animate-in fade-in">
+                        <Checkbox
+                          size="sm"
+                          id="use-previous-order-info-checkbox"
+                          checked={usePreviousOrderInfo}
+                          onChange={(e) => handleToggleUsePreviousOrderInfo(e.target.checked)}
+                          label={
+                            <span className="text-xs font-bold text-teal-800 dark:text-teal-300 flex items-center gap-1.5 cursor-pointer select-none">
+                              <History className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                              <span>Lấy thông tin đã đặt</span>
+                            </span>
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* If Not Logged In: Guest Login Notice / Banner */}

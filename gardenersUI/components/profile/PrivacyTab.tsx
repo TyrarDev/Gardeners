@@ -68,7 +68,7 @@ export default function PrivacyTab() {
   };
 
   return (
-    <div className="space-y-8 max-w-2xl select-none">
+    <div className="space-y-8 w-full select-none">
       <div>
         <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">
           Quyền riêng tư & Dữ liệu

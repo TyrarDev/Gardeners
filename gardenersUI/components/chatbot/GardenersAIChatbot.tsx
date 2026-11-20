@@ -112,6 +112,7 @@ export default function GardenersAIChatbot() {
     isOpen,
     isExpanded,
     isLoading,
+    enableWebSearch,
     messages,
     quickPrompts,
     unreadCount,
@@ -119,6 +120,7 @@ export default function GardenersAIChatbot() {
     closeChat,
     toggleChat,
     toggleExpand,
+    toggleWebSearch,
     sendMessage,
     clearHistory,
     fetchQuickPrompts
@@ -555,11 +557,27 @@ export default function GardenersAIChatbot() {
                 </button>
               </div>
 
-              <div className="mt-1.5 flex items-center justify-between text-[10px] text-zinc-400 px-1">
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-zinc-400 px-1">
                 <span>Nhấn Enter để gửi, Shift + Enter xuống dòng</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                  Gardeners AI Knowledge Base
-                </span>
+                <button
+                  type="button"
+                  onClick={toggleWebSearch}
+                  role="switch"
+                  aria-checked={enableWebSearch}
+                  title={
+                    enableWebSearch
+                      ? "Đang bật: Nếu Cẩm nang không có, bot sẽ tìm thêm trên Internet"
+                      : "Đang tắt: Bot chỉ trả lời từ Cẩm nang & dữ liệu nội bộ Gardeners"
+                  }
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold transition-all cursor-pointer border ${
+                    enableWebSearch
+                      ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/50"
+                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/70"
+                  }`}
+                >
+                  <Globe className={`w-3 h-3 ${enableWebSearch ? "text-sky-600 dark:text-sky-400" : "text-zinc-400"}`} />
+                  <span>{enableWebSearch ? "Internet: Bật" : "Internet: Tắt (Chỉ nội bộ)"}</span>
+                </button>
               </div>
             </div>
           </motion.div>

@@ -31,8 +31,12 @@ var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 dataSourceBuilder.UseVector();
 var dataSource = dataSourceBuilder.Build();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<GardenersCleanArchitecture.Api.Infrastructure.SystemSettingsProvider>();
+builder.Services.AddSingleton<GardenersCleanArchitecture.Api.Infrastructure.AuditSaveChangesInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 {
+    options.AddInterceptors(sp.GetRequiredService<GardenersCleanArchitecture.Api.Infrastructure.AuditSaveChangesInterceptor>());
     options.UseNpgsql(
         dataSource,
         x =>
@@ -174,6 +178,10 @@ builder.Services.AddScoped<IService_Order, Service_Order>();
 builder.Services.AddScoped<IService_Garden, Service_Garden>();
 builder.Services.AddScoped<IService_Product, Service_Product>();
 builder.Services.AddScoped<IService_ChatBot, Service_ChatBot>();
+builder.Services.AddScoped<IChatRealtimeNotifier, GardenersCleanArchitecture.Api.Hubs.ChatRealtimeNotifier>();
+builder.Services.AddScoped<IService_Voucher, Service_Voucher>();
+builder.Services.AddScoped<IService_Guide, Service_Guide>();
+builder.Services.AddScoped<IService_PayOS, Service_PayOS>();
 builder.Services.AddSingleton<IService_DeviceSession, Service_DeviceSession>();
 
 builder.Services.AddHttpClient();
@@ -196,12 +204,46 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowAll");
 
+app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.GlobalExceptionMiddleware>();
+app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.TokenBucketRateLimitMiddleware>();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.MaintenanceMiddleware>();
 
 app.MapControllers();
 app.MapHub<GardenersCleanArchitecture.Api.Hubs.DeviceHub>("/hubs/devices");
+app.MapHub<GardenersCleanArchitecture.Api.Hubs.AdminChatHub>("/hubs/admin-chat");
+
+// =========================================================================
+// TỰ ĐỘNG ÁP DỤNG MIGRATION KHI BACKEND CHẠY
+// =========================================================================
+try
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    logger.LogInformation("Đang kiểm tra và áp dụng Migration vào PostgreSQL...");
+    await db.Database.MigrateAsync();
+    await db.Database.ExecuteSqlRawAsync(@"
+        CREATE TABLE IF NOT EXISTS ""ProductImages"" (
+            ""Id"" uuid NOT NULL PRIMARY KEY,
+            ""ProductId"" uuid NOT NULL REFERENCES ""Products""(""Id"") ON DELETE CASCADE,
+            ""ImageUrl"" text NOT NULL,
+            ""SortOrder"" integer NOT NULL DEFAULT 0,
+            ""IsMain"" boolean NOT NULL DEFAULT false,
+            ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS ""IX_ProductImages_ProductId"" ON ""ProductImages"" (""ProductId"");
+    ");
+    logger.LogInformation("Áp dụng Migration thành công!");
+}
+catch (Exception ex)
+{
+    var logger = app.Services.GetRequiredService<ILogger<Program>>();
+    logger.LogError(ex, "Lỗi khi tự động áp dụng Migration: {Message}", ex.Message);
+}
 
 app.Run();

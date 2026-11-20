@@ -6,6 +6,7 @@ import Toaster from "@/components/ui/Toast";
 import NetworkDynamicIsland from "@/components/ui/NetworkDynamicIsland";
 import LayoutShell from "@/components/layouts/LayoutShell";
 import QueryProvider from "@/providers/QueryProvider";
+import ThemeApplier from "@/components/ThemeApplier";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -42,6 +43,7 @@ export default function RootLayout({
         <QueryProvider>
           <NetworkDynamicIsland />
           <Toaster />
+          <ThemeApplier />
           <Suspense fallback={null}>
             <LayoutShell>{children}</LayoutShell>
           </Suspense>

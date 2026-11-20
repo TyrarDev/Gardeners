@@ -31,6 +31,7 @@ namespace GardenersCleanArchitecture.Application.DTOs
         public double Rating { get; set; }
         public int ReviewCount { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
+        public List<string> Images { get; set; } = new();
         public string? Tag { get; set; }
         public List<DTO_ProductVariant> Variants { get; set; } = new();
     }

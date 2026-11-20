@@ -11,7 +11,7 @@ export default function NotificationsTab() {
   const [securityNotifs, setSecurityNotifs] = useState(true);
 
   return (
-    <div className="space-y-8 max-w-2xl">
+    <div className="space-y-8 w-full">
       <div>
         <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">
           Cài đặt thông báo

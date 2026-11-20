@@ -16,6 +16,23 @@ export default function SecurityTab() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [revokeOtherDevices, setRevokeOtherDevices] = useState(true);
+  const [minPasswordLength, setMinPasswordLength] = useState(6);
+
+  useEffect(() => {
+    api
+      .get("/api/system-settings/public")
+      .then((res) => {
+        if (res.status === 200 && res.data) {
+          if (typeof res.data.revokeSessionsOnPasswordChange === "boolean") {
+            setRevokeOtherDevices(res.data.revokeSessionsOnPasswordChange);
+          }
+          if (typeof res.data.minPasswordLength === "number" && res.data.minPasswordLength >= 6) {
+            setMinPasswordLength(res.data.minPasswordLength);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const user = useAuthStore((state) => state.user);
   const updateUserProfile = useAuthStore((state) => state.updateUserProfile);
@@ -83,8 +100,8 @@ export default function SecurityTab() {
       toast.error("Lỗi", "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới");
       return;
     }
-    if (newPassword.length < 6) {
-      toast.error("Lỗi", "Mật khẩu mới phải từ 6 ký tự trở lên");
+    if (newPassword.length < minPasswordLength) {
+      toast.error("Lỗi", `Mật khẩu mới phải từ ${minPasswordLength} ký tự trở lên`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -115,7 +132,7 @@ export default function SecurityTab() {
   };
 
   return (
-    <div className="space-y-8 max-w-2xl">
+    <div className="space-y-8 w-full">
       {/* Header */}
       <div>
         <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">

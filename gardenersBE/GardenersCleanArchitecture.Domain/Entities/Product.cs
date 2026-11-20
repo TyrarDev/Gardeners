@@ -1,4 +1,4 @@
-﻿using Pgvector;
+using Pgvector;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +20,7 @@ namespace GardenersCleanArchitecture.Domain.Entities
 
         public virtual Category? Category { get; set; }
         public virtual ICollection<ProductVariant> ProductVariants { get; set; } = new List<ProductVariant>();
+        public virtual ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
         public virtual ICollection<ComboItem> ComboItems { get; set; } = new List<ComboItem>();
         public virtual ICollection<ProductReview> ProductReviews { get; set; } = new List<ProductReview>();
         public virtual ICollection<OrderDetail> OrderDetails { get; set; } = new List<OrderDetail>();

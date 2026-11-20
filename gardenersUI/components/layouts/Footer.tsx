@@ -20,6 +20,8 @@ import {
   Send,
 } from "lucide-react";
 import { toast } from "@/components/ui/Toast";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { useAlertModalStore } from "@/stores/useAlertModalStore";
 
 const Footer: React.FC = () => {
   const pathname = usePathname();
@@ -293,6 +295,27 @@ const Footer: React.FC = () => {
                   Tuyển dụng nhân sự
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/admin"
+                  onClick={(e) => {
+                    const authState = useAuthStore.getState();
+                    const isAdmin = authState.user?.role?.toLowerCase() === "admin";
+                    if (!isAdmin) {
+                      e.preventDefault();
+                      useAlertModalStore.getState().openAdminAuthError(
+                        authState.isAuthenticated
+                          ? `Bạn đang đăng nhập với tài khoản "${authState.user?.fullName || authState.user?.email}" (Vai trò: ${authState.user?.role || "Customer"}). Tài khoản này không có quyền truy cập vào Khu vực Quản trị viên.`
+                          : undefined,
+                        authState.isAuthenticated
+                      );
+                    }
+                  }}
+                  className="hover:text-emerald-400 text-zinc-400 hover:translate-x-1 inline-flex items-center gap-1 transition-colors"
+                >
+                  <span>Cổng Quản trị viên (Admin)</span>
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -397,9 +420,6 @@ const Footer: React.FC = () => {
               </span>
               <span className="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-blue-500">
                 ZaloPay
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-semibold text-amber-400">
-                Visa / Master
               </span>
             </div>
           </div>

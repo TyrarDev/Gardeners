@@ -8,6 +8,21 @@ namespace GardenersCleanArchitecture.Application.interfaces
 {
     public interface IService_Order
     {
-        Task<ResponseKeysetPagination<OrderHistoryDto>> GetOrderHistoryKeysetAsync(Guid? userId, KeysetPaginationRequest request);
+        Task<ResponseKeysetPagination<OrderHistoryDto>> GetOrderHistoryKeysetAsync(
+            Guid? userId,
+            KeysetPaginationRequest request,
+            string? status = null,
+            string? keyword = null);
+
+        Task<ResponseObject<OrderHistoryDto>> GetOrderByIdAsync(Guid id);
+
+        Task<ResponseObject<OrderHistoryDto>> CreateOrderAsync(Guid? userId, CreateOrderRequest request);
+
+        Task<ResponseObject<OrderHistoryDto>> UpdateOrderStatusAsync(Guid id, UpdateOrderStatusDto dto);
+
+        // Admin
+        Task<AdminServiceResult> GetAllOrdersAdminAsync(string? status = null, string? keyword = null, int page = 1, int pageSize = 50);
+        Task<AdminServiceResult> UpdateOrderStatusAdminAsync(Guid id, OrderStatusUpdateDto dto);
+        Task<AdminServiceResult> DeleteOrderAdminAsync(Guid id);
     }
 }

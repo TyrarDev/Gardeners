@@ -26,6 +26,7 @@ import { useWishlistStore } from "@/stores/useWishlistStore";
 import { useCartStore } from "@/stores/useCartStore";
 import { useProductsQuery } from "@/hooks/useProductsQuery";
 import { ProductItem } from "@/types";
+import Select from "@/components/ui/Select";
 import {
   ProductCard,
   ProductQuickViewModal,
@@ -358,16 +359,20 @@ export default function WishlistPage() {
               )}
 
               {/* Sort Selector */}
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-                className="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30"
-              >
-                <option value="recent">Mới thêm gần đây</option>
-                <option value="price-asc">Giá: Thấp đến cao</option>
-                <option value="price-desc">Giá: Cao đến thấp</option>
-                <option value="rating">Đánh giá cao nhất</option>
-              </select>
+              <div className="w-44 sm:w-52 shrink-0">
+                <Select
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as any)}
+                  options={[
+                    { value: "recent", label: "Mới thêm gần đây" },
+                    { value: "price-asc", label: "Giá: Thấp đến cao" },
+                    { value: "price-desc", label: "Giá: Cao đến thấp" },
+                    { value: "rating", label: "Đánh giá cao nhất" },
+                  ]}
+                  size="sm"
+                  searchable={false}
+                />
+              </div>
 
               {/* View Mode Toggle */}
               <div className="flex items-center p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">

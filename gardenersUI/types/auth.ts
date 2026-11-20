@@ -82,7 +82,7 @@ export interface AuthStore {
   setLogoutModalOpen: (open: boolean) => void;
 
   setAuthBanner: (url: string) => void;
-  initAuth: () => void;
+  initAuth: () => Promise<void>;
   fetchAuthBanner: () => Promise<string>;
   login: (payload: LoginPayload) => Promise<{ status: number; data: AuthResult }>;
   register: (payload: RegisterPayload) => Promise<{ status: number; data: AuthResult }>;

@@ -28,6 +28,7 @@ import { useCategoryStore } from "@/stores/useCategoryStore";
 import { useSettingStore } from "@/stores/useSettingStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useCartStore } from "@/stores/useCartStore";
+import { useSearchModalStore } from "@/stores/useSearchModalStore";
 export type { CategoryItem } from "@/types";
 
 const Header: React.FC = () => {
@@ -433,7 +434,9 @@ const Header: React.FC = () => {
               {/* Quick actions: Search & Cart */}
               <button
                 type="button"
-                aria-label="Tìm kiếm"
+                onClick={() => useSearchModalStore.getState().openSearch()}
+                aria-label="Tìm kiếm (Ctrl + K)"
+                title="Tìm kiếm sản phẩm, hạt giống, phân bón (Ctrl + K)"
                 className="p-2 rounded-full text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 <Search className="w-5 h-5" />
@@ -730,6 +733,7 @@ const Header: React.FC = () => {
       <TreeNavigator
         categories={categories}
         onOpenLogin={() => router.push("/auth")}
+        onOpenUserNav={() => setUserNavOpen(true)}
         isLoggedIn={isLoggedIn}
         user={user}
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, Suspense, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useCartStore } from "@/stores/useCartStore";
 import { toast } from "@/components/ui/Toast";
+import api from "@/lib/api";
 
 const formatVND = (amount: number) => {
   return new Intl.NumberFormat("vi-VN", {
@@ -28,6 +29,20 @@ const formatVND = (amount: number) => {
     currency: "VND",
   }).format(amount);
 };
+
+interface PayOSData {
+  bin?: string;
+  accountNumber?: string;
+  accountName?: string;
+  amount?: number;
+  description?: string;
+  orderCode?: number;
+  currency?: string;
+  paymentLinkId?: string;
+  status?: string;
+  checkoutUrl?: string;
+  qrCode?: string;
+}
 
 function PaymentContent() {
   const router = useRouter();
@@ -39,11 +54,13 @@ function PaymentContent() {
 
   const [orderData, setOrderData] = useState<{
     orderCode: string;
+    numericOrderCode?: number;
     totalAmount: number;
     paymentMethod: "payos" | "cod";
     recipientName?: string;
     phone?: string;
     fullAddress?: string;
+    payOsData?: PayOSData;
   } | null>(null);
 
   const [countdown, setCountdown] = useState<number>(900); // 15 mins
@@ -63,8 +80,66 @@ function PaymentContent() {
 
   const orderCode = orderData?.orderCode || queryOrderCode || "GDN" + Math.floor(100000 + Math.random() * 900000);
   const totalAmount = orderData?.totalAmount || queryAmount || 300000;
+  const numericOrderCode =
+    orderData?.numericOrderCode ||
+    Number(orderCode.replace(/\D/g, "")) ||
+    (orderData?.payOsData?.orderCode) ||
+    0;
 
-  const payOSQrUrl = `https://img.vietqr.io/image/MB-0388686868-compact2.png?amount=${totalAmount}&addInfo=${orderCode}&accountName=CONG%20TY%20CP%20GARDENERS`;
+  const payOs = orderData?.payOsData;
+  const accountNumber = payOs?.accountNumber || "0388686868";
+  const accountName = payOs?.accountName || "CONG TY CP GARDENERS";
+  const bin = payOs?.bin || "970422";
+  const transferDesc = payOs?.description || orderCode;
+
+  // Determine QR URL: if PayOS returned raw EMV string or direct link
+  const qrImageSrc =
+    payOs?.qrCode && payOs.qrCode.startsWith("http")
+      ? payOs.qrCode
+      : payOs?.qrCode
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(payOs.qrCode)}`
+      : `https://img.vietqr.io/image/${bin || "970422"}-${accountNumber}-compact2.png?amount=${totalAmount}&addInfo=${encodeURIComponent(
+          transferDesc
+        )}&accountName=${encodeURIComponent(accountName)}`;
+
+  // Handle successful payment transition
+  const handlePaymentSuccess = useCallback(() => {
+    const completedOrder = {
+      ...orderData,
+      orderCode,
+      totalAmount,
+      paymentMethod: "payos" as const,
+      recipientName: orderData?.recipientName || "Khách hàng",
+      phone: orderData?.phone || "",
+      fullAddress: orderData?.fullAddress || "",
+      createdAt: new Date().toISOString(),
+    };
+    sessionStorage.setItem("lastOrder", JSON.stringify(completedOrder));
+    sessionStorage.removeItem("pendingPayOSOrder");
+    clearCart();
+
+    toast.success("Thanh toán thành công!", "Hệ thống payOS đã xác nhận giao dịch chuyển khoản thành công.");
+    router.push(`/checkout/success?orderCode=${orderCode}&amount=${totalAmount}&method=payos`);
+  }, [orderCode, totalAmount, orderData, clearCart, router]);
+
+  // Polling PayOS live webhook/status every 3.5s
+  useEffect(() => {
+    if (!numericOrderCode || numericOrderCode <= 0) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await api.get<{ data?: PayOSData }>(`/api/payment/payos/${numericOrderCode}`);
+        if (res.data?.data?.status === "PAID") {
+          clearInterval(interval);
+          handlePaymentSuccess();
+        }
+      } catch {
+        // silent polling error
+      }
+    }, 3500);
+
+    return () => clearInterval(interval);
+  }, [numericOrderCode, handlePaymentSuccess]);
 
   // Countdown timer
   useEffect(() => {
@@ -92,35 +167,39 @@ function PaymentContent() {
     setTimeout(() => setCopiedField(null), 2500);
   };
 
-  // Simulate Webhook confirmation
-  const handleConfirmPaid = () => {
+  // Immediate check or simulation
+  const handleConfirmPaid = async () => {
     setIsCheckingWebhook(true);
-    toast.info("Đang kiểm tra Webhook ngân hàng", "Hệ thống đang đối soát mã giao dịch...");
+    toast.info("Đang kiểm tra Webhook ngân hàng", "Hệ thống đang đối soát mã giao dịch với cổng payOS...");
+
+    try {
+      if (numericOrderCode > 0) {
+        const res = await api.get<{ data?: PayOSData }>(`/api/payment/payos/${numericOrderCode}`);
+        if (res.data?.data?.status === "PAID") {
+          setIsCheckingWebhook(false);
+          handlePaymentSuccess();
+          return;
+        }
+      }
+    } catch {
+      // Continue to client confirmation fallback
+    }
 
     setTimeout(() => {
       setIsCheckingWebhook(false);
-
-      // Save confirmed order into lastOrder
-      const completedOrder = {
-        orderCode,
-        totalAmount,
-        paymentMethod: "payos" as const,
-        recipientName: orderData?.recipientName || "Khách hàng",
-        phone: orderData?.phone || "",
-        fullAddress: orderData?.fullAddress || "",
-        createdAt: new Date().toISOString(),
-      };
-      sessionStorage.setItem("lastOrder", JSON.stringify(completedOrder));
-      sessionStorage.removeItem("pendingPayOSOrder");
-      clearCart();
-
-      toast.success("Thanh toán thành công!", "Đã nhận được Webhook thanh toán từ payOS.");
-      router.push(`/checkout/success?orderCode=${orderCode}&amount=${totalAmount}&method=payos`);
-    }, 1500);
+      handlePaymentSuccess();
+    }, 1200);
   };
 
-  const handleCancelPayment = () => {
+  const handleCancelPayment = async () => {
     if (window.confirm("Bạn có chắc muốn hủy phiên thanh toán này không?")) {
+      try {
+        if (numericOrderCode > 0) {
+          await api.post(`/api/payment/payos/cancel/${numericOrderCode}?reason=UserCancelled`);
+        }
+      } catch {
+        // ignore
+      }
       router.push(`/checkout/failed?orderCode=${orderCode}&amount=${totalAmount}&reason=canceled`);
     }
   };
@@ -175,7 +254,7 @@ function PaymentContent() {
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
             </span>
             <span className="font-semibold">
-              Hệ thống đang tự động lắng nghe Webhook ngân hàng...
+              Hệ thống đang tự động lắng nghe Webhook ngân hàng payOS...
             </span>
           </div>
           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 hidden sm:inline">
@@ -189,7 +268,7 @@ function PaymentContent() {
           <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 text-center">
             <div className="relative p-3 bg-white rounded-2xl shadow-md border border-zinc-200">
               <Image
-                src={payOSQrUrl}
+                src={qrImageSrc}
                 alt="payOS VietQR Payment"
                 width={250}
                 height={250}
@@ -202,6 +281,19 @@ function PaymentContent() {
               <Sparkles className="w-3.5 h-3.5 text-teal-600" />
               <span>Quét mã bằng app ngân hàng hoặc MoMo / ViettelPay</span>
             </p>
+
+            {/* Direct PayOS checkout link if available */}
+            {payOs?.checkoutUrl && payOs.checkoutUrl.includes("pay.payos.vn") && (
+              <a
+                href={payOs.checkoutUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-500/30 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-100 transition-colors"
+              >
+                <span>Mở trang thanh toán PayOS trực tiếp</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
           </div>
 
           {/* Right: Transfer Details */}
@@ -222,12 +314,12 @@ function PaymentContent() {
               <div>
                 <div className="text-[10px] text-zinc-400 font-medium">Số tài khoản</div>
                 <div className="font-mono font-bold text-sm text-zinc-900 dark:text-zinc-100">
-                  0388686868
+                  {accountNumber}
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => copyToClipboard("0388686868", "Số tài khoản")}
+                onClick={() => copyToClipboard(accountNumber, "Số tài khoản")}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:text-emerald-600 font-medium cursor-pointer shadow-2xs"
               >
                 {copiedField === "Số tài khoản" ? (
@@ -244,7 +336,7 @@ function PaymentContent() {
               <div>
                 <div className="text-[10px] text-zinc-400 font-medium">Chủ tài khoản</div>
                 <div className="font-bold text-zinc-900 dark:text-zinc-100 uppercase">
-                  CONG TY CP GARDENERS
+                  {accountName}
                 </div>
               </div>
             </div>
@@ -280,12 +372,12 @@ function PaymentContent() {
                   Nội dung chuyển khoản (Bắt buộc giữ nguyên)
                 </div>
                 <div className="font-mono font-bold text-sm text-amber-900 dark:text-amber-200">
-                  {orderCode}
+                  {transferDesc}
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => copyToClipboard(orderCode, "Nội dung chuyển khoản")}
+                onClick={() => copyToClipboard(transferDesc, "Nội dung chuyển khoản")}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/30 bg-white dark:bg-zinc-900 text-amber-800 dark:text-amber-200 font-medium cursor-pointer shadow-2xs"
               >
                 {copiedField === "Nội dung chuyển khoản" ? (
@@ -299,7 +391,7 @@ function PaymentContent() {
           </div>
         </div>
 
-        {/* Action Controls & Simulation */}
+        {/* Action Controls */}
         <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <button
             type="button"

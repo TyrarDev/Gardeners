@@ -17,7 +17,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         {
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000001"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_1"),
                 Name = "Cà chua bi Cherry F1",
                 Category = "Rau ăn quả",
                 ImageUrl = "https://images.unsplash.com/photo-1592841200221-a6898f307baa?w=400&auto=format&fit=crop&q=80",
@@ -32,7 +32,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             },
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000002"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_2"),
                 Name = "Xà lách xoăn Lollo Bionda",
                 Category = "Rau ăn lá",
                 ImageUrl = "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=400&auto=format&fit=crop&q=80",
@@ -47,7 +47,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             },
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000003"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_3"),
                 Name = "Dưa leo Baby F1 nhiệt đới",
                 Category = "Rau ăn quả",
                 ImageUrl = "https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?w=400&auto=format&fit=crop&q=80",
@@ -62,7 +62,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             },
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000004"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_4"),
                 Name = "Dâu tây Hana Nhật Bản",
                 Category = "Cây ăn trái",
                 ImageUrl = "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=400&auto=format&fit=crop&q=80",
@@ -77,7 +77,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             },
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000005"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_5"),
                 Name = "Ớt chuông ngọt Sweet Pepper",
                 Category = "Rau ăn quả",
                 ImageUrl = "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?w=400&auto=format&fit=crop&q=80",
@@ -92,7 +92,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             },
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000006"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_6"),
                 Name = "Rau muống lá tre siêu mầm",
                 Category = "Rau ăn lá",
                 ImageUrl = "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&auto=format&fit=crop&q=80",
@@ -107,7 +107,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             },
             new GardenCropDto
             {
-                Id = Guid.Parse("77777777-0000-0000-0000-000000000007"),
+                Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("Garden_Crop_7"),
                 Name = "Húng quế Tây Sweet Basil",
                 Category = "Gia vị & Thảo mộc",
                 ImageUrl = "https://images.unsplash.com/photo-1608686207856-001b95cf60ca?w=400&auto=format&fit=crop&q=80",

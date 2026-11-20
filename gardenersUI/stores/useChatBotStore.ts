@@ -5,10 +5,17 @@ import { ChatMessage, ChatBotResponse, QuickPrompt } from "@/types/chatbot";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://localhost:7094";
 
+const createSessionToken = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 interface ChatBotState {
   isOpen: boolean;
   isExpanded: boolean;
   isLoading: boolean;
+  enableWebSearch: boolean;
+  sessionToken: string;
   messages: ChatMessage[];
   quickPrompts: QuickPrompt[];
   unreadCount: number;
@@ -18,6 +25,7 @@ interface ChatBotState {
   closeChat: () => void;
   toggleChat: () => void;
   toggleExpand: () => void;
+  toggleWebSearch: () => void;
   sendMessage: (text: string) => Promise<void>;
   clearHistory: () => void;
   fetchQuickPrompts: () => Promise<void>;
@@ -51,6 +59,8 @@ export const useChatBotStore = create<ChatBotState>()(
       isOpen: false,
       isExpanded: false,
       isLoading: false,
+      enableWebSearch: true,
+      sessionToken: createSessionToken(),
       messages: [DEFAULT_WELCOME_MESSAGE],
       quickPrompts: [
         { text: "Cây Monstera bị vàng lá, thối rễ phải làm sao?", category: "Kiểng lá" },
@@ -65,6 +75,7 @@ export const useChatBotStore = create<ChatBotState>()(
       closeChat: () => set({ isOpen: false }),
       toggleChat: () => set((state) => ({ isOpen: !state.isOpen, unreadCount: 0 })),
       toggleExpand: () => set((state) => ({ isExpanded: !state.isExpanded })),
+      toggleWebSearch: () => set((state) => ({ enableWebSearch: !state.enableWebSearch })),
 
       sendMessage: async (text: string) => {
         const cleanText = text.trim();
@@ -104,16 +115,20 @@ export const useChatBotStore = create<ChatBotState>()(
             content: m.content
           }));
 
+        let typingTimer: ReturnType<typeof setInterval> | null = null;
+
         try {
           const res = await fetch(`${API_BASE_URL}/api/chatbot/ask-stream`, {
             method: "POST",
+            credentials: "include",
             headers: {
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
               message: cleanText,
+              sessionToken: get().sessionToken,
               history: historyPayload,
-              enableWebSearch: true
+              enableWebSearch: get().enableWebSearch
             })
           });
 
@@ -128,6 +143,33 @@ export const useChatBotStore = create<ChatBotState>()(
           const reader = res.body.getReader();
           const decoder = new TextDecoder("utf-8");
           let buffer = "";
+
+          // Typewriter Queue: Đảm bảo hiệu ứng nhả từng chữ mượt mà
+          let displayedContent = "";
+          let textQueue = "";
+          let isStreamDone = false;
+          let doneChunk: any = null;
+
+          const finishTypingPromise = new Promise<void>((resolve) => {
+            typingTimer = setInterval(() => {
+              if (textQueue.length > 0) {
+                // Nhả từng chữ / ký tự thích ứng với độ dài hàng đợi
+                const step = textQueue.length > 150 ? 5 : textQueue.length > 60 ? 3 : 2;
+                const nextChars = textQueue.slice(0, step);
+                textQueue = textQueue.slice(step);
+                displayedContent += nextChars;
+
+                set((state) => ({
+                  messages: state.messages.map((m) =>
+                    m.id === botMsgId ? { ...m, content: displayedContent } : m
+                  )
+                }));
+              } else if (isStreamDone) {
+                if (typingTimer) clearInterval(typingTimer);
+                resolve();
+              }
+            }, 18);
+          });
 
           while (true) {
             const { done, value } = await reader.read();
@@ -161,31 +203,11 @@ export const useChatBotStore = create<ChatBotState>()(
                     )
                   }));
                 } else if (chunk.type === "chunk" && chunk.text) {
-                  set((state) => ({
-                    messages: state.messages.map((m) =>
-                      m.id === botMsgId
-                        ? { ...m, content: m.content + chunk.text }
-                        : m
-                    )
-                  }));
+                  // Đưa vào hàng đợi nhả chữ
+                  textQueue += chunk.text;
                 } else if (chunk.type === "done") {
-                  set((state) => ({
-                    messages: state.messages.map((m) =>
-                      m.id === botMsgId
-                        ? {
-                            ...m,
-                            isStreaming: false,
-                            sources: chunk.sources || m.sources,
-                            recommendedProducts: chunk.recommendedProducts || m.recommendedProducts,
-                            suggestedFollowUps: chunk.suggestedFollowUps || m.suggestedFollowUps,
-                            usedInternalKnowledge: chunk.usedInternalKnowledge ?? m.usedInternalKnowledge,
-                            usedGoogleSearch: chunk.usedGoogleSearch ?? m.usedGoogleSearch
-                          }
-                        : m
-                    ),
-                    isLoading: false,
-                    unreadCount: state.isOpen ? 0 : state.unreadCount + 1
-                  }));
+                  isStreamDone = true;
+                  doneChunk = chunk;
                 }
               } catch (parseErr) {
                 // Ignore incomplete chunk
@@ -193,14 +215,31 @@ export const useChatBotStore = create<ChatBotState>()(
             }
           }
 
-          // Kết thúc luồng an toàn
+          // Đợi hàng đợi nhả chữ hoàn tất
+          isStreamDone = true;
+          await finishTypingPromise;
+
+          // Kết thúc luồng và hiển thị các gợi ý & nguồn tham khảo
           set((state) => ({
             messages: state.messages.map((m) =>
-              m.id === botMsgId ? { ...m, isStreaming: false } : m
+              m.id === botMsgId
+                ? {
+                    ...m,
+                    content: displayedContent,
+                    isStreaming: false,
+                    sources: doneChunk?.sources || m.sources,
+                    recommendedProducts: doneChunk?.recommendedProducts || m.recommendedProducts,
+                    suggestedFollowUps: doneChunk?.suggestedFollowUps || m.suggestedFollowUps,
+                    usedInternalKnowledge: doneChunk?.usedInternalKnowledge ?? m.usedInternalKnowledge,
+                    usedGoogleSearch: doneChunk?.usedGoogleSearch ?? m.usedGoogleSearch
+                  }
+                : m
             ),
-            isLoading: false
+            isLoading: false,
+            unreadCount: state.isOpen ? 0 : state.unreadCount + 1
           }));
         } catch (error: any) {
+          if (typingTimer) clearInterval(typingTimer);
           console.error("ChatBot streaming error:", error);
 
           set((state) => ({
@@ -226,6 +265,7 @@ export const useChatBotStore = create<ChatBotState>()(
 
       clearHistory: () => {
         set({
+          sessionToken: createSessionToken(),
           messages: [DEFAULT_WELCOME_MESSAGE]
         });
       },
@@ -245,7 +285,9 @@ export const useChatBotStore = create<ChatBotState>()(
       name: "gardeners_chatbot_storage",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        messages: state.messages.slice(-20) // Lưu tối đa 20 tin nhắn gần nhất
+        messages: state.messages.slice(-20), // Lưu tối đa 20 tin nhắn gần nhất
+        enableWebSearch: state.enableWebSearch,
+        sessionToken: state.sessionToken
       })
     }
   )

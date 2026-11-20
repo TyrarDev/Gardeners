@@ -17,17 +17,20 @@ import {
   Droplets,
 } from "lucide-react";
 import { CategoryItem } from "@/types";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 interface TreeNavigatorProps {
   categories: CategoryItem[];
   onOpenLogin: () => void;
+  onOpenUserNav?: () => void;
   isLoggedIn?: boolean;
-  user?: { name: string; email: string } | null;
+  user?: { name: string; email: string; avatarUrl?: string | null; fullName?: string } | null;
 }
 
 export const TreeNavigator: React.FC<TreeNavigatorProps> = ({
   categories,
   onOpenLogin,
+  onOpenUserNav,
   isLoggedIn,
   user,
 }) => {
@@ -543,15 +546,36 @@ export const TreeNavigator: React.FC<TreeNavigatorProps> = ({
                 {/* Botanical Glassmorphic Plaque - Slim & Compact */}
                 {item.isAuth ? (
                   <button
-                    onClick={onOpenLogin}
+                    onClick={() => {
+                      if (isLoggedIn) {
+                        if (onOpenUserNav) {
+                          onOpenUserNav();
+                        } else {
+                          useAuthStore.getState().setUserNavOpen(true);
+                        }
+                      } else {
+                        onOpenLogin();
+                      }
+                    }}
+                    title={isLoggedIn ? `Mở menu tài khoản: ${user?.name || "Cá nhân"}` : "Đăng nhập tài khoản"}
+                    aria-label={isLoggedIn ? "Mở menu tài khoản cá nhân" : "Đăng nhập tài khoản"}
                     className={`group relative flex items-center gap-2 px-2.5 py-1 rounded-xl rounded-tr-xs bg-white/95 dark:bg-stone-900/95 backdrop-blur-xl border border-amber-300/70 dark:border-amber-600/60 shadow-[0_4px_14px_rgba(217,119,6,0.16)] hover:shadow-[0_6px_18px_rgba(217,119,6,0.28)] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer overflow-hidden ${
                       isHovered ? "ring-2 ring-amber-400/60" : ""
                     }`}
                   >
                     <div className="absolute top-0 left-0 bottom-0 w-0.5 bg-gradient-to-b from-amber-400 to-emerald-500" />
 
-                    <div className="w-5 h-5 rounded-md bg-gradient-to-br from-amber-500 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:rotate-6 transition-transform">
-                      <ItemIcon className="w-3 h-3" />
+                    <div className="w-5 h-5 rounded-md bg-gradient-to-br from-amber-500 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:rotate-6 transition-transform overflow-hidden">
+                      {isLoggedIn && user?.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.name || "Avatar"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ItemIcon className="w-3 h-3" />
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5">

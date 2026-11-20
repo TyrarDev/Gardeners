@@ -29,18 +29,61 @@ export interface UploadResult {
   error?: string;
 }
 
+export interface CloudinaryRuntimeConfig {
+  cloudName?: string;
+  uploadPreset?: string;
+  defaultFolder?: string;
+}
+
+const CLOUDINARY_STORAGE_KEY = "gardeners_cloudinary_config";
+let runtimeConfig: CloudinaryRuntimeConfig = {};
+
+function readStoredCloudinaryConfig(): CloudinaryRuntimeConfig {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(CLOUDINARY_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CloudinaryRuntimeConfig) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setCloudinaryRuntimeConfig(cfg: CloudinaryRuntimeConfig): void {
+  const next: CloudinaryRuntimeConfig = {
+    cloudName: cfg.cloudName?.trim() || undefined,
+    uploadPreset: cfg.uploadPreset?.trim() || undefined,
+    defaultFolder: cfg.defaultFolder?.trim() || undefined,
+  };
+  runtimeConfig = next;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(CLOUDINARY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+}
+
 export const CLOUDINARY_CONFIG = {
   get cloudName(): string {
+    const stored = runtimeConfig.cloudName || readStoredCloudinaryConfig().cloudName;
     return (
+      stored ||
       process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ||
       "your_cloud_name"
     );
   },
   get uploadPreset(): string {
+    const stored = runtimeConfig.uploadPreset || readStoredCloudinaryConfig().uploadPreset;
     return (
+      stored ||
       process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ||
       "gardeners_preset"
     );
+  },
+  get defaultFolder(): string {
+    const stored = runtimeConfig.defaultFolder || readStoredCloudinaryConfig().defaultFolder;
+    return stored || "gardeners";
   },
   isConfigured(): boolean {
     const cn = this.cloudName;
@@ -57,19 +100,20 @@ export const CLOUDINARY_CONFIG = {
 /**
  * Upload một File hoặc chuỗi DataURL/Base64 lên Cloudinary
  * @param fileOrBase64 File object từ input hoặc chuỗi data:image/... base64
- * @param folder Thư mục lưu trữ trên Cloudinary (mặc định: gardeners/avatars)
+ * @param folder Thư mục lưu trữ trên Cloudinary (mặc định: <defaultFolder>/avatars)
  */
 export async function uploadToCloudinary(
   fileOrBase64: File | string,
-  folder: string = "gardeners/avatars"
+  folder?: string
 ): Promise<UploadResult> {
+  const targetFolder = folder || `${CLOUDINARY_CONFIG.defaultFolder}/avatars`;
   const cloudName = CLOUDINARY_CONFIG.cloudName;
   const uploadPreset = CLOUDINARY_CONFIG.uploadPreset;
 
   // Kiểm tra nếu người dùng chưa điền thông số Cloudinary
   if (!CLOUDINARY_CONFIG.isConfigured()) {
     console.warn(
-      "[Cloudinary] Chưa cấu hình NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME hoặc NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET trong file .env. Vui lòng cấu hình để upload ảnh thật lên cloud."
+      "[Cloudinary] Chưa cấu hình Cloud Name hoặc Upload Preset trong Cài đặt hệ thống hoặc file .env."
     );
 
     // Nếu là base64 hoặc URL hợp lệ, trả về tạm để người dùng vẫn xem và test được giao diện
@@ -89,8 +133,8 @@ export async function uploadToCloudinary(
     const formData = new FormData();
     formData.append("file", fileOrBase64);
     formData.append("upload_preset", uploadPreset);
-    if (folder) {
-      formData.append("folder", folder);
+    if (targetFolder) {
+      formData.append("folder", targetFolder);
     }
 
     const endpoint = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;

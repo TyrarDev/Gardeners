@@ -10,8 +10,8 @@ import {
   Package,
   Heart,
   Store,
-  TvMinimalPlay,
-  Users,
+  TicketPercent,
+  BookOpen,
   Settings,
   ShieldCheck,
   PhoneCall,
@@ -20,10 +20,13 @@ import {
   ChevronRight,
   Sparkles,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { useAlertModalStore } from "@/stores/useAlertModalStore";
 import { useCartStore } from "@/stores/useCartStore";
 import { useWishlistStore } from "@/stores/useWishlistStore";
+import { useSettingsModalStore } from "@/stores/useSettingsModalStore";
 
 export default function UserRightNav() {
   const pathname = usePathname();
@@ -155,17 +158,30 @@ export default function UserRightNav() {
                   Tài khoản Gardeners
                 </span>
               </div>
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.1, rotate: 90 }}
-                whileTap={{ scale: 0.9 }}
-                transition={{ duration: 0.2 }}
-                onClick={() => setUserNavOpen(false)}
-                aria-label="Đóng thanh điều hướng"
-                className="p-2 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </motion.button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserNavOpen(false);
+                    useSettingsModalStore.getState().openSettings();
+                  }}
+                  title="Cài đặt ứng dụng & Giao diện"
+                  className="p-2 rounded-full text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                >
+                  <Settings className="w-5 h-5" />
+                </button>
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.1, rotate: 90 }}
+                  whileTap={{ scale: 0.9 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setUserNavOpen(false)}
+                  aria-label="Đóng thanh điều hướng"
+                  className="p-2 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </motion.button>
+              </div>
             </div>
 
             {/* Scrollable Content Body - Tăng khoảng cách các đề mục */}
@@ -350,10 +366,37 @@ export default function UserRightNav() {
                       <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-rose-600 group-hover:translate-x-0.5 transition-all" />
                     </Link>
                   </motion.div>
+
+                  {/* Cài đặt ứng dụng & Giao diện (Mở Popup ở giữa) */}
+                  <motion.div whileHover={{ x: 3 }} whileTap={{ scale: 0.98 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserNavOpen(false);
+                        useSettingsModalStore.getState().openSettings();
+                      }}
+                      className="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-800/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 border border-zinc-200/60 dark:border-zinc-800/70 transition-all group cursor-pointer text-left"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <Settings className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-[13px] sm:text-sm font-semibold text-zinc-800 dark:text-zinc-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-tight">
+                            Cài đặt & Dữ liệu web
+                          </p>
+                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                            Giao diện Darkmode, xóa giỏ hàng & lịch sử
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                    </button>
+                  </motion.div>
                 </div>
               </motion.div>
 
-              {/* Đề mục 2: Khám phá & Nông nghiệp (Tăng khoảng cách & card phân cách) */}
+              {/* Đề mục 2: Tiện ích & Ưu đãi Nông nghiệp (Thay thế các mục hội nhóm không cần thiết) */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -362,14 +405,14 @@ export default function UserRightNav() {
                 <div className="flex items-center gap-2 mb-3 px-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
                   <p className="text-[11px] font-extrabold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
-                    Khám phá Gardeners
+                    Tiện ích & Ưu đãi Gardeners
                   </p>
                 </div>
 
                 <div className="space-y-2">
                   <motion.div whileHover={{ x: 3 }} whileTap={{ scale: 0.98 }}>
                     <Link
-                      href="/category/all"
+                      href="/products"
                       className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-800/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 border border-zinc-200/60 dark:border-zinc-800/70 transition-all group cursor-pointer"
                     >
                       <div className="flex items-center gap-3">
@@ -381,7 +424,7 @@ export default function UserRightNav() {
                             Gian hàng vật tư
                           </p>
                           <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
-                            Hạt giống, đất sạch, phân bón hữu cơ
+                            Hạt giống F1, đất sạch, phân bón hữu cơ
                           </p>
                         </div>
                       </div>
@@ -391,74 +434,94 @@ export default function UserRightNav() {
 
                   <motion.div whileHover={{ x: 3 }} whileTap={{ scale: 0.98 }}>
                     <Link
-                      href="/explore"
+                      href="/vouchers"
+                      className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-800/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 border border-zinc-200/60 dark:border-zinc-800/70 transition-all group cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <TicketPercent className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-[13px] sm:text-sm font-semibold text-zinc-800 dark:text-zinc-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors leading-tight">
+                            Kho Voucher & Ưu đãi
+                          </p>
+                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                            Săn mã giảm giá & Freeship đơn hàng
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                    </Link>
+                  </motion.div>
+
+                  <motion.div whileHover={{ x: 3 }} whileTap={{ scale: 0.98 }}>
+                    <Link
+                      href="/guides"
                       className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-800/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 border border-zinc-200/60 dark:border-zinc-800/70 transition-all group cursor-pointer"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                          <TvMinimalPlay className="w-4 h-4" />
+                          <BookOpen className="w-4 h-4" />
                         </div>
                         <div>
                           <p className="text-[13px] sm:text-sm font-semibold text-zinc-800 dark:text-zinc-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors leading-tight">
-                            Video & Mẹo trồng cây
+                            Cẩm nang gieo trồng
                           </p>
                           <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
-                            Clip hướng dẫn gieo trồng thực tế
+                            Kỹ thuật ươm hạt, phối đất & trị sâu bệnh
                           </p>
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
                     </Link>
                   </motion.div>
-
-                  <motion.div whileHover={{ x: 3 }} whileTap={{ scale: 0.98 }}>
-                    <Link
-                      href="/community"
-                      className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-800/40 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 border border-zinc-200/60 dark:border-zinc-800/70 transition-all group cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                          <Users className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <p className="text-[13px] sm:text-sm font-semibold text-zinc-800 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors leading-tight">
-                            Hội nhóm yêu hoa
-                          </p>
-                          <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">
-                            Cộng đồng trao đổi kinh nghiệm
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all" />
-                    </Link>
-                  </motion.div>
                 </div>
               </motion.div>
 
-              {/* Đề mục 3: Quản trị hệ thống (Chỉ hiển thị cho Admin) */}
-              {isAdmin && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2, duration: 0.3 }}
-                  className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50"
-                >
-                  <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-1.5">
+              {/* Đề mục 3: Quản trị hệ thống (Hiển thị cho tất cả, nếu không phải Admin sẽ bật Popup thông báo lỗi phân quyền) */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2, duration: 0.3 }}
+                className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-amber-600" />
                     <span>Khu vực Quản trị viên (Admin)</span>
                   </p>
-                  <Link
-                    href="/admin"
-                    className="flex items-center justify-between p-2.5 rounded-xl text-xs sm:text-[13px] font-semibold text-amber-950 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/60 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Settings className="w-4 h-4" />
-                      <span>Bảng điều khiển & Banner quảng cáo</span>
-                    </div>
-                    <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
-                  </Link>
-                </motion.div>
-              )}
+                  {!isAdmin && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-200/60 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      Yêu cầu Admin
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href="/admin"
+                  onClick={(e) => {
+                    if (!isAdmin) {
+                      e.preventDefault();
+                      setUserNavOpen(false);
+                      useAlertModalStore.getState().openAdminAuthError(
+                        isAuthenticated
+                          ? `Bạn đang đăng nhập với tài khoản "${user?.fullName || user?.email}" (Vai trò: ${user?.role || "Customer"}). Tài khoản này không có quyền truy cập vào Khu vực Quản trị viên.`
+                          : undefined,
+                        isAuthenticated
+                      );
+                    } else {
+                      setUserNavOpen(false);
+                    }
+                  }}
+                  className="flex items-center justify-between p-2.5 rounded-xl text-xs sm:text-[13px] font-semibold text-amber-950 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/60 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Settings className="w-4 h-4" />
+                    <span>Bảng điều khiển & Cấu hình</span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
+                </Link>
+              </motion.div>
 
               {/* Đề mục 4: Hỗ trợ hotline 24/7 */}
               <motion.div

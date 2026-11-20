@@ -35,6 +35,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
             var userAgent = Request.Headers["User-Agent"].ToString();
             var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
             var session = await _deviceSessionService.CreateSessionAsync(userId, realJwt, userAgent, ip, refreshToken);
+            var refreshDays = await _authService.GetRefreshTokenExpiryDaysAsync();
 
             // Thiết lập Cookie HttpOnly cho preToken (ẩn hoàn toàn real JWT để bảo mật)
             var cookieOptions = new CookieOptions
@@ -42,7 +43,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
                 HttpOnly = true,
                 Secure = true, // Bắt buộc cho HTTPS và SameSite=None
                 SameSite = SameSiteMode.None, // Cho phép truyền cookie giữa Next.js (port 3000) và Backend (port 7094)
-                Expires = DateTimeOffset.UtcNow.AddDays(7),
+                Expires = DateTimeOffset.UtcNow.AddDays(refreshDays),
                 Path = "/"
             };
             Response.Cookies.Append("preToken", session.PreToken, cookieOptions);
@@ -55,7 +56,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
                     HttpOnly = true,
                     Secure = true,
                     SameSite = SameSiteMode.None,
-                    Expires = DateTimeOffset.UtcNow.AddDays(30),
+                    Expires = DateTimeOffset.UtcNow.AddDays(refreshDays),
                     Path = "/"
                 };
                 Response.Cookies.Append("refreshToken", refreshToken, refreshCookieOptions);
@@ -419,12 +420,13 @@ namespace GardenersCleanArchitecture.Api.Controllers
             }
 
             // Cập nhật lại Cookie phiên làm việc mới
+            var refreshDays = await _authService.GetRefreshTokenExpiryDaysAsync();
             var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
                 SameSite = SameSiteMode.None,
-                Expires = DateTimeOffset.UtcNow.AddDays(7),
+                Expires = DateTimeOffset.UtcNow.AddDays(refreshDays),
                 Path = "/"
             };
             Response.Cookies.Append("preToken", result.Token, cookieOptions);
@@ -435,7 +437,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
                 HttpOnly = true,
                 Secure = true,
                 SameSite = SameSiteMode.None,
-                Expires = DateTimeOffset.UtcNow.AddDays(30),
+                Expires = DateTimeOffset.UtcNow.AddDays(refreshDays),
                 Path = "/"
             };
             Response.Cookies.Append("refreshToken", result.RefreshToken, refreshCookieOptions);

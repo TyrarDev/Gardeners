@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using GardenersCleanArchitecture.Application.DTOs;
 using GardenersCleanArchitecture.Application.interfaces;
@@ -23,7 +24,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
             [FromQuery] Guid? categoryId = null,
             [FromQuery] string? keyword = null,
             [FromQuery] bool? isFeatured = null,
-            [FromQuery] int limit = 20)
+            [FromQuery] int limit = 60)
         {
             var products = await _serviceProduct.GetProductsAsync(categoryId, keyword, isFeatured, limit);
             return Ok(products);
@@ -64,6 +65,54 @@ namespace GardenersCleanArchitecture.Api.Controllers
 
             var review = await _serviceProduct.AddProductReviewAsync(id, dto);
             return Ok(review);
+        }
+
+        [HttpPost("/api/admin/products")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CreateProduct([FromBody] ProductUpsertDto dto)
+        {
+            var res = await _serviceProduct.CreateProductAsync(dto);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPut("/api/admin/products/{id:guid}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateProduct(Guid id, [FromBody] ProductUpsertDto dto)
+        {
+            var res = await _serviceProduct.UpdateProductAsync(id, dto);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPut("/api/admin/products/{id:guid}/variants")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateProductVariants(Guid id, [FromBody] List<VariantUpsertDto> variantsDto)
+        {
+            var res = await _serviceProduct.UpdateProductVariantsAsync(id, variantsDto);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpDelete("/api/admin/products/{id:guid}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteProduct(Guid id)
+        {
+            var res = await _serviceProduct.DeleteProductAsync(id);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPost("/api/admin/import/products/validate")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ValidateProductsImport([FromBody] List<ProductImportRow>? rows)
+        {
+            var res = await _serviceProduct.ValidateProductsImportAsync(rows);
+            return StatusCode(res.StatusCode, res.Payload);
+        }
+
+        [HttpPost("/api/admin/import/products")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ImportProducts([FromBody] List<ProductImportRow>? rows)
+        {
+            var res = await _serviceProduct.ImportProductsAsync(rows);
+            return StatusCode(res.StatusCode, res.Payload);
         }
     }
 }

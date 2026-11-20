@@ -218,7 +218,7 @@ export default function OrdersHistoryTab() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">
