@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronRight, Sprout, ShieldCheck, Sparkles, RotateCcw } from "lucide-react";
 import { useProductsQuery } from "@/hooks/useProductsQuery";
 import { useCategoriesQuery } from "@/hooks/useCategoriesQuery";
-import { ProductItem, ProductVariantItem } from "@/types";
+import { ProductItem, ProductVariantItem, CategoryItem } from "@/types";
 import { toast } from "@/components/ui/Toast";
 import {
   ProductCard,
@@ -24,6 +24,35 @@ import {
 import { useWishlistStore } from "@/stores/useWishlistStore";
 import { useCartStore } from "@/stores/useCartStore";
 import { matchAnyField } from "@/lib/searchUtils";
+
+// Ánh xạ dự phòng tên danh mục cha -> nhóm từ khóa danh mục con (đảm bảo đếm & lọc chuẩn 100% kể cả khi API cũ chưa nạp SubCategories)
+const PARENT_SUBCATEGORY_KEYWORDS: Record<string, RegExp> = {
+  "Hạt giống": /rau ăn lá|củ\s*&\s*quả|hoa\s*&\s*cây kiểng|rau gia vị|thảo mộc|hạt giống/i,
+  "Đất trồng & Giá thể": /đất sạch|mụn\s*&\s*xơ dừa|xơ dừa|giá thể|đá khoáng|perlite|pumice|đất trồng/i,
+  "Phân bón & Thuốc": /phân hữu cơ|trùn quế|phân bón|dịch chuối|phân tan chậm|thuốc sinh học|dầu neem/i,
+  "Chậu & Dụng cụ": /chậu|khay ươm|terracotta|kéo cắt|tỉa nhánh|bình tưới|dụng cụ/i,
+};
+
+function productMatchesCategory(
+  prod: ProductItem,
+  targetCategoryId: string,
+  categories: CategoryItem[]
+): boolean {
+  if (prod.categoryId === targetCategoryId) return true;
+
+  const rootCat = categories.find((c) => c.id === targetCategoryId);
+  if (rootCat) {
+    if (rootCat.subCategories && rootCat.subCategories.length > 0) {
+      return rootCat.subCategories.some((s) => s.id === prod.categoryId);
+    }
+    const fallbackRegex = PARENT_SUBCATEGORY_KEYWORDS[rootCat.name.trim()];
+    if (fallbackRegex && prod.categoryName) {
+      return fallbackRegex.test(prod.categoryName);
+    }
+  }
+
+  return false;
+}
 
 export interface ProductsPageProps {
   initialCategoryId?: string;
@@ -103,10 +132,9 @@ export default function ProductsPage({ initialCategoryId }: ProductsPageProps = 
         }
 
         if (selectedCategoryId) {
-          const cat = categories.find((c) => c.id === selectedCategoryId);
-          const subIds = cat?.subCategories?.map((s) => s.id) || [];
-          const targetIds = [selectedCategoryId, ...subIds];
-          if (!targetIds.includes(prod.categoryId)) return false;
+          if (!productMatchesCategory(prod, selectedCategoryId, categories)) {
+            return false;
+          }
         }
 
         const range = PRICE_RANGES.find((r) => r.id === selectedPriceRange);
@@ -131,6 +159,7 @@ export default function ProductsPage({ initialCategoryId }: ProductsPageProps = 
       });
   }, [
     allProducts,
+    categories,
     searchQuery,
     selectedCategoryId,
     selectedPriceRange,
@@ -143,7 +172,14 @@ export default function ProductsPage({ initialCategoryId }: ProductsPageProps = 
   ]);
 
   const activeCategory = useMemo(() => {
-    return categories.find((c) => c.id === selectedCategoryId) || null;
+    if (!selectedCategoryId) return null;
+    const direct = categories.find((c) => c.id === selectedCategoryId);
+    if (direct) return direct;
+    for (const parent of categories) {
+      const sub = parent.subCategories?.find((s) => s.id === selectedCategoryId);
+      if (sub) return { id: sub.id, name: `${parent.name} • ${sub.name}`, parentId: parent.id };
+    }
+    return null;
   }, [categories, selectedCategoryId]);
 
   const hasActiveFilters =
@@ -183,10 +219,7 @@ export default function ProductsPage({ initialCategoryId }: ProductsPageProps = 
     wishlistCount: favorites.length,
     totalProductsCount: allProducts.length,
     getCategoryProductCount: (catId: string) => {
-      const cat = categories.find((c) => c.id === catId);
-      const subIds = cat?.subCategories?.map((s) => s.id) || [];
-      const targetIds = [catId, ...subIds];
-      return allProducts.filter((p) => targetIds.includes(p.categoryId)).length;
+      return allProducts.filter((p) => productMatchesCategory(p, catId, categories)).length;
     },
     hasActiveFilters,
     onResetFilters: resetFilters,

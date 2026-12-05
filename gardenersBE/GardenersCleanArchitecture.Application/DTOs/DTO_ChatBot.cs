@@ -13,6 +13,9 @@ namespace GardenersCleanArchitecture.Application.DTOs
     {
         public string Message { get; set; } = string.Empty;
         public string? SessionToken { get; set; }
+        public string? ImageBase64 { get; set; }
+        public string? ImageMimeType { get; set; }
+        public string? ImageUrl { get; set; }
         public List<DTO_ChatMessage>? History { get; set; } = new();
         public bool? EnableWebSearch { get; set; } = true;
     }

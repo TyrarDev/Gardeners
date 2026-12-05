@@ -191,7 +191,7 @@ export default function AdminProfileSidebar({
                       <button
                         key={item.id}
                         onClick={() => onSelectTab(item.id)}
-                        className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 cursor-pointer group ${
+                        className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold cursor-pointer group ${
                           isActive
                             ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
                             : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/70"

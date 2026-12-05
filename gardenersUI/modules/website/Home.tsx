@@ -36,14 +36,9 @@ import { ProductItem, ProductVariantItem } from "@/types";
 import { toast } from "@/components/ui/Toast";
 import { encodeProductId } from "@/lib/productToken";
 import { useCartStore } from "@/stores/useCartStore";
-
-// Format currency in VND
-const formatVND = (amount: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(amount);
-};
+import { useAuthStore } from "@/stores/useAuthStore";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
+import WeatherSeasonalAdvisor from "@/components/garden/WeatherSeasonalAdvisor";
 
 const DEFAULT_FALLBACK_IMG =
   "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=800&q=80";
@@ -128,6 +123,9 @@ const SEASONAL_CROPS = [
 
 const Home: React.FC = () => {
   const router = useRouter();
+  const formatVND = useFormatPrice();
+  const { isAuthenticated, user } = useAuthStore();
+  const [userCropNames, setUserCropNames] = useState<string[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchKeyword, setSearchKeyword] = useState<string>("");
   const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
@@ -242,6 +240,47 @@ const Home: React.FC = () => {
       catalogCarouselRef.current.scrollTo({ left: 0, behavior: "smooth" });
     }
   }, [selectedCategoryId, searchKeyword]);
+
+  // Nạp danh sách cây trồng riêng của người dùng đang đăng nhập để phân tích thời tiết cá nhân hóa
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) {
+      setUserCropNames([]);
+      return;
+    }
+
+    const loadUserCrops = () => {
+      try {
+        const raw = localStorage.getItem(`gardeners_user_crops_${user.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            setUserCropNames(
+              parsed.map((c: { name?: string }) => c?.name || "").filter(Boolean)
+            );
+            return;
+          }
+        }
+      } catch {}
+      setUserCropNames([
+        "Cà chua bi Cherry F1",
+        "Xà lách xoăn Lollo Bionda",
+        "Dưa leo Baby F1 nhiệt đới",
+        "Dâu tây Hana Nhật Bản",
+        "Ớt chuông ngọt Sweet Pepper",
+      ]);
+    };
+
+    loadUserCrops();
+
+    const onCropsChanged = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ userId?: string; cropNames?: string[] }>).detail;
+      if (detail?.userId === user.id && Array.isArray(detail.cropNames)) {
+        setUserCropNames(detail.cropNames);
+      }
+    };
+    window.addEventListener("gardeners:user-crops-changed", onCropsChanged);
+    return () => window.removeEventListener("gardeners:user-crops-changed", onCropsChanged);
+  }, [isAuthenticated, user?.id]);
 
   // Keep scroll arrow availability up to date on data load & resize
   useEffect(() => {
@@ -849,7 +888,7 @@ const Home: React.FC = () => {
                 <div className="lg:col-span-8 space-y-6">
                   <div>
                     <h3 className="text-2xl font-black text-zinc-900 dark:text-zinc-50">
-                      Thiết kế cho {currentSpace.name} ({currentSpace.area})
+                      {currentSpace.name} ({currentSpace.area})
                     </h3>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                       {currentSpace.desc}
@@ -903,52 +942,65 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Seasonal Planting Calendar */}
-      <section className="py-16 w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
-            <Calendar className="w-4 h-4" />
-            <span>Thời vụ nông nghiệp</span>
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-50 mt-1">
-            Lịch Mùa Vụ Gieo Trồng Chuẩn
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-2">
-            Mỗi loại cây trồng cần điều kiện nhiệt độ và ánh sáng khác nhau để sinh trưởng tối ưu
-          </p>
-        </div>
+      {/* 5. Weather & Seasonal Planting Advisor — Chỉ hiển thị khi khách hàng đã đăng nhập và cá nhân hóa theo khu vườn của tài khoản đó */}
+      {isAuthenticated && user && (
+        <section className="py-16 w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-10">
+          <div className="text-center max-w-2xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
+              <Calendar className="w-4 h-4" />
+              <span>Thời tiết & Thời vụ nông nghiệp</span>
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-50 mt-1">
+              Cảnh Báo Tưới Cây & Lịch Mùa Vụ Thực Tế
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-2">
+              Phân tích trực tiếp nhiệt độ, độ ẩm, tia UV tại khu vực vườn của <strong>{user.fullName}</strong> để nhắc lịch tưới nước an toàn và gợi ý giống cây dễ nảy mầm nhất
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {SEASONAL_CROPS.map((item, idx) => (
-            <div
-              key={idx}
-              className="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-4 shadow-xs hover:shadow-lg transition-all"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                  {item.season}
-                </span>
-                <span className="text-xs font-medium text-zinc-400">{item.temp}</span>
-              </div>
+          <WeatherSeasonalAdvisor
+            variant="home"
+            activeCropNames={userCropNames}
+            onSelectProductKeyword={(kw) => {
+              setSelectedCategoryId(null);
+              setSearchKeyword(kw);
+              scrollToCatalog();
+              toast.info("Đã lọc theo mùa vụ", `Đang hiển thị sản phẩm gợi ý cho "${kw}".`);
+            }}
+          />
 
-              <h3 className="font-bold text-base text-zinc-900 dark:text-zinc-100">
-                {item.crop}
-              </h3>
-
-              <div className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
-                <div className="flex items-center gap-2">
-                  <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span>Ánh sáng: {item.sunlight}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {SEASONAL_CROPS.map((item, idx) => (
+              <div
+                key={idx}
+                className="p-6 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-4 shadow-xs hover:shadow-lg transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    {item.season}
+                  </span>
+                  <span className="text-xs font-medium text-zinc-400">{item.temp}</span>
                 </div>
-                <div className="flex items-start gap-2">
-                  <Droplets className="w-3.5 h-3.5 text-teal-500 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">Lưu ý: {item.tip}</span>
+
+                <h3 className="font-bold text-base text-zinc-900 dark:text-zinc-100">
+                  {item.crop}
+                </h3>
+
+                <div className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+                  <div className="flex items-center gap-2">
+                    <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span>Ánh sáng: {item.sunlight}</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Droplets className="w-3.5 h-3.5 text-teal-500 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">Lưu ý: {item.tip}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 6. Quick View / Variant Selection Modal */}
       {quickViewProduct && (

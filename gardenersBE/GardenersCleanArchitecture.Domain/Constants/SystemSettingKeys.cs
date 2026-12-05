@@ -23,6 +23,9 @@ namespace GardenersCleanArchitecture.Domain.Constants
             [MaintenanceMode] = "false",
             ["ALLOW_REGISTRATION"] = "true",
             ["CHATBOT_ENABLED"] = "true",
+            ["DEVELOPER_MODE_ENABLED"] = "false",
+            ["DEVELOPER_API_KEYS_JSON"] = "[]",
+            ["ANNOUNCEMENTS_ENABLED"] = "true",
             ["AUTO_BACKUP"] = "false",
             ["THEME_COLOR"] = "emerald",
             ["THEME_MODE"] = "system",
@@ -109,7 +112,17 @@ namespace GardenersCleanArchitecture.Domain.Constants
             // Điểm thưởng & Khách hàng thân thiết
             ["ENABLE_LOYALTY_PROGRAM"] = "true",
             ["LOYALTY_POINTS_PERCENT"] = "1",
-            ["MIN_POINTS_TO_REDEEM"] = "50"
+            ["MIN_POINTS_TO_REDEEM"] = "50",
+
+            // Quốc gia, Tiền tệ & Đa ngôn ngữ
+            ["STORE_COUNTRY_CODE"] = "VN",
+            ["STORE_TIMEZONE"] = "Asia/Ho_Chi_Minh",
+            ["DEFAULT_DISPLAY_CURRENCY"] = "vnd",
+            ["ALLOW_CURRENCY_SWITCHER"] = "true",
+            ["USD_EXCHANGE_RATE"] = "25500",
+            ["DEFAULT_LANGUAGE"] = "vi",
+            ["ALLOW_LANGUAGE_SWITCHER"] = "true",
+            ["LANGUAGE_PACKS_JSON"] = "[]"
         };
 
         /// <summary>Các khóa nhạy cảm: không trả giá trị thật về client và không ghi giá trị vào audit log.</summary>

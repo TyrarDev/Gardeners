@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { VoucherItem } from "@/types";
 import { toast } from "@/components/ui/Toast";
+import { useCurrencyStore, useFormatPrice } from "@/stores/useCurrencyStore";
 
 export interface VoucherCardProps {
   voucher: VoucherItem;
@@ -20,6 +21,8 @@ export interface VoucherCardProps {
 
 export default function VoucherCard({ voucher }: VoucherCardProps) {
   const [copied, setCopied] = useState(false);
+  const formatPrice = useFormatPrice();
+  const currency = useCurrencyStore((s) => s.currency);
 
   const isFreeShip = voucher.discountType.toLowerCase() === "freeship";
   const isPercent = voucher.discountType.toLowerCase() === "percent";
@@ -89,10 +92,15 @@ export default function VoucherCard({ voucher }: VoucherCardProps) {
             <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">
               {isPercent
                 ? `-${voucher.discountValue}%`
+                : currency === "usd"
+                ? `-${formatPrice(voucher.discountValue)}`
                 : `-${(voucher.discountValue / 1000).toFixed(0)}K`}
             </span>
             <span className="text-[10px] text-zinc-400 font-semibold">
-              Tối đa {(voucher.maxDiscountValue / 1000).toFixed(0)}K
+              Tối đa{" "}
+              {currency === "usd"
+                ? formatPrice(voucher.maxDiscountValue)
+                : `${(voucher.maxDiscountValue / 1000).toFixed(0)}K`}
             </span>
           </div>
         </div>
@@ -108,7 +116,7 @@ export default function VoucherCard({ voucher }: VoucherCardProps) {
           <span>
             Đơn tối thiểu:{" "}
             <strong className="text-zinc-800 dark:text-zinc-200">
-              {voucher.minOrderValue.toLocaleString("vi-VN")}₫
+              {formatPrice(voucher.minOrderValue)}
             </strong>
           </span>
           <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold">

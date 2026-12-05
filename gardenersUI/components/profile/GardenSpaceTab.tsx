@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sprout,
@@ -43,6 +43,8 @@ import { useGetLoginMethods, useLinkSocial } from "@/hooks/useLoginMethodsQuery"
 import { openOAuthPopup } from "@/lib/oauth";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import WeatherSeasonalAdvisor from "@/components/garden/WeatherSeasonalAdvisor";
+import type { SeasonalSeedRecommendation } from "@/lib/weatherAdvisor";
 
 export interface PlantingCrop {
   id: string;
@@ -335,6 +337,42 @@ export default function GardenSpaceTab() {
   };
 
   const [crops, setCrops] = useState<PlantingCrop[]>(INITIAL_CROPS);
+  const [cropsHydratedForUser, setCropsHydratedForUser] = useState<string>("");
+
+  // Khôi phục danh sách cây trồng riêng theo từng tài khoản người dùng đang đăng nhập
+  useEffect(() => {
+    if (!user?.id) {
+      setCropsHydratedForUser("");
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`gardeners_user_crops_${user.id}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setCrops(parsed);
+        }
+      } else {
+        setCrops(INITIAL_CROPS);
+      }
+    } catch {
+      setCrops(INITIAL_CROPS);
+    }
+    setCropsHydratedForUser(user.id);
+  }, [user?.id]);
+
+  // Lưu thay đổi khu vườn riêng theo tài khoản người dùng
+  useEffect(() => {
+    if (!user?.id || cropsHydratedForUser !== user.id) return;
+    try {
+      localStorage.setItem(`gardeners_user_crops_${user.id}`, JSON.stringify(crops));
+      window.dispatchEvent(
+        new CustomEvent("gardeners:user-crops-changed", {
+          detail: { userId: user.id, cropNames: crops.map((c) => c.name) },
+        })
+      );
+    } catch {}
+  }, [crops, user?.id, cropsHydratedForUser]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isKnowledgeModalOpen, setIsKnowledgeModalOpen] = useState(false);
   const [selectedCropSync, setSelectedCropSync] = useState<PlantingCrop | null>(null);
@@ -402,10 +440,9 @@ export default function GardenSpaceTab() {
   const nextCursor =
     hasNextPage && displayedCrops.length > 0
       ? btoa(
-          `${new Date(displayedCrops[displayedCrops.length - 1].sownDate).getTime()}_${
-            displayedCrops[displayedCrops.length - 1].id
-          }`
-        )
+        `${new Date(displayedCrops[displayedCrops.length - 1].sownDate).getTime()}_${displayedCrops[displayedCrops.length - 1].id
+        }`
+      )
       : null;
 
   const handleNextPage = () => {
@@ -504,9 +541,8 @@ export default function GardenSpaceTab() {
     const eventTitle = `🌱 [Gardeners] ${milestoneTitle}: ${crop.name}`;
     const eventDetails = `Cây trồng: ${crop.name} (${crop.category})\nNgày bắt đầu gieo: ${formatDateVN(
       new Date(crop.sownDate)
-    )}\n\n📋 Hướng dẫn chăm sóc hôm nay:\n${milestoneAdvice}\n\nLưu ý: ${crop.notes}\nYêu cầu ánh sáng: ${
-      crop.sunlight
-    }\nChế độ tưới: ${crop.watering}\n\nTheo dõi tại: Gardeners Eco System (https://gardeners.vn)`;
+    )}\n\n📋 Hướng dẫn chăm sóc hôm nay:\n${milestoneAdvice}\n\nLưu ý: ${crop.notes}\nYêu cầu ánh sáng: ${crop.sunlight
+      }\nChế độ tưới: ${crop.watering}\n\nTheo dõi tại: Gardeners Eco System (https://gardeners.vn)`;
 
     const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
       eventTitle
@@ -620,7 +656,7 @@ export default function GardenSpaceTab() {
       }, idx * 400);
     });
 
-      toast.info(
+    toast.info(
       "Đang mở Google Calendar",
       `Đang mở 4 tab sự kiện tương ứng 4 mốc phát triển của "${crop.name}".`
     );
@@ -929,6 +965,20 @@ export default function GardenSpaceTab() {
     });
   };
 
+  const handleQuickPlantSeed = (seed: SeasonalSeedRecommendation) => {
+    const idx = PRESET_PLANTS.findIndex((p) => p.name === seed.presetName);
+    setAddMode("auto");
+    setPresetCategoryFilter("Tất cả");
+    setSelectedPresetIndex(idx >= 0 ? idx : 0);
+    setCustomName("");
+    setSownDateInput(new Date().toISOString().split("T")[0]);
+    setIsAddModalOpen(true);
+    toast.info(
+      "Đã chọn giống hợp mùa",
+      `Đã điền sẵn "${seed.name}" — Nhấn xác nhận để bắt đầu theo dõi chu kỳ sinh trưởng.`
+    );
+  };
+
   return (
     <div className="space-y-8 w-full">
       {/* 1. Header Section */}
@@ -1028,6 +1078,13 @@ export default function GardenSpaceTab() {
           </div>
         </button>
       </div>
+
+      {/* 2B. Cảnh báo Thời tiết Tưới cây & Gợi ý Mùa vụ Thực tế */}
+      <WeatherSeasonalAdvisor
+        variant="garden"
+        activeCropNames={crops.map((c) => c.name)}
+        onQuickPlantSeed={handleQuickPlantSeed}
+      />
 
       {/* 3. Crops List & Timeline */}
       <div className="space-y-6">
@@ -1160,11 +1217,10 @@ export default function GardenSpaceTab() {
                     {/* Mốc 1: Nảy mầm */}
                     <div
                       onClick={() => syncSingleMilestoneToGoogleDirectly(crop, "sprout")}
-                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${
-                        daysElapsed >= crop.sproutDays
-                          ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-                          : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
-                      } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
+                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${daysElapsed >= crop.sproutDays
+                        ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+                        : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
+                        } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
                       title="Nhấn để đồng bộ nhanh mốc này vào Google Calendar (nhấn biểu tượng mở tab để xem trên web)"
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold mb-1">
@@ -1215,11 +1271,10 @@ export default function GardenSpaceTab() {
                     {/* Mốc 2: Sang chậu */}
                     <div
                       onClick={() => syncSingleMilestoneToGoogleDirectly(crop, "transplant")}
-                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${
-                        daysElapsed >= crop.transplantDays
-                          ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-                          : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
-                      } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
+                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${daysElapsed >= crop.transplantDays
+                        ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+                        : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
+                        } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
                       title="Nhấn để đồng bộ nhanh mốc này vào Google Calendar (nhấn biểu tượng mở tab để xem trên web)"
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold mb-1">
@@ -1270,11 +1325,10 @@ export default function GardenSpaceTab() {
                     {/* Mốc 3: Bón thúc */}
                     <div
                       onClick={() => syncSingleMilestoneToGoogleDirectly(crop, "fertilize")}
-                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${
-                        daysElapsed >= crop.fertilizeDays
-                          ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-                          : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
-                      } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
+                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${daysElapsed >= crop.fertilizeDays
+                        ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+                        : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
+                        } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
                       title="Nhấn để đồng bộ nhanh mốc này vào Google Calendar (nhấn biểu tượng mở tab để xem trên web)"
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold mb-1">
@@ -1325,11 +1379,10 @@ export default function GardenSpaceTab() {
                     {/* Mốc 4: Thu hoạch */}
                     <div
                       onClick={() => syncSingleMilestoneToGoogleDirectly(crop, "harvest")}
-                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${
-                        daysElapsed >= crop.harvestDays
-                          ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
-                          : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
-                      } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
+                      className={`group relative p-3 rounded-2xl border transition-all cursor-pointer ${daysElapsed >= crop.harvestDays
+                        ? "bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200"
+                        : "bg-white dark:bg-zinc-800/60 border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300 hover:border-emerald-400"
+                        } hover:shadow-md hover:scale-[1.01] active:scale-[0.99]`}
                       title="Nhấn để đồng bộ nhanh mốc này vào Google Calendar (nhấn biểu tượng mở tab để xem trên web)"
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold mb-1">
@@ -1484,11 +1537,10 @@ export default function GardenSpaceTab() {
                 <button
                   type="button"
                   onClick={() => setAddMode("auto")}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    addMode === "auto"
-                      ? "bg-white dark:bg-zinc-700 text-emerald-600 dark:text-emerald-300 shadow-xs"
-                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
-                  }`}
+                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${addMode === "auto"
+                    ? "bg-white dark:bg-zinc-700 text-emerald-600 dark:text-emerald-300 shadow-xs"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
+                    }`}
                 >
                   <Wand2 className="w-4 h-4" />
                   <span>Dành cho người mới (Tự động tính)</span>
@@ -1497,11 +1549,10 @@ export default function GardenSpaceTab() {
                 <button
                   type="button"
                   onClick={() => setAddMode("custom")}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    addMode === "custom"
-                      ? "bg-white dark:bg-zinc-700 text-emerald-600 dark:text-emerald-300 shadow-xs"
-                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
-                  }`}
+                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${addMode === "custom"
+                    ? "bg-white dark:bg-zinc-700 text-emerald-600 dark:text-emerald-300 shadow-xs"
+                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
+                    }`}
                 >
                   <Sliders className="w-4 h-4" />
                   <span>Tự nhập & Tự thiết lập thông số</span>
@@ -1536,11 +1587,10 @@ export default function GardenSpaceTab() {
                             key={cat}
                             type="button"
                             onClick={() => setPresetCategoryFilter(cat)}
-                            className={`px-2.5 py-1 rounded-lg shrink-0 font-semibold transition-all cursor-pointer ${
-                              presetCategoryFilter === cat
-                                ? "bg-emerald-600 text-white shadow-xs"
-                                : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200"
-                            }`}
+                            className={`px-2.5 py-1 rounded-lg shrink-0 font-semibold transition-all cursor-pointer ${presetCategoryFilter === cat
+                              ? "bg-emerald-600 text-white shadow-xs"
+                              : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200"
+                              }`}
                           >
                             {cat}
                           </button>
@@ -1563,11 +1613,10 @@ export default function GardenSpaceTab() {
                             <div
                               key={idx}
                               onClick={() => setSelectedPresetIndex(originalIdx)}
-                              className={`p-2.5 rounded-2xl border flex items-center gap-2.5 cursor-pointer transition-all ${
-                                isSelected
-                                  ? "bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-emerald-500/20"
-                                  : "bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 hover:border-zinc-300"
-                              }`}
+                              className={`p-2.5 rounded-2xl border flex items-center gap-2.5 cursor-pointer transition-all ${isSelected
+                                ? "bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-emerald-500/20"
+                                : "bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 hover:border-zinc-300"
+                                }`}
                             >
                               <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-zinc-100">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}

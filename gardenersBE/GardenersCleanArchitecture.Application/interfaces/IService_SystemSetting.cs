@@ -31,5 +31,7 @@ namespace GardenersCleanArchitecture.Application.interfaces
             DateTime? to,
             int page = 1,
             int pageSize = 20);
+        Task<object> GetCacheStatsAsync();
+        Task<AdminServiceResult> ClearCacheAsync(string? prefix = null);
     }
 }

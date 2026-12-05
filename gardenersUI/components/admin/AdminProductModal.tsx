@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { ProductItem } from "@/types/product";
 import Select from "@/components/ui/Select";
+import Checkbox from "@/components/ui/Checkbox";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 
 interface AdminProductModalProps {
@@ -273,8 +274,8 @@ export default function AdminProductModal({
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                <div className="space-y-2">
+                  <label className="block font-bold text-zinc-700 dark:text-zinc-300">
                     Danh mục phân loại <span className="text-rose-500">*</span>
                   </label>
                   <Select
@@ -287,8 +288,8 @@ export default function AdminProductModal({
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                <div className="space-y-2">
+                  <label className="block font-bold text-zinc-700 dark:text-zinc-300">
                     Nhãn sản phẩm (Tag / Badge)
                   </label>
                   <input
@@ -355,17 +356,13 @@ export default function AdminProductModal({
                 />
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="comboCheck"
+              <div className="pt-1">
+                <Checkbox
+                  size="sm"
                   checked={isCombo}
                   onChange={(e) => setIsCombo(e.target.checked)}
-                  className="w-4 h-4 rounded-md text-emerald-600 focus:ring-emerald-500 border-zinc-300"
+                  label="Đánh dấu là gói Combo Tiết Kiệm (kèm nhiều vật tư)"
                 />
-                <label htmlFor="comboCheck" className="font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">
-                  Đánh dấu là gói Combo Tiết Kiệm (kèm nhiều vật tư)
-                </label>
               </div>
 
               {/* KHU VỰC TẢI ẢNH SẢN PHẨM Ở DƯỚI CÙNG: CHỌN HOẶC KÉO THẢ */}

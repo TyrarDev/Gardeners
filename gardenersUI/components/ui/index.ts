@@ -7,6 +7,9 @@ export { default as Input } from "./Input";
 export * from "./Checkbox";
 export { default as Checkbox } from "./Checkbox";
 
+export * from "./Radio";
+export { default as Radio } from "./Radio";
+
 export * from "./Toast";
 export { default as Toast, toast } from "./Toast";
 

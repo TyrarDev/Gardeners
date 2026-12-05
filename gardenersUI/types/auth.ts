@@ -4,7 +4,11 @@ export interface UserProfile {
   email: string;
   phoneNumber: string;
   role: string;
+  roleDisplayName?: string;
+  canAccessAdmin?: boolean;
+  permissions?: string[];
   avatarUrl?: string | null;
+  address?: string | null;
   isEmailVerified: boolean;
   twoStep?: boolean;
 }
@@ -73,6 +77,7 @@ export interface AuthStore {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isLoggingOut?: boolean;
   authBanner: string;
 
   isUserNavOpen: boolean;

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Sprout,
@@ -15,20 +15,27 @@ import {
   SlidersHorizontal,
   FileSpreadsheet,
   ScrollText,
+  Code2,
   ExternalLink,
   LogOut,
   X,
   ShieldCheck,
   ChevronRight,
   User,
+  Users,
+  KeyRound,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { usePublicSettingsQuery } from "@/hooks/useSettingsQuery";
+import { canViewAdminTask } from "@/lib/permissions";
 
 export type AdminTaskKey =
   | "dashboard"
   | "analytics"
   | "products"
   | "orders"
+  | "users"
+  | "roles"
   | "categories"
   | "vouchers"
   | "guides"
@@ -36,6 +43,7 @@ export type AdminTaskKey =
   | "settings"
   | "import-export"
   | "audit-logs"
+  | "developer"
   | "profile";
 
 export interface AdminTaskItem {
@@ -82,6 +90,20 @@ export const ADMIN_TASKS: AdminTaskItem[] = [
     badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
   },
   {
+    key: "users",
+    label: "Quản lý người dùng",
+    subtitle: "Hồ sơ thành viên, lịch sử chi tiêu, phân quyền & khóa tài khoản",
+    icon: Users,
+  },
+  {
+    key: "roles",
+    label: "Phân quyền & Vai trò",
+    subtitle: "Thiết lập vai trò nhân sự và kiểm soát quyền Xem / Thêm / Sửa / Xóa",
+    icon: KeyRound,
+    badge: "RBAC",
+    badgeColor: "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300",
+  },
+  {
     key: "categories",
     label: "Danh mục vật tư",
     subtitle: "Cấu hình cây phân loại danh mục chính và danh mục con",
@@ -126,6 +148,15 @@ export const ADMIN_TASKS: AdminTaskItem[] = [
     icon: ScrollText,
     group: "system",
   },
+  {
+    key: "developer",
+    label: "Nhà phát triển",
+    subtitle: "Tài liệu Public API, tham số đầu vào, dữ liệu trả về & mã lỗi",
+    icon: Code2,
+    badge: "API",
+    badgeColor: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+    group: "system",
+  },
 ];
 
 interface AdminSidebarProps {
@@ -146,6 +177,11 @@ export default function AdminSidebar({
   onToggleCollapse,
 }: AdminSidebarProps) {
   const { user, setLogoutModalOpen } = useAuthStore();
+  const { data: publicSettings } = usePublicSettingsQuery();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const developerModeEnabled =
+    (mounted && Boolean(publicSettings?.developerModeEnabled)) || activeTask === "developer";
 
   const handleTaskClick = (key: AdminTaskKey) => {
     onSelectTask(key);
@@ -168,7 +204,10 @@ export default function AdminSidebar({
         <Link
           href="/admin"
           className="flex items-center gap-3 group focus:outline-hidden"
-          onClick={() => onCloseMobile()}
+          onClick={(e) => {
+            e.preventDefault();
+            handleTaskClick("dashboard");
+          }}
           title="Gardeners Admin"
         >
           {/* Logo icon Sprout */}
@@ -220,7 +259,16 @@ export default function AdminSidebar({
         {[
           { id: "business", title: "Tác vụ quản lý" },
           { id: "system", title: "Hệ thống" },
-        ].map((section) => (
+        ].map((section) => {
+          const sectionTasks = ADMIN_TASKS.filter(
+            (t) =>
+              (t.group ?? "business") === section.id &&
+              (t.key !== "developer" || developerModeEnabled) &&
+              canViewAdminTask(user, t.key)
+          );
+          if (sectionTasks.length === 0) return null;
+
+          return (
           <div key={section.id}>
             {!isCollapsed ? (
               <p className="px-2.5 mb-2 text-[11px] font-bold tracking-wider text-zinc-400 uppercase dark:text-zinc-500">
@@ -231,7 +279,7 @@ export default function AdminSidebar({
             )}
 
             <nav className="space-y-1">
-              {ADMIN_TASKS.filter((t) => (t.group ?? "business") === section.id).map((task) => {
+              {sectionTasks.map((task) => {
                 const Icon = task.icon;
                 const isActive = activeTask === task.key;
 
@@ -300,7 +348,8 @@ export default function AdminSidebar({
               })}
             </nav>
           </div>
-        ))}
+          );
+        })}
 
         {/* Lối tắt ra Website người dùng */}
         <div className={`pt-2 border-t border-zinc-100 dark:border-zinc-800/80 ${isCollapsed ? "flex justify-center" : ""}`}>

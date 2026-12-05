@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { AdminTaskKey } from "@/components/admin/AdminSidebar";
 import { toast } from "@/components/ui/Toast";
 import api from "@/lib/api";
 import { showApiErrorModal } from "@/lib/adminErrors";
+import { useAdminPermissions } from "@/lib/permissions";
 
 // Types
 import type { ProductItem, ProductVariantItem } from "@/types/product";
@@ -20,10 +22,13 @@ import AdminOverviewView from "@/components/admin/views/AdminOverviewView";
 import AdminAnalyticsView from "@/components/admin/views/AdminAnalyticsView";
 import AdminProductsView from "@/components/admin/views/AdminProductsView";
 import AdminOrdersView from "@/components/admin/views/AdminOrdersView";
+import AdminUsersView from "@/components/admin/views/AdminUsersView";
+import AdminRolesView from "@/components/admin/views/AdminRolesView";
 import AdminCategoriesView from "@/components/admin/views/AdminCategoriesView";
 import AdminVouchersView from "@/components/admin/views/AdminVouchersView";
 import AdminGuidesView from "@/components/admin/views/AdminGuidesView";
 import AdminConversationsView from "@/components/admin/views/AdminConversationsView";
+import AdminDeveloperView from "@/components/admin/views/AdminDeveloperView";
 import AdminSettingsView from "@/components/admin/views/AdminSettingsView";
 import AdminProfileView from "@/components/admin/views/AdminProfileView";
 
@@ -44,22 +49,80 @@ import AdminGuideModal from "@/components/admin/AdminGuideModal";
 import AdminGuideDetailModal from "@/components/admin/AdminGuideDetailModal";
 import AdminDeleteModal from "@/components/admin/AdminDeleteModal";
 
+const VALID_ADMIN_TASKS: AdminTaskKey[] = [
+  "dashboard",
+  "analytics",
+  "products",
+  "orders",
+  "users",
+  "roles",
+  "categories",
+  "vouchers",
+  "guides",
+  "conversations",
+  "settings",
+  "import-export",
+  "audit-logs",
+  "developer",
+  "profile",
+];
+
 interface AdminDashboardProps {
   initialTask?: AdminTaskKey;
+  initialSection?: string;
+  initialProfileTab?: string;
 }
 
-export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashboardProps = {}) {
-  const [activeTask, setActiveTask] = useState<AdminTaskKey>(initialTask);
+export default function AdminDashboard({
+  initialTask,
+  initialSection,
+  initialProfileTab,
+}: AdminDashboardProps = {}) {
+  const searchParams = useSearchParams();
+  const { can, canViewTask } = useAdminPermissions();
+  const [taskOverride, setTaskOverride] = useState<{
+    search: string;
+    task: AdminTaskKey;
+  } | null>(null);
   const queryClient = useQueryClient();
 
-  // Đọc query param ?task=... khi mount
-  useEffect(() => {
+  const currentSearch = searchParams.toString();
+  const urlTask = searchParams.get("task") as AdminTaskKey | null;
+
+  const requestedTask: AdminTaskKey =
+    taskOverride && taskOverride.search === currentSearch
+      ? taskOverride.task
+      : urlTask && VALID_ADMIN_TASKS.includes(urlTask)
+      ? urlTask
+      : !currentSearch && initialTask && VALID_ADMIN_TASKS.includes(initialTask)
+      ? initialTask
+      : "dashboard";
+
+  const activeTask: AdminTaskKey = canViewTask(requestedTask)
+    ? requestedTask
+    : VALID_ADMIN_TASKS.find((t) => canViewTask(t)) || "profile";
+
+  const handleSelectTask = (task: AdminTaskKey) => {
     try {
-      const sp = new URLSearchParams(window.location.search);
-      const t = sp.get("task") as AdminTaskKey;
-      if (t) setActiveTask(t);
-    } catch {}
-  }, []);
+      const url = new URL(window.location.href);
+      const prevTask = url.searchParams.get("task") || "dashboard";
+      if (task === "dashboard") {
+        url.searchParams.delete("task");
+      } else {
+        url.searchParams.set("task", task);
+      }
+      if (task !== "settings") url.searchParams.delete("section");
+      if (task !== "profile") url.searchParams.delete("ptab");
+      setTaskOverride({ search: url.searchParams.toString(), task });
+      if (prevTask !== task) {
+        window.history.pushState(null, "", url.toString());
+      } else {
+        window.history.replaceState(null, "", url.toString());
+      }
+    } catch {
+      setTaskOverride({ search: currentSearch, task });
+    }
+  };
 
   // Dữ liệu Entity chính lấy 100% từ Database (Không dùng mock/seed cứng)
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -771,7 +834,7 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
   };
 
   return (
-    <AdminLayout activeTask={activeTask} onSelectTask={setActiveTask}>
+    <AdminLayout activeTask={activeTask} onSelectTask={handleSelectTask}>
       {/* 1. VIEW TỔNG QUAN */}
       {activeTask === "dashboard" && (
         <AdminOverviewView
@@ -783,7 +846,7 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
           categories={categories}
           orders={orders}
           vouchers={vouchers}
-          onNavigate={(task) => setActiveTask(task as AdminTaskKey)}
+          onNavigate={(task) => handleSelectTask(task as AdminTaskKey)}
         />
       )}
 
@@ -798,7 +861,7 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
           categories={categories}
           orders={orders}
           vouchers={vouchers}
-          onNavigate={(task) => setActiveTask(task as AdminTaskKey)}
+          onNavigate={(task) => handleSelectTask(task as AdminTaskKey)}
         />
       )}
 
@@ -839,6 +902,12 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
           onDelete={handleDeleteOrder}
         />
       )}
+
+      {/* 3B. VIEW QUẢN LÝ KHÁCH HÀNG */}
+      {activeTask === "users" && <AdminUsersView />}
+
+      {/* 3C. VIEW PHÂN QUYỀN & VAI TRÒ */}
+      {activeTask === "roles" && <AdminRolesView />}
 
       {/* 4. VIEW DANH MỤC */}
       {activeTask === "categories" && (
@@ -903,8 +972,11 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
       {/* 6B. VIEW THEO DÕI HỘI THOẠI CHATBOT */}
       {activeTask === "conversations" && <AdminConversationsView />}
 
+      {/* 6C. VIEW NHÀ PHÁT TRIỂN (PUBLIC API) */}
+      {activeTask === "developer" && <AdminDeveloperView />}
+
       {/* 7. VIEW CẤU HÌNH HỆ THỐNG */}
-      {activeTask === "settings" && <AdminSettingsView />}
+      {activeTask === "settings" && <AdminSettingsView initialSection={initialSection} />}
 
       {/* 8. NHẬP / XUẤT DỮ LIỆU */}
       {activeTask === "import-export" && (
@@ -923,7 +995,7 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
       {/* 10. HỒ SƠ QUẢN TRỊ VIÊN */}
       {activeTask === "profile" && (
         <div className="animate-in fade-in duration-300">
-          <AdminProfileView />
+          <AdminProfileView initialTab={initialProfileTab} />
         </div>
       )}
 
@@ -946,10 +1018,14 @@ export default function AdminDashboard({ initialTask = "dashboard" }: AdminDashb
           setIsDetailModalOpen(false);
           setDetailProduct(null);
         }}
-        onEdit={(prod) => {
-          setEditingProduct(prod);
-          setIsProductModalOpen(true);
-        }}
+        onEdit={
+          can("products.manage")
+            ? (prod) => {
+                setEditingProduct(prod);
+                setIsProductModalOpen(true);
+              }
+            : undefined
+        }
         product={detailProduct}
       />
 

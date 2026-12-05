@@ -2,13 +2,14 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Package,
   Clock,
   Truck,
   CheckCircle2,
   XCircle,
+  Undo2,
   ShoppingBag,
   ShieldCheck,
 } from "lucide-react";
@@ -19,7 +20,8 @@ import {
   KeysetPagination,
   toast,
 } from "@/components/ui";
-import { OrderCard, OrderDetailModal } from "@/components/orders";
+import { OrderCard, OrderDetailModal, ReturnRefundModal } from "@/components/orders";
+import { cleanOrderProductName, cleanOrderSummary } from "@/components/orders/OrderCard";
 import {
   useOrdersQuery,
   useUpdateOrderStatusMutation,
@@ -27,7 +29,13 @@ import {
 import { useCartStore } from "@/stores/useCartStore";
 import { OrderItem, ProductItem } from "@/types";
 
-type OrderFilterTab = "all" | "Chờ xác nhận" | "Đang giao" | "Hoàn thành" | "Đã hủy";
+type OrderFilterTab =
+  | "all"
+  | "Chờ xác nhận"
+  | "Đang giao"
+  | "Hoàn thành"
+  | "Đã hủy"
+  | "Trả hàng / Hoàn tiền";
 
 const ORDER_TABS: FilterTabOption<OrderFilterTab>[] = [
   { id: "all", label: "Tất cả đơn" },
@@ -51,16 +59,41 @@ const ORDER_TABS: FilterTabOption<OrderFilterTab>[] = [
     label: "Đã hủy",
     icon: <XCircle className="w-3.5 h-3.5" />,
   },
+  {
+    id: "Trả hàng / Hoàn tiền",
+    label: "Trả hàng / Hoàn tiền",
+    icon: <Undo2 className="w-3.5 h-3.5" />,
+  },
 ];
 
-export default function OrdersPage() {
+export default function OrdersPage({ initialTab }: { initialTab?: string } = {}) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<OrderFilterTab>("all");
+  const searchParams = useSearchParams();
+  const [tabOverride, setTabOverride] = useState<{
+    search: string;
+    tab: OrderFilterTab;
+  } | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [cursor, setCursor] = useState<string | null>(null);
   const [backward, setBackward] = useState<boolean>(false);
   const [pageSize, setPageSize] = useState<number>(4);
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
+  const [returnRefundOrder, setReturnRefundOrder] = useState<OrderItem | null>(null);
+
+  const isValidOrderTab = (k: string | null | undefined): k is OrderFilterTab =>
+    Boolean(k && ORDER_TABS.some((t) => t.id === k));
+
+  const currentSearch = searchParams.toString();
+  const urlTab = searchParams.get("tab");
+
+  const activeTab: OrderFilterTab =
+    tabOverride && tabOverride.search === currentSearch
+      ? tabOverride.tab
+      : isValidOrderTab(urlTab)
+      ? urlTab
+      : !currentSearch && isValidOrderTab(initialTab)
+      ? initialTab
+      : "all";
 
   const { data, isLoading } = useOrdersQuery({
     cursor,
@@ -76,9 +109,20 @@ export default function OrdersPage() {
   const totalCount = data?.totalCount ?? orders.length;
 
   const handleTabChange = (tab: OrderFilterTab) => {
-    setActiveTab(tab);
     setCursor(null);
     setBackward(false);
+    try {
+      const url = new URL(window.location.href);
+      if (tab === "all") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", tab);
+      }
+      setTabOverride({ search: url.searchParams.toString(), tab });
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      setTabOverride({ search: currentSearch, tab });
+    }
   };
 
   const handleSearchChange = (q: string) => {
@@ -87,15 +131,23 @@ export default function OrdersPage() {
     setBackward(false);
   };
 
-  const handleUpdateStatus = (orderId: string, newStatus: string) => {
+  const handleUpdateStatus = (orderId: string, newStatus: string, reason?: string) => {
     updateStatusMutation.mutate(
-      { orderId, orderStatus: newStatus },
+      { orderId, orderStatus: newStatus, reason },
       {
         onSuccess: (res) => {
-          toast.success(
-            "Cập nhật đơn hàng thành công",
-            res.message || `Trạng thái đơn hàng đã chuyển sang "${newStatus}".`
-          );
+          if (newStatus === "Trả hàng / Hoàn tiền") {
+            setReturnRefundOrder(null);
+            toast.success(
+              "Đã gửi yêu cầu Trả hàng / Hoàn tiền",
+              "Quản trị viên đã tiếp nhận yêu cầu và sẽ kiểm tra phản hồi sớm nhất."
+            );
+          } else {
+            toast.success(
+              "Cập nhật đơn hàng thành công",
+              res.message || `Trạng thái đơn hàng đã chuyển sang "${newStatus}".`
+            );
+          }
         },
       }
     );
@@ -113,9 +165,10 @@ export default function OrdersPage() {
           price: item.unitPrice,
           stockQuantity: 99,
         };
+        const cleanName = cleanOrderProductName(item.productName);
         const mockProd: ProductItem = {
           id: prodId,
-          name: item.productName,
+          name: cleanName,
           description: item.variantName,
           usageInstruction: "",
           isCombo: false,
@@ -133,10 +186,11 @@ export default function OrdersPage() {
         addItem(mockProd, variantObj, item.quantity);
       });
     } else {
+      const cleanSummary = cleanOrderSummary(order.itemsSummary);
       const mockProd: ProductItem = {
         id: `${order.id}-summary`,
-        name: order.itemsSummary,
-        description: order.itemsSummary,
+        name: cleanSummary,
+        description: cleanSummary,
         usageInstruction: "",
         isCombo: true,
         price: order.totalAmount,
@@ -251,6 +305,7 @@ export default function OrdersPage() {
                 order={order}
                 onViewDetail={setSelectedOrder}
                 onReorder={handleReorder}
+                onReturnRefund={setReturnRefundOrder}
                 onUpdateStatus={handleUpdateStatus}
                 isUpdating={updateStatusMutation.isPending}
               />
@@ -291,6 +346,16 @@ export default function OrdersPage() {
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
         onReorder={handleReorder}
+        onReturnRefund={setReturnRefundOrder}
+      />
+
+      <ReturnRefundModal
+        order={returnRefundOrder}
+        isSubmitting={updateStatusMutation.isPending}
+        onClose={() => setReturnRefundOrder(null)}
+        onSubmit={(orderId, reason) =>
+          handleUpdateStatus(orderId, "Trả hàng / Hoàn tiền", reason)
+        }
       />
     </div>
   );

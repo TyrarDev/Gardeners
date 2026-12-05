@@ -3,6 +3,8 @@ import { BookOpen, Plus, Search, Eye, Edit2, Trash2 } from "lucide-react";
 import type { GuideItem } from "@/types/guide";
 import KeysetPagination from "@/components/ui/KeysetPagination";
 import { matchAnyField } from "@/lib/searchUtils";
+import AdminStatCards from "@/components/admin/AdminStatCards";
+import { useAdminPermissions } from "@/lib/permissions";
 
 interface AdminGuidesViewProps {
   guides: GuideItem[];
@@ -19,6 +21,8 @@ export default function AdminGuidesView({
   onOpenEdit,
   onDelete,
 }: AdminGuidesViewProps) {
+  const { can } = useAdminPermissions();
+  const canManage = can("guides.manage");
   const [searchTerm, setSearchTerm] = useState("");
   const [pageSize, setPageSize] = useState<number>(10);
   const [pageIndex, setPageIndex] = useState<number>(0);
@@ -37,8 +41,49 @@ export default function AdminGuidesView({
     return filteredGuides.slice(start, start + pageSize);
   }, [filteredGuides, pageIndex, pageSize]);
 
+  const guideStats = useMemo(() => {
+    const active = guides.filter((g) => g.isActive !== false).length;
+    const topics = new Set(guides.map((g) => g.category).filter(Boolean)).size;
+    const avgMinutes = guides.length
+      ? Math.round(guides.reduce((sum, g) => sum + (g.readMinutes || 5), 0) / guides.length)
+      : 0;
+    return { active, topics, avgMinutes };
+  }, [guides]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {/* SUMMARY CARDS */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng bài viết & Tri thức",
+            value: guides.length,
+            badgeText: "Cẩm nang",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Đang nạp cho AI (RAG)",
+            value: guideStats.active,
+            badgeText: "Hoạt động",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Số chuyên mục",
+            value: guideStats.topics,
+            badgeText: "Chủ đề",
+            badgeClassName: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
+          },
+          {
+            label: "Thời lượng đọc TB",
+            value: `${guideStats.avgMinutes} phút`,
+            badgeText: "Trung bình",
+            badgeClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+          },
+        ]}
+      />
+
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
         <div className="flex items-center gap-3.5">
@@ -60,13 +105,15 @@ export default function AdminGuidesView({
           </div>
         </div>
 
-        <button
-          onClick={onOpenCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Viết bài mới</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={onOpenCreate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Viết bài mới</span>
+          </button>
+        )}
       </div>
 
       {/* SEARCH BAR */}
@@ -148,22 +195,26 @@ export default function AdminGuidesView({
                     >
                       <Eye className="w-4 h-4" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenEdit(g)}
-                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
-                      title="Sửa bài viết"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(g)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
-                      title="Xóa bài viết"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onOpenEdit(g)}
+                          className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
+                          title="Sửa bài viết"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(g)}
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
+                          title="Xóa bài viết"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))

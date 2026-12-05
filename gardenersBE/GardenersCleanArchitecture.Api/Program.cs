@@ -3,10 +3,12 @@ using GardenersCleanArchitecture.Application.interfaces;
 using GardenersCleanArchitecture.Infrastructure.implements;
 using GardenersCleanArchitecture.Persistence.DBContext;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Npgsql;
+using System.IO.Compression;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +34,7 @@ dataSourceBuilder.UseVector();
 var dataSource = dataSourceBuilder.Build();
 
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 builder.Services.AddSingleton<GardenersCleanArchitecture.Api.Infrastructure.SystemSettingsProvider>();
 builder.Services.AddSingleton<GardenersCleanArchitecture.Api.Infrastructure.AuditSaveChangesInterceptor>();
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
@@ -173,8 +176,10 @@ builder.Services.AddScoped<ResponseBase>();
 builder.Services.AddScoped(typeof(ResponseObject<>));
 builder.Services.AddScoped<IService_Category, Service_Category>();
 builder.Services.AddScoped<IService_SystemSetting, Service_SystemSetting>();
+builder.Services.AddScoped<IService_Role, Service_Role>();
 builder.Services.AddScoped<IService_Auth, Service_Auth>();
 builder.Services.AddScoped<IService_Order, Service_Order>();
+builder.Services.AddScoped<IOrderRealtimeNotifier, GardenersCleanArchitecture.Api.Hubs.OrderRealtimeNotifier>();
 builder.Services.AddScoped<IService_Garden, Service_Garden>();
 builder.Services.AddScoped<IService_Product, Service_Product>();
 builder.Services.AddScoped<IService_ChatBot, Service_ChatBot>();
@@ -187,6 +192,22 @@ builder.Services.AddSingleton<IService_DeviceSession, Service_DeviceSession>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "application/json",
+        "text/csv",
+        "text/tab-separated-values",
+        "application/x-ndjson",
+        "text/event-stream"
+    });
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 
@@ -203,6 +224,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+app.UseResponseCompression();
 
 app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.GlobalExceptionMiddleware>();
 app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.TokenBucketRateLimitMiddleware>();
@@ -211,6 +233,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.MaintenanceMiddleware>();
+app.UseMiddleware<GardenersCleanArchitecture.Api.Infrastructure.PublicApiFormatMiddleware>();
 
 app.MapControllers();
 app.MapHub<GardenersCleanArchitecture.Api.Hubs.DeviceHub>("/hubs/devices");
@@ -238,6 +261,8 @@ try
         );
         CREATE INDEX IF NOT EXISTS ""IX_ProductImages_ProductId"" ON ""ProductImages"" (""ProductId"");
     ");
+    var roleSvc = scope.ServiceProvider.GetRequiredService<IService_Role>();
+    await roleSvc.EnsureInitializedAsync();
     logger.LogInformation("Áp dụng Migration thành công!");
 }
 catch (Exception ex)

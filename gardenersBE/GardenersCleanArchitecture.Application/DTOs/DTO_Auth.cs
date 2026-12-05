@@ -66,6 +66,9 @@ namespace GardenersCleanArchitecture.Application.DTOs
         public string Email { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
         public string Role { get; set; } = "Customer";
+        public string RoleDisplayName { get; set; } = "Khách hàng";
+        public bool CanAccessAdmin { get; set; }
+        public List<string> Permissions { get; set; } = new();
         public string? AvatarUrl { get; set; }
         public bool IsEmailVerified { get; set; }
         public bool TwoStep { get; set; }

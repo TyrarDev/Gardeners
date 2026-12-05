@@ -7,6 +7,7 @@ import { X, Layers, ShoppingCart, Check, Tag } from "lucide-react";
 import { ProductItem } from "@/types";
 import Checkbox from "@/components/ui/Checkbox";
 import { toast } from "@/components/ui/Toast";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface ProductComboModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export const ProductComboModal: React.FC<ProductComboModalProps> = ({
   allProducts = [],
   onAddToCart,
 }) => {
+  const formatPrice = useFormatPrice();
   const [selectedComboId, setSelectedComboId] = useState<string>("combo-recommended");
 
   // Build 3 realistic combos from allProducts
@@ -218,7 +220,7 @@ export const ProductComboModal: React.FC<ProductComboModalProps> = ({
                   </div>
 
                   <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 shrink-0 ml-3">
-                    {(item.price || item.minPrice || 0).toLocaleString("vi-VN")}đ
+                    {formatPrice(item.price || item.minPrice || 0)}
                   </span>
                 </div>
               ))}
@@ -229,14 +231,14 @@ export const ProductComboModal: React.FC<ProductComboModalProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm line-through text-zinc-400">
-                    {subTotal.toLocaleString("vi-VN")}đ
+                    {formatPrice(subTotal)}
                   </span>
                   <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
-                    {discountedTotal.toLocaleString("vi-VN")}đ
+                    {formatPrice(discountedTotal)}
                   </span>
                 </div>
                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                  Tiết kiệm được {savedAmount.toLocaleString("vi-VN")}đ khi mua theo combo này
+                  Tiết kiệm được {formatPrice(savedAmount)} khi mua theo combo này
                 </span>
               </div>
 

@@ -272,7 +272,7 @@ export default function AdminOverviewView({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-sm shadow-lg shadow-emerald-500/25 transition group cursor-pointer"
           >
             <BarChart3 className="w-4 h-4 group-hover:scale-110 transition-transform" />
-            <span>Mở Báo cáo &amp; Thống kê Chuyên sâu</span>
+            <span>Mở Báo cáo &amp; Thống kê chuyên sâu</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
@@ -538,11 +538,10 @@ export default function AdminOverviewView({
                       </td>
                       <td className="py-3">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] ${
-                            isPayOS
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] ${isPayOS
                               ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300"
                               : "bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300"
-                          }`}
+                            }`}
                         >
                           {isPayOS ? "payOS VietQR" : (order.paymentMethod || "COD Tiền mặt")}
                         </span>

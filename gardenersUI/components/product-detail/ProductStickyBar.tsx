@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, Zap, Scale, X } from "lucide-react";
 import { ProductItem, ProductVariantItem } from "@/types";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface ProductStickyBarProps {
   product: ProductItem;
@@ -29,6 +30,7 @@ export const ProductStickyBar: React.FC<ProductStickyBarProps> = ({
   onAddToCart,
   onBuyNow,
 }) => {
+  const formatPrice = useFormatPrice();
   const [internalVisible, setInternalVisible] = useState(false);
 
   useEffect(() => {
@@ -87,7 +89,7 @@ export const ProductStickyBar: React.FC<ProductStickyBarProps> = ({
                 </h4>
                 <div className="flex items-center gap-1.5 text-xs">
                   <span className="font-black text-emerald-400">
-                    {currentPrice.toLocaleString("vi-VN")}đ
+                    {formatPrice(currentPrice)}
                   </span>
                   {selectedVariant && (
                     <span className="text-[10px] text-zinc-400 hidden lg:inline truncate max-w-[110px]">

@@ -16,7 +16,7 @@ namespace GardenersCleanArchitecture.Domain.Entities
 
         // Thuộc tính tiện ích trong C# (không lưu thành cột trong Database nhờ [NotMapped])
         [NotMapped]
-        public decimal UnitPrice => ProductPriceHistory?.Price ?? 0;
+        public decimal UnitPrice => ProductPriceHistory?.Price ?? ProductVariant?.Price ?? 0;
 
         [NotMapped]
         public decimal TotalPrice => UnitPrice * Quantity;

@@ -2,7 +2,6 @@
 
 import React, { useRef, useEffect } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   User,
   Lock,
@@ -174,9 +173,9 @@ export default function ProfileSidebar({
                   data-tab-id={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap font-medium transition-all cursor-pointer shrink-0 group ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap font-medium cursor-pointer shrink-0 group ${
                     isActive
-                      ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm font-semibold scale-100"
+                      ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm font-semibold"
                       : "bg-zinc-100 dark:bg-zinc-800/90 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
                   }`}
                 >
@@ -229,12 +228,11 @@ export default function ProfileSidebar({
                   const isActive = activeTab === item.id;
 
                   return (
-                    <motion.button
+                    <button
                       key={item.id}
                       type="button"
-                      whileTap={{ scale: 0.98 }}
                       onClick={() => onSelectTab(item.id)}
-                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs sm:text-[13px] font-medium transition-all group cursor-pointer text-left ${
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs sm:text-[13px] font-medium group cursor-pointer text-left ${
                         isActive
                           ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm font-semibold"
                           : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-100"
@@ -256,7 +254,7 @@ export default function ProfileSidebar({
                           {item.badge}
                         </span>
                       )}
-                    </motion.button>
+                    </button>
                   );
                 })}
               </nav>

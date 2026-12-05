@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Lock,
   User,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { canAccessAdminPortal } from "@/lib/permissions";
 import { toast } from "@/components/ui/Toast";
 import SystemAlertModal from "@/components/modals/SystemAlertModal";
 
@@ -21,7 +23,8 @@ interface AdminGuardProps {
 }
 
 export default function AdminGuard({ children }: AdminGuardProps) {
-  const { user, isAuthenticated, initAuth, login, logout, setUserNavOpen } = useAuthStore();
+  const router = useRouter();
+  const { user, isAuthenticated, isLoggingOut, initAuth, login, logout, setUserNavOpen } = useAuthStore();
 
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [identifier, setIdentifier] = useState("");
@@ -31,6 +34,8 @@ export default function AdminGuard({ children }: AdminGuardProps) {
   const [loginError, setLoginError] = useState("");
   const [isAlertOpen, setIsAlertOpen] = useState(true);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
+  const hadAdminSessionRef = useRef(false);
 
   // Kiểm tra phiên đăng nhập
   useEffect(() => {
@@ -74,14 +79,17 @@ export default function AdminGuard({ children }: AdminGuardProps) {
       }
 
       const loggedUser = res.data?.user;
-      if (loggedUser?.role?.toLowerCase() !== "admin") {
+      if (!canAccessAdminPortal(loggedUser)) {
         setIsAlertOpen(true);
         setShowLoginModal(false);
-        toast.warning("Hạn chế quyền", "Tài khoản này không có quyền Admin.");
+        toast.warning("Hạn chế quyền", "Vai trò của tài khoản này không có quyền vào cổng Quản trị.");
       } else {
         setShowLoginModal(false);
         setIsAlertOpen(false);
-        toast.success("Thành công", `Chào mừng Quản trị viên ${loggedUser.fullName || ""}!`);
+        toast.success(
+          "Thành công",
+          `Chào mừng ${loggedUser?.roleDisplayName || loggedUser?.role || "Quản trị viên"} ${loggedUser?.fullName || ""}!`
+        );
       }
     } catch {
       setLoginError("Không thể kết nối đến máy chủ.");
@@ -97,8 +105,26 @@ export default function AdminGuard({ children }: AdminGuardProps) {
     setLoginError("");
   };
 
-  const isAdmin = user?.role?.toLowerCase() === "admin";
-  const isBlocked = checkingAuth || !isAuthenticated || !isAdmin;
+  const isAdmin = canAccessAdminPortal(user);
+
+  useEffect(() => {
+    if (isAuthenticated && isAdmin) {
+      hadAdminSessionRef.current = true;
+      setSwitchingAccount(false);
+    }
+  }, [isAuthenticated, isAdmin]);
+
+  const isRedirectingAfterLogout =
+    !switchingAccount &&
+    Boolean(isLoggingOut || (hadAdminSessionRef.current && !isAuthenticated));
+
+  useEffect(() => {
+    if (isRedirectingAfterLogout) {
+      router.replace("/");
+    }
+  }, [isRedirectingAfterLogout, router]);
+
+  const isBlocked = checkingAuth || isRedirectingAfterLogout || !isAuthenticated || !isAdmin;
 
   return (
     <div className="relative min-h-screen w-full bg-slate-50 dark:bg-zinc-950 overflow-x-hidden">
@@ -113,20 +139,22 @@ export default function AdminGuard({ children }: AdminGuardProps) {
         {children}
       </div>
 
-      {/* 2. LOADING KHI ĐANG KIỂM TRA PHIÊN */}
-      {checkingAuth && (
+      {/* 2. LOADING KHI ĐANG KIỂM TRA PHIÊN HOẶC ĐANG ĐĂNG XUẤT */}
+      {(checkingAuth || isRedirectingAfterLogout) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
           <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col items-center gap-3 text-center shadow-lg max-w-xs w-full">
             <Loader2 className="w-6 h-6 animate-spin text-emerald-600 dark:text-emerald-400" />
             <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Đang kiểm tra quyền truy cập...
+              {isRedirectingAfterLogout
+                ? "Đang đăng xuất và quay về trang chủ..."
+                : "Đang kiểm tra quyền truy cập..."}
             </p>
           </div>
         </div>
       )}
 
-      {/* 3. POPUP THÔNG BÁO LỖI 401: CHƯA ĐĂNG NHẬP */}
-      {!checkingAuth && (!isAuthenticated || !user) && (
+      {/* 3. POPUP THÔNG BÁO LỖI 401: CHƯA ĐĂNG NHẬP (Ẩn hoàn toàn khi đang đăng xuất) */}
+      {!checkingAuth && !isRedirectingAfterLogout && (!isAuthenticated || !user) && (
         <>
           <SystemAlertModal
             isOpen={isAlertOpen && !showLoginModal}
@@ -275,6 +303,7 @@ export default function AdminGuard({ children }: AdminGuardProps) {
             details: `Endpoint: /admin\nTài khoản hiện tại: ${user.fullName || user.email}\nVai trò hiện tại: [${user.role || "Customer"}]\nVai trò yêu cầu: [Admin]`,
             primaryActionLabel: "Đổi tài khoản",
             onPrimaryAction: async () => {
+              setSwitchingAccount(true);
               await logout();
               setIsAlertOpen(false);
               setShowLoginModal(true);

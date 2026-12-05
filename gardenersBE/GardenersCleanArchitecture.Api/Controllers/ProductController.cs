@@ -68,7 +68,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/products")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("products.manage")]
         public async Task<IActionResult> CreateProduct([FromBody] ProductUpsertDto dto)
         {
             var res = await _serviceProduct.CreateProductAsync(dto);
@@ -76,7 +76,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPut("/api/admin/products/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("products.manage")]
         public async Task<IActionResult> UpdateProduct(Guid id, [FromBody] ProductUpsertDto dto)
         {
             var res = await _serviceProduct.UpdateProductAsync(id, dto);
@@ -84,7 +84,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPut("/api/admin/products/{id:guid}/variants")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("products.manage")]
         public async Task<IActionResult> UpdateProductVariants(Guid id, [FromBody] List<VariantUpsertDto> variantsDto)
         {
             var res = await _serviceProduct.UpdateProductVariantsAsync(id, variantsDto);
@@ -92,7 +92,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpDelete("/api/admin/products/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("products.manage")]
         public async Task<IActionResult> DeleteProduct(Guid id)
         {
             var res = await _serviceProduct.DeleteProductAsync(id);
@@ -100,7 +100,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/import/products/validate")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("import_export.manage")]
         public async Task<IActionResult> ValidateProductsImport([FromBody] List<ProductImportRow>? rows)
         {
             var res = await _serviceProduct.ValidateProductsImportAsync(rows);
@@ -108,7 +108,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/import/products")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("import_export.manage")]
         public async Task<IActionResult> ImportProducts([FromBody] List<ProductImportRow>? rows)
         {
             var res = await _serviceProduct.ImportProductsAsync(rows);

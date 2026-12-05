@@ -185,9 +185,9 @@ export default function AdminGuideModal({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="font-bold text-zinc-700 dark:text-zinc-300">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2 sm:col-span-2">
+                  <label className="block font-bold text-zinc-700 dark:text-zinc-300">
                     Chuyên mục
                   </label>
                   <Select
@@ -199,8 +199,8 @@ export default function AdminGuideModal({
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                <div className="space-y-2">
+                  <label className="block font-bold text-zinc-700 dark:text-zinc-300">
                     Thời gian đọc (phút)
                   </label>
                   <input

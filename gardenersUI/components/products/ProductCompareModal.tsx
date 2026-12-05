@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Scale, Star, Plus, Search, Check, Sparkles } from "lucide-react";
 import { ProductItem } from "@/types";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface ProductCompareModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export const ProductCompareModal: React.FC<ProductCompareModalProps> = ({
   onAddProductToCompare,
   onRemoveProduct,
 }) => {
+  const formatPrice = useFormatPrice();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [searchKeyword, setSearchKeyword] = useState("");
 
@@ -124,7 +126,7 @@ export const ProductCompareModal: React.FC<ProductCompareModalProps> = ({
                           {prod.name}
                         </h5>
                         <span className="text-[10px] text-emerald-600 font-bold block">
-                          {(prod.price || prod.minPrice || 0).toLocaleString("vi-VN")}đ
+                          {formatPrice(prod.price || prod.minPrice || 0)}
                         </span>
                       </div>
                     </div>
@@ -224,7 +226,7 @@ export const ProductCompareModal: React.FC<ProductCompareModalProps> = ({
                     <td className="p-3 font-bold text-zinc-500">Giá bán</td>
                     {comparedProducts.map((p) => (
                       <td key={p.id} className="p-3 font-black text-emerald-600 text-sm">
-                        {(p.price || p.minPrice || 0).toLocaleString("vi-VN")}đ
+                        {formatPrice(p.price || p.minPrice || 0)}
                       </td>
                     ))}
                     {comparedProducts.length < 4 && onAddProductToCompare && <td className="p-3" />}
@@ -258,7 +260,7 @@ export const ProductCompareModal: React.FC<ProductCompareModalProps> = ({
                           <div className="space-y-1">
                             {p.variants.map((v) => (
                               <div key={v.id} className="text-[11px] text-zinc-600 dark:text-zinc-400">
-                                • {v.variantName}: {v.price.toLocaleString("vi-VN")}đ
+                                • {v.variantName}: {formatPrice(v.price)}
                               </div>
                             ))}
                           </div>

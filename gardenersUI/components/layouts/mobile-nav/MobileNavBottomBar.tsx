@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Menu, Home, Search, Store, User } from "lucide-react";
 import { UserProfile } from "@/types";
+import UserAvatar from "@/components/ui/UserAvatar";
 
 interface MobileNavBottomBarProps {
   activeModal: "menu" | "search" | null;
@@ -265,16 +266,7 @@ export default function MobileNavBottomBar({
           <motion.div whileTap={{ scale: 0.85 }}>
             {isAuthenticated && user ? (
               <div className="w-5.5 h-5.5 rounded-full ring-1.5 ring-emerald-500 dark:ring-emerald-400 bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-[10px] flex items-center justify-center shadow-xs overflow-hidden">
-                {user.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.fullName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  user.fullName.charAt(0).toUpperCase()
-                )}
+                <UserAvatar src={user.avatarUrl} name={user.fullName} />
               </div>
             ) : (
               <User className="w-5 h-5 stroke-[2.2]" />

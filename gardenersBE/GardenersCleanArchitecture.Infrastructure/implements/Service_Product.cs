@@ -15,11 +15,16 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
     public class Service_Product : IService_Product
     {
         private readonly AppDbContext _context;
+        private readonly ICacheService? _cache;
 
-        public Service_Product(AppDbContext context)
+        public Service_Product(AppDbContext context, ICacheService? cache = null)
         {
             _context = context;
+            _cache = cache;
         }
+
+        private Task InvalidateProductCacheAsync() =>
+            _cache != null ? _cache.RemoveByPrefixAsync("products:") : Task.CompletedTask;
 
         private DTO_Product MapToDto(Product p)
         {
@@ -93,6 +98,14 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
         public async Task<List<DTO_Product>> GetProductsAsync(Guid? categoryId = null, string? keyword = null, bool? isFeatured = null, int limit = 60)
         {
+            var clampedLimit = Math.Clamp(limit, 1, 100);
+            var cacheKey = $"products:list:{categoryId?.ToString() ?? "all"}:{keyword?.Trim().ToLowerInvariant() ?? "_"}:{isFeatured?.ToString() ?? "_"}:{clampedLimit}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<List<DTO_Product>>(cacheKey);
+                if (cached != null) return cached;
+            }
+
             var query = _context.Products
                 .AsNoTracking()
                 .Include(p => p.Category)
@@ -125,17 +138,25 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 query = query.OrderByDescending(p => p.Id);
             }
 
-            var products = await query.Take(Math.Clamp(limit, 1, 100)).ToListAsync();
+            var products = await query.Take(clampedLimit).ToListAsync();
             var dtos = products.Select(MapToDto).ToList();
             if (await ShouldHideOutOfStockAsync())
             {
                 dtos = dtos.Where(p => p.TotalStock > 0).ToList();
             }
+            if (_cache != null) await _cache.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(5));
             return dtos;
         }
 
         public async Task<DTO_Product?> GetProductByIdAsync(Guid id)
         {
+            var cacheKey = $"products:detail:{id}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<DTO_Product>(cacheKey);
+                if (cached != null) return cached;
+            }
+
             var product = await _context.Products
                 .AsNoTracking()
                 .Include(p => p.Category)
@@ -143,17 +164,30 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 .Include(p => p.ProductImages)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
-            return product != null ? MapToDto(product) : null;
+            var dto = product != null ? MapToDto(product) : null;
+            if (dto != null && _cache != null)
+            {
+                await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(10));
+            }
+            return dto;
         }
 
         public async Task<List<DTO_Product>> GetFeaturedProductsAsync(int limit = 8)
         {
+            var clampedLimit = Math.Clamp(limit, 1, 50);
+            var cacheKey = $"products:featured:{clampedLimit}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<List<DTO_Product>>(cacheKey);
+                if (cached != null) return cached;
+            }
+
             var products = await _context.Products
                 .AsNoTracking()
                 .Include(p => p.Category)
                 .Include(p => p.ProductVariants)
                 .Include(p => p.ProductImages)
-                .Take(Math.Clamp(limit, 1, 50))
+                .Take(clampedLimit)
                 .ToListAsync();
 
             var dtos = products.Select(MapToDto).ToList();
@@ -161,11 +195,19 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             {
                 dtos = dtos.Where(p => p.TotalStock > 0).ToList();
             }
+            if (_cache != null) await _cache.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(5));
             return dtos;
         }
 
         public async Task<List<DTO_ProductReview>> GetProductReviewsAsync(Guid productId)
         {
+            var cacheKey = $"products:reviews:{productId}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<List<DTO_ProductReview>>(cacheKey);
+                if (cached != null) return cached;
+            }
+
             var reviews = await _context.ProductReviews
                 .AsNoTracking()
                 .Include(r => r.User)
@@ -173,7 +215,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 .OrderByDescending(r => r.CreatedAt)
                 .ToListAsync();
 
-            return reviews.Select(r => new DTO_ProductReview
+            var dtos = reviews.Select(r => new DTO_ProductReview
             {
                 Id = r.Id,
                 ProductId = r.ProductId,
@@ -183,6 +225,9 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 Comment = r.Comment ?? string.Empty,
                 CreatedAt = r.CreatedAt
             }).ToList();
+
+            if (_cache != null) await _cache.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(5));
+            return dtos;
         }
 
         public async Task<DTO_ProductReview> AddProductReviewAsync(Guid productId, DTO_CreateReview dto, Guid? userId = null)
@@ -205,6 +250,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.ProductReviews.Add(review);
             await _context.SaveChangesAsync();
+            await InvalidateProductCacheAsync();
 
             var user = await _context.Users.FindAsync(actualUserId);
             var userName = !string.IsNullOrEmpty(dto.UserName)
@@ -541,6 +587,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.Products.Add(product);
             await _context.SaveChangesAsync();
+            await InvalidateProductCacheAsync();
 
             return AdminResponseHelper.Ok(new { success = true, data = product });
         }
@@ -588,6 +635,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
+            await InvalidateProductCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, data = product });
         }
 
@@ -680,6 +728,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
+            await InvalidateProductCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã cập nhật danh sách biến thể cho sản phẩm \"{product.Name}\"." });
         }
 
@@ -706,6 +755,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.Products.Remove(product);
             await _context.SaveChangesAsync();
+            await InvalidateProductCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã xóa sản phẩm \"{product.Name}\"." });
         }
 
@@ -1137,6 +1187,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
+            await InvalidateProductCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, created, variantsAdded, skipped = 0, errors = Array.Empty<string>(), fieldErrors = Array.Empty<ImportFieldError>() });
         }
     }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { LogOut, X, Loader2 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
+import UserAvatar from "@/components/ui/UserAvatar";
 import { toast } from "@/components/ui/Toast";
 
 export default function LogoutConfirmModal() {
@@ -49,8 +50,8 @@ export default function LogoutConfirmModal() {
       await logout();
       setUserNavOpen(false);
       setLogoutModalOpen(false);
+      router.replace("/");
       toast.success("Đăng xuất thành công", "Hẹn sớm gặp lại bạn tại Gardeners!");
-      router.push("/");
     } catch {
       toast.error("Lỗi", "Không thể hoàn tất đăng xuất. Vui lòng thử lại.");
     } finally {
@@ -128,17 +129,8 @@ export default function LogoutConfirmModal() {
               {/* Current User Snapshot Card */}
               {isAuthenticated && user && (
                 <div className="w-full mt-4 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-700/60 flex items-center gap-3 text-left">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                    {user.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={user.avatarUrl}
-                        alt={user.fullName}
-                        className="w-full h-full object-cover rounded-full"
-                      />
-                    ) : (
-                      user.fullName.charAt(0).toUpperCase()
-                    )}
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                    <UserAvatar src={user.avatarUrl} name={user.fullName} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs sm:text-[13px] font-bold text-zinc-900 dark:text-zinc-100 truncate">

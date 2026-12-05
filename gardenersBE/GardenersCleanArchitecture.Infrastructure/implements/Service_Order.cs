@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace GardenersCleanArchitecture.Infrastructure.implements
@@ -21,15 +22,21 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly ILogger<Service_Order> _logger;
+        private readonly IOrderRealtimeNotifier? _orderNotifier;
+        private readonly ICacheService? _cache;
 
         public Service_Order(
             AppDbContext context,
             IConfiguration configuration,
-            ILogger<Service_Order> logger)
+            ILogger<Service_Order> logger,
+            IOrderRealtimeNotifier? orderNotifier = null,
+            ICacheService? cache = null)
         {
             _context = context;
             _configuration = configuration;
             _logger = logger;
+            _orderNotifier = orderNotifier;
+            _cache = cache;
         }
 
         public async Task<ResponseKeysetPagination<OrderHistoryDto>> GetOrderHistoryKeysetAsync(
@@ -43,7 +50,16 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             var pageSize = Math.Clamp(request.PageSize, 1, 50);
             var cursorData = KeysetCursorHelper.ParseCursor(request.Cursor);
 
-            var query = _context.Orders.AsNoTracking();
+            var query = _context.Orders
+                .AsNoTracking()
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.Product!)
+                        .ThenInclude(p => p.ProductImages)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.ProductVariant)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.ProductPriceHistory)
+                .AsQueryable();
 
             if (userId.HasValue)
             {
@@ -170,6 +186,13 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             var order = await _context.Orders
                 .AsNoTracking()
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.Product!)
+                        .ThenInclude(p => p.ProductImages)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.ProductVariant)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.ProductPriceHistory)
                 .FirstOrDefaultAsync(o => o.Id == id);
 
             if (order == null)
@@ -190,7 +213,12 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         {
             var order = await _context.Orders
                 .Include(o => o.OrderDetails)
-                .ThenInclude(od => od.ProductVariant)
+                    .ThenInclude(od => od.Product!)
+                        .ThenInclude(p => p.ProductImages)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.ProductVariant)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.ProductPriceHistory)
                 .FirstOrDefaultAsync(o => o.Id == id);
 
             if (order == null)
@@ -231,8 +259,14 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 order.PaymentStatus = "Đã thanh toán";
                 order.PaidAt ??= DateTime.UtcNow;
             }
+            else if (order.OrderStatus.Contains("Trả hàng", StringComparison.OrdinalIgnoreCase) ||
+                     order.OrderStatus.Contains("Hoàn tiền", StringComparison.OrdinalIgnoreCase))
+            {
+                order.PaymentStatus = "Chờ hoàn tiền";
+            }
 
             await _context.SaveChangesAsync();
+            if (_cache != null) await _cache.RemoveByPrefixAsync("products:");
 
             return new ResponseObject<OrderHistoryDto>(
                 StatusCodes.Status200OK,
@@ -300,11 +334,14 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 if (item.ProductId.HasValue)
                 {
                     variant = await _context.ProductVariants
-                        .Include(v => v.Product)
+                        .Include(v => v.Product!)
+                            .ThenInclude(p => p.ProductImages)
                         .FirstOrDefaultAsync(v => v.ProductId == item.ProductId.Value &&
                             (string.IsNullOrEmpty(item.VariantName) || v.VariantName.ToLower() == item.VariantName.ToLower()));
 
                     variant ??= await _context.ProductVariants
+                        .Include(v => v.Product!)
+                            .ThenInclude(p => p.ProductImages)
                         .FirstOrDefaultAsync(v => v.ProductId == item.ProductId.Value);
                 }
 
@@ -312,7 +349,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 {
                     var pName = item.ProductName.Trim().ToLower();
                     variant = await _context.ProductVariants
-                        .Include(v => v.Product)
+                        .Include(v => v.Product!)
+                            .ThenInclude(p => p.ProductImages)
                         .FirstOrDefaultAsync(v => v.Product != null && v.Product.Name.ToLower() == pName);
                 }
 
@@ -322,18 +360,29 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     var qtyToDeduct = Math.Max(1, item.Quantity);
                     variant.StockQuantity = Math.Max(0, variant.StockQuantity - qtyToDeduct);
 
+                    var currentPriceHistory = await _context.ProductPriceHistories
+                        .Where(ph => ph.ProductVariantId == variant.Id && ph.EndDate == null)
+                        .OrderByDescending(ph => ph.StartDate)
+                        .FirstOrDefaultAsync();
+
                     var orderDetail = new OrderDetail
                     {
                         OrderId = order.Id,
                         ProductId = variant.ProductId,
                         ProductVariantId = variant.Id,
-                        Quantity = qtyToDeduct
+                        Quantity = qtyToDeduct,
+                        ProductPriceHistoryId = currentPriceHistory?.Id,
+                        Product = variant.Product,
+                        ProductVariant = variant,
+                        ProductPriceHistory = currentPriceHistory
                     };
+                    order.OrderDetails.Add(orderDetail);
                     await _context.OrderDetails.AddAsync(orderDetail);
                 }
             }
 
             await _context.SaveChangesAsync();
+            if (_cache != null) await _cache.RemoveByPrefixAsync("products:");
 
             // Tự động gửi email xác nhận đặt hàng thành công tới khách hàng
             // LƯU Ý QUAN TRỌNG:
@@ -380,25 +429,81 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 MapToDto(order));
         }
 
+        private static string StripContactPrefix(string? note)
+        {
+            if (string.IsNullOrWhiteSpace(note)) return string.Empty;
+            return Regex.Replace(note, @"^\s*\[Khách hàng:[^\]]*\]\s*", string.Empty, RegexOptions.IgnoreCase).Trim();
+        }
+
         private static OrderHistoryDto MapToDto(Order o)
         {
-            var summary = string.IsNullOrWhiteSpace(o.OrderNote)
+            var cleanedNote = StripContactPrefix(o.OrderNote);
+            var summary = string.IsNullOrWhiteSpace(cleanedNote)
                 ? "Sản phẩm vật tư nông nghiệp & hạt giống F1"
-                : o.OrderNote;
+                : cleanedNote;
 
-            var parsedItems = summary
-                .Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select((part, idx) => new OrderItemDto
+            List<OrderItemDto> mappedItems;
+
+            if (o.OrderDetails != null && o.OrderDetails.Count > 0)
+            {
+                mappedItems = o.OrderDetails.Select((d, idx) =>
                 {
-                    ProductName = part,
-                    VariantName = idx == 0 ? "Tiêu chuẩn nhà vườn" : "Gói tiết kiệm",
-                    Quantity = 1,
-                    UnitPrice = idx == 0 ? Math.Max(0, o.TotalAmount * 0.65m) : Math.Max(0, o.TotalAmount * 0.35m),
-                    ImageUrl = idx % 2 == 0
-                        ? "https://images.unsplash.com/photo-1592841200221-a6898f307baa?w=400&auto=format&fit=crop&q=80"
-                        : "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&auto=format&fit=crop&q=80"
-                })
-                .ToList();
+                    var mainImage = d.Product?.ProductImages?
+                        .OrderByDescending(img => img.IsMain)
+                        .ThenBy(img => img.SortOrder)
+                        .Select(img => img.ImageUrl)
+                        .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url));
+
+                    var unitPrice = d.ProductPriceHistory?.Price
+                        ?? d.ProductVariant?.Price
+                        ?? 0m;
+
+                    return new OrderItemDto
+                    {
+                        ProductName = d.Product?.Name ?? "Vật tư nông nghiệp",
+                        VariantName = !string.IsNullOrWhiteSpace(d.ProductVariant?.VariantName)
+                            ? d.ProductVariant!.VariantName
+                            : "Tiêu chuẩn",
+                        Quantity = Math.Max(1, d.Quantity),
+                        UnitPrice = unitPrice,
+                        ImageUrl = !string.IsNullOrWhiteSpace(mainImage)
+                            ? mainImage!
+                            : (idx % 2 == 0
+                                ? "https://images.unsplash.com/photo-1592841200221-a6898f307baa?w=400&auto=format&fit=crop&q=80"
+                                : "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&auto=format&fit=crop&q=80")
+                    };
+                }).ToList();
+
+                summary = string.Join(" + ", mappedItems.Select(i => $"{i.ProductName} x{i.Quantity}"));
+            }
+            else
+            {
+                var parts = summary.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                mappedItems = parts.Select((part, idx) =>
+                {
+                    var qty = 1;
+                    var cleanPartName = part;
+                    var qtyMatch = Regex.Match(part, @"\s+x(\d+)\s*$", RegexOptions.IgnoreCase);
+                    if (qtyMatch.Success && int.TryParse(qtyMatch.Groups[1].Value, out var parsedQty) && parsedQty > 0)
+                    {
+                        qty = parsedQty;
+                        cleanPartName = part.Substring(0, qtyMatch.Index).Trim();
+                    }
+
+                    return new OrderItemDto
+                    {
+                        ProductName = cleanPartName,
+                        VariantName = idx == 0 ? "Tiêu chuẩn nhà vườn" : "Gói tiết kiệm",
+                        Quantity = qty,
+                        UnitPrice = parts.Length == 1
+                            ? Math.Max(0, (o.TotalAmount - o.ShipFee + o.Discount) / qty)
+                            : (idx == 0 ? Math.Max(0, o.TotalAmount * 0.65m / qty) : Math.Max(0, o.TotalAmount * 0.35m / qty)),
+                        ImageUrl = idx % 2 == 0
+                            ? "https://images.unsplash.com/photo-1592841200221-a6898f307baa?w=400&auto=format&fit=crop&q=80"
+                            : "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&auto=format&fit=crop&q=80"
+                    };
+                }).ToList();
+            }
 
             return new OrderHistoryDto
             {
@@ -406,7 +511,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 OrderCode = o.OrderCode,
                 CreateOrder = o.CreateOrder,
                 PaidAt = o.PaidAt,
-                ShipFee = o.ShipFee > 0 ? o.ShipFee : 30000m,
+                ShipFee = o.ShipFee,
                 Discount = o.Discount,
                 TotalAmount = o.TotalAmount,
                 ShipAddress = string.IsNullOrWhiteSpace(o.ShipAddress) ? "Ninh Kiều, TP. Cần Thơ" : o.ShipAddress,
@@ -415,7 +520,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 PaymentStatus = o.PaymentStatus,
                 TransactionRef = o.TransactionRef,
                 OrderStatus = o.OrderStatus,
-                Items = parsedItems
+                Items = mappedItems
             };
         }
 
@@ -548,6 +653,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             await _context.Orders.AddRangeAsync(sampleOrders);
             await _context.SaveChangesAsync();
+            if (_cache != null) await _cache.RemoveByPrefixAsync("products:");
         }
 
         // =========================================================================
@@ -567,6 +673,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     .ThenInclude(d => d.Product)
                 .Include(o => o.OrderDetails)
                     .ThenInclude(d => d.ProductVariant)
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(d => d.ProductPriceHistory)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(status))
@@ -613,8 +721,12 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                         productName = d.Product != null ? d.Product.Name : "Vật tư nông nghiệp",
                         variantName = d.ProductVariant != null ? d.ProductVariant.VariantName : "Mặc định",
                         quantity = d.Quantity,
-                        unitPrice = d.UnitPrice,
-                        totalPrice = d.TotalPrice
+                        unitPrice = d.ProductPriceHistory != null
+                            ? d.ProductPriceHistory.Price
+                            : (d.ProductVariant != null ? d.ProductVariant.Price : 0m),
+                        totalPrice = (d.ProductPriceHistory != null
+                            ? d.ProductPriceHistory.Price
+                            : (d.ProductVariant != null ? d.ProductVariant.Price : 0m)) * d.Quantity
                     }).ToList()
                 })
                 .ToListAsync();
@@ -642,6 +754,25 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
+            if (_cache != null) await _cache.RemoveByPrefixAsync("products:");
+
+            if (order.UserId != Guid.Empty && _orderNotifier != null)
+            {
+                try
+                {
+                    await _orderNotifier.NotifyOrderStatusChangedAsync(
+                        order.UserId,
+                        order.Id,
+                        order.OrderCode,
+                        order.OrderStatus,
+                        order.PaymentStatus);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Không thể phát thông báo realtime trạng thái đơn hàng {OrderCode}", order.OrderCode);
+                }
+            }
+
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã cập nhật trạng thái đơn hàng {order.OrderCode}." });
         }
 
@@ -664,6 +795,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             _context.OrderDetails.RemoveRange(order.OrderDetails);
             _context.Orders.Remove(order);
             await _context.SaveChangesAsync();
+            if (_cache != null) await _cache.RemoveByPrefixAsync("products:");
 
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã xóa đơn hàng {order.OrderCode}." });
         }

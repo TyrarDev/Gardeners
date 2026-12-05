@@ -6,7 +6,7 @@ using GardenersCleanArchitecture.Application.interfaces;
 
 namespace GardenersCleanArchitecture.Api.Hubs
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize]
     public class AdminChatHub : Hub
     {
     }

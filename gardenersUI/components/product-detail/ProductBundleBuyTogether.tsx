@@ -8,6 +8,7 @@ import { ProductItem, ProductVariantItem } from "@/types";
 import { toast } from "@/components/ui/Toast";
 import Checkbox from "@/components/ui/Checkbox";
 import { encodeProductId } from "@/lib/productToken";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface ProductBundleBuyTogetherProps {
   currentProduct: ProductItem;
@@ -24,6 +25,7 @@ export const ProductBundleBuyTogether: React.FC<ProductBundleBuyTogetherProps> =
   onAddToCart,
   onOpenComboModal,
 }) => {
+  const formatPrice = useFormatPrice();
   // Track selection state: include current product (id: 'current') and bundle items by their id
   const [selectedIds, setSelectedIds] = useState<string[]>([
     "current",
@@ -173,7 +175,7 @@ export const ProductBundleBuyTogether: React.FC<ProductBundleBuyTogetherProps> =
                     </span>
                   )}
                   <span className="absolute bottom-1 left-1 right-1 text-[9px] font-bold py-0.5 px-1 bg-black/60 text-white rounded text-center truncate backdrop-blur-xs">
-                    {(item.price || item.minPrice || 0).toLocaleString("vi-VN")}đ
+                    {formatPrice(item.price || item.minPrice || 0)}
                   </span>
                 </button>
 
@@ -204,7 +206,7 @@ export const ProductBundleBuyTogether: React.FC<ProductBundleBuyTogetherProps> =
             containerClassName="cursor-pointer select-none flex-1 min-w-0"
           />
           <span className="font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
-            {currentPrice.toLocaleString("vi-VN")}đ
+            {formatPrice(currentPrice)}
           </span>
         </div>
 
@@ -225,7 +227,7 @@ export const ProductBundleBuyTogether: React.FC<ProductBundleBuyTogetherProps> =
 
             <div className="flex items-center gap-2 shrink-0">
               <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                {(item.price || item.minPrice || 0).toLocaleString("vi-VN")}đ
+                {formatPrice(item.price || item.minPrice || 0)}
               </span>
               <Link
                 href={`/products/${encodeProductId(item.id)}`}
@@ -246,7 +248,7 @@ export const ProductBundleBuyTogether: React.FC<ProductBundleBuyTogetherProps> =
             Tổng ({selectedIds.length} sản phẩm đã chọn):
           </span>
           <span className="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-400">
-            {totalPrice.toLocaleString("vi-VN")}đ
+            {formatPrice(totalPrice)}
           </span>
         </div>
 

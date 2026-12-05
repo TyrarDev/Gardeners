@@ -141,8 +141,8 @@ export default function AdminVoucherModal({
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                <div className="space-y-2">
+                  <label className="block font-bold text-zinc-700 dark:text-zinc-300">
                     Hình thức giảm giá
                   </label>
                   <Select

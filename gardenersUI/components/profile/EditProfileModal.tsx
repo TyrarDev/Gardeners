@@ -284,6 +284,7 @@ export default function EditProfileModal({
                         <img
                           src={value}
                           alt="Xem trước ảnh đại diện"
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (

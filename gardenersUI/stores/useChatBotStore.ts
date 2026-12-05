@@ -2,6 +2,13 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import axios from "axios";
 import { ChatMessage, ChatBotResponse, QuickPrompt } from "@/types/chatbot";
+import { uploadToCloudinary } from "@/lib/cloudinary";
+
+export interface ChatImageAttachment {
+  base64: string;
+  mimeType: string;
+  previewUrl: string;
+}
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://localhost:7094";
 
@@ -26,7 +33,7 @@ interface ChatBotState {
   toggleChat: () => void;
   toggleExpand: () => void;
   toggleWebSearch: () => void;
-  sendMessage: (text: string) => Promise<void>;
+  sendMessage: (text: string, image?: ChatImageAttachment | null) => Promise<void>;
   clearHistory: () => void;
   fetchQuickPrompts: () => Promise<void>;
 }
@@ -77,14 +84,28 @@ export const useChatBotStore = create<ChatBotState>()(
       toggleExpand: () => set((state) => ({ isExpanded: !state.isExpanded })),
       toggleWebSearch: () => set((state) => ({ enableWebSearch: !state.enableWebSearch })),
 
-      sendMessage: async (text: string) => {
+      sendMessage: async (text: string, image?: ChatImageAttachment | null) => {
         const cleanText = text.trim();
-        if (!cleanText || get().isLoading) return;
+        if ((!cleanText && !image) || get().isLoading) return;
+
+        let cloudUrl: string | undefined = image?.previewUrl;
+        if (image?.base64) {
+          try {
+            const up = await uploadToCloudinary(image.base64, "gardeners/plant-doctor");
+            if (up.success && up.url) cloudUrl = up.url;
+          } catch {
+            // giữ previewUrl nếu không upload được
+          }
+        }
+
+        const displayContent =
+          cleanText || "🩺 Nhờ bác sĩ AI chẩn đoán tình trạng cây qua ảnh đính kèm.";
 
         const userMsg: ChatMessage = {
           id: "msg-" + Date.now(),
           role: "user",
-          content: cleanText,
+          content: displayContent,
+          imageUrl: cloudUrl,
           createdAt: new Date().toISOString()
         };
 
@@ -127,6 +148,9 @@ export const useChatBotStore = create<ChatBotState>()(
             body: JSON.stringify({
               message: cleanText,
               sessionToken: get().sessionToken,
+              imageBase64: image?.base64 || null,
+              imageMimeType: image?.mimeType || null,
+              imageUrl: cloudUrl || null,
               history: historyPayload,
               enableWebSearch: get().enableWebSearch
             })

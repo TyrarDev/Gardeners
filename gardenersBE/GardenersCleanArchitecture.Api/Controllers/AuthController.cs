@@ -644,5 +644,48 @@ namespace GardenersCleanArchitecture.Api.Controllers
             if (!result.Success) return BadRequest(result);
             return Ok(result);
         }
+
+        // =====================================================================
+        // ADMIN: QUẢN LÝ KHÁCH HÀNG & PHÂN QUYỀN / KHÓA TÀI KHOẢN
+        // =====================================================================
+
+        public class AdminUserAccessDto
+        {
+            public bool? IsDisable { get; set; }
+            public string? Role { get; set; }
+        }
+
+        [HttpGet("/api/admin/users")]
+        [Infrastructure.RequirePermission("users.view")]
+        public async Task<IActionResult> GetAdminUsers(
+            [FromQuery] string? keyword = null,
+            [FromQuery] string? role = null,
+            [FromQuery] string? status = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 30)
+        {
+            return Ok(await _authService.GetAdminUsersAsync(keyword, role, status, page, pageSize));
+        }
+
+        [HttpGet("/api/admin/users/{id:guid}")]
+        [Infrastructure.RequirePermission("users.view")]
+        public async Task<IActionResult> GetAdminUserDetail(Guid id)
+        {
+            var detail = await _authService.GetAdminUserDetailAsync(id);
+            if (detail == null) return NotFound(new { message = "Không tìm thấy người dùng." });
+            return Ok(detail);
+        }
+
+        [HttpPut("/api/admin/users/{id:guid}/access")]
+        [Infrastructure.RequirePermission("users.manage")]
+        public async Task<IActionResult> UpdateAdminUserAccess(Guid id, [FromBody] AdminUserAccessDto dto)
+        {
+            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
+            Guid.TryParse(claim, out var currentAdminId);
+
+            var (success, message) = await _authService.UpdateAdminUserAccessAsync(id, currentAdminId, dto.IsDisable, dto.Role);
+            if (!success) return BadRequest(new { success = false, message });
+            return Ok(new { success = true, message });
+        }
     }
 }

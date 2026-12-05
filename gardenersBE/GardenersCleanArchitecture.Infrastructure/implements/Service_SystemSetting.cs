@@ -20,10 +20,10 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
     public class Service_SystemSetting : IService_SystemSetting
     {
         private readonly AppDbContext _context;
-        private readonly IMemoryCache _cache;
+        private readonly ICacheService _cache;
         private readonly IWebHostEnvironment _env;
         private const string SecretMask = "********";
-        private const string SettingsCacheKey = "system-settings-all";
+        private const string SettingsCacheKey = "settings:all";
         private const string ANNOUNCEMENT_KEY = "TopBarAnnouncements";
         private const string AUTH_BANNER_KEY = "AuthBannerImage";
         private const string COMPANY_INFO_KEY = "CompanyInfo";
@@ -41,7 +41,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         private static readonly DTO_CompanyInfo DefaultCompanyInfo = new();
         private static readonly DTO_ShippingConfig DefaultShippingConfig = new();
 
-        public Service_SystemSetting(AppDbContext context, IMemoryCache cache, IWebHostEnvironment env)
+        public Service_SystemSetting(AppDbContext context, ICacheService cache, IWebHostEnvironment env)
         {
             _context = context;
             _cache = cache;
@@ -50,6 +50,9 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
         public async Task<List<string>> GetAnnouncementsAsync()
         {
+            var cached = await _cache.GetAsync<List<string>>("settings:announcements");
+            if (cached != null) return cached;
+
             try
             {
                 var setting = await _context.SystemSettings
@@ -61,6 +64,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     var list = JsonSerializer.Deserialize<List<string>>(setting.Value);
                     if (list != null && list.Count > 0)
                     {
+                        await _cache.SetAsync("settings:announcements", list, TimeSpan.FromMinutes(15));
                         return list;
                     }
                 }
@@ -70,6 +74,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 // Fallback to defaults if parsing fails
             }
 
+            await _cache.SetAsync("settings:announcements", DefaultAnnouncements, TimeSpan.FromMinutes(15));
             return DefaultAnnouncements;
         }
 
@@ -186,13 +191,18 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
-            _cache.Remove(SettingsCacheKey);
+            await _cache.RemoveByPrefixAsync("settings:");
+            if (key == "AUTO_HIDE_OUT_OF_STOCK")
+            {
+                await _cache.RemoveByPrefixAsync("products:");
+            }
             return true;
         }
 
         private async Task<Dictionary<string, string>> LoadAllSettingsAsync()
         {
-            if (_cache.TryGetValue(SettingsCacheKey, out Dictionary<string, string>? cached) && cached != null)
+            var cached = await _cache.GetAsync<Dictionary<string, string>>(SettingsCacheKey);
+            if (cached != null)
                 return cached;
 
             var result = new Dictionary<string, string>(SystemSettingKeys.Defaults);
@@ -202,7 +212,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 if (r.Key != null) result[r.Key] = r.Value ?? string.Empty;
             }
 
-            _cache.Set(SettingsCacheKey, result, TimeSpan.FromSeconds(10));
+            await _cache.SetAsync(SettingsCacheKey, result, TimeSpan.FromMinutes(10));
             return result;
         }
 
@@ -218,6 +228,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 maintenanceMode = SystemSettingKeys.GetBool(s, "MAINTENANCE_MODE", false),
                 allowRegistration = SystemSettingKeys.GetBool(s, "ALLOW_REGISTRATION", true),
                 chatbotEnabled = SystemSettingKeys.GetBool(s, "CHATBOT_ENABLED", true),
+                developerModeEnabled = SystemSettingKeys.GetBool(s, "DEVELOPER_MODE_ENABLED", false),
+                announcementsEnabled = SystemSettingKeys.GetBool(s, "ANNOUNCEMENTS_ENABLED", true),
                 oauthGoogleEnabled = SystemSettingKeys.GetBool(s, "OAUTH_GOOGLE_ENABLED", true),
                 oauthFacebookEnabled = SystemSettingKeys.GetBool(s, "OAUTH_FACEBOOK_ENABLED", true),
                 oauthZaloEnabled = SystemSettingKeys.GetBool(s, "OAUTH_ZALO_ENABLED", true),
@@ -249,7 +261,15 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 autoHideOutOfStock = SystemSettingKeys.GetBool(s, "AUTO_HIDE_OUT_OF_STOCK", false),
                 cloudinaryCloudName = s.GetValueOrDefault("CLOUDINARY_CLOUD_NAME", ""),
                 cloudinaryUploadPreset = s.GetValueOrDefault("CLOUDINARY_UPLOAD_PRESET", ""),
-                cloudinaryDefaultFolder = s.GetValueOrDefault("CLOUDINARY_DEFAULT_FOLDER", "gardeners")
+                cloudinaryDefaultFolder = s.GetValueOrDefault("CLOUDINARY_DEFAULT_FOLDER", "gardeners"),
+                storeCountryCode = s.GetValueOrDefault("STORE_COUNTRY_CODE", "VN"),
+                storeTimezone = s.GetValueOrDefault("STORE_TIMEZONE", "Asia/Ho_Chi_Minh"),
+                defaultDisplayCurrency = s.GetValueOrDefault("DEFAULT_DISPLAY_CURRENCY", "vnd"),
+                allowCurrencySwitcher = SystemSettingKeys.GetBool(s, "ALLOW_CURRENCY_SWITCHER", true),
+                usdExchangeRate = SystemSettingKeys.GetNumber(s, "USD_EXCHANGE_RATE", 25500),
+                defaultLanguage = s.GetValueOrDefault("DEFAULT_LANGUAGE", "vi"),
+                allowLanguageSwitcher = SystemSettingKeys.GetBool(s, "ALLOW_LANGUAGE_SWITCHER", true),
+                languagePacksJson = s.GetValueOrDefault("LANGUAGE_PACKS_JSON", "[]")
             };
         }
 
@@ -307,6 +327,19 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 }
             }
 
+            if (values.TryGetValue("USD_EXCHANGE_RATE", out var rawRate) &&
+                (!double.TryParse(rawRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedRate) ||
+                 parsedRate < 100 || parsedRate > 1000000))
+            {
+                return AdminResponseHelper.Bad(new
+                {
+                    success = false,
+                    errorCode = "ERR_INVALID_EXCHANGE_RATE",
+                    errorName = "Tỷ giá quy đổi không hợp lệ",
+                    message = "Tỷ giá 1 USD sang VNĐ phải là số hợp lệ (từ 100 đến 1.000.000 VNĐ)."
+                });
+            }
+
             var existing = await _context.SystemSettings.Where(x => values.Keys.Contains(x.Key)).ToListAsync();
             var integrationValues = new Dictionary<string, string>();
 
@@ -322,10 +355,32 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
-            _cache.Remove(SettingsCacheKey);
+            await _cache.RemoveByPrefixAsync("settings:");
+            if (values.ContainsKey("AUTO_HIDE_OUT_OF_STOCK"))
+            {
+                await _cache.RemoveByPrefixAsync("products:");
+            }
 
             var persistedToFile = integrationValues.Count > 0 && TryPersistToAppSettings(integrationValues);
             return AdminResponseHelper.Ok(new { success = true, persistedToAppSettings = persistedToFile });
+        }
+
+        public async Task<object> GetCacheStatsAsync()
+        {
+            return await _cache.GetCacheStatsAsync();
+        }
+
+        public async Task<AdminServiceResult> ClearCacheAsync(string? prefix = null)
+        {
+            var removed = await _cache.ClearCacheAsync(prefix);
+            return AdminResponseHelper.Ok(new
+            {
+                success = true,
+                removedKeys = removed,
+                message = string.IsNullOrWhiteSpace(prefix) || prefix == "all"
+                    ? $"Đã làm mới toàn bộ Redis Cache ({removed} khóa)."
+                    : $"Đã xóa cache phân hệ '{prefix}' ({removed} khóa)."
+            });
         }
 
         public async Task<object> GetAuditLogsAsync(

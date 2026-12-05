@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Sprout,
   Mail,
@@ -34,6 +34,7 @@ type AuthTab = "login" | "register" | "forgot" | "activate";
 
 export const Auth: React.FC = () => {
   const router = useRouter();
+  const pathname = usePathname();
   const [activeTab, setActiveTab] = useState<AuthTab>("login");
   const [loading, setLoading] = useState(false);
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
@@ -44,6 +45,21 @@ export const Auth: React.FC = () => {
   const facebookEnabled = publicSettings?.oauthFacebookEnabled ?? true;
   const zaloEnabled = publicSettings?.oauthZaloEnabled ?? true;
   const hasAnySocial = googleEnabled || facebookEnabled || zaloEnabled;
+  const minPasswordLength =
+    typeof publicSettings?.minPasswordLength === "number" && publicSettings.minPasswordLength >= 6
+      ? publicSettings.minPasswordLength
+      : 8;
+  const requireStrongPassword = publicSettings?.requireStrongPassword ?? true;
+
+  const validatePasswordByPolicy = (pwd: string, fieldLabel = "Mật khẩu"): string | null => {
+    if (pwd.length < minPasswordLength) {
+      return `${fieldLabel} phải chứa ít nhất ${minPasswordLength} ký tự.`;
+    }
+    if (requireStrongPassword && (!/[A-Z]/.test(pwd) || !/[a-z]/.test(pwd) || !/\d/.test(pwd))) {
+      return `${fieldLabel} phải bao gồm ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số.`;
+    }
+    return null;
+  };
 
   // Map tabs to horizontal slider index (0: Login, 1: Register, 2: Forgot, 3: Activate)
   const getTabIndex = (tab: AuthTab): number => {
@@ -71,9 +87,18 @@ export const Auth: React.FC = () => {
   const tab3Ref = useRef<HTMLDivElement>(null);
   const [containerHeight, setContainerHeight] = useState<number | undefined>(undefined);
 
+  // Refs tự động focus ô nhập đầu tiên khi vào trang hoặc chuyển tab
+  const loginIdentifierRef = useRef<HTMLInputElement>(null);
+  const loginPasswordRef = useRef<HTMLInputElement>(null);
+  const registerNameRef = useRef<HTMLInputElement>(null);
+  const forgotEmailRef = useRef<HTMLInputElement>(null);
+  const forgotOtpRef = useRef<HTMLInputElement>(null);
+  const activateEmailRef = useRef<HTMLInputElement>(null);
+  const activateOtpRef = useRef<HTMLInputElement>(null);
+
   // Hỗ trợ đọc tab từ query param (ví dụ: /auth?tab=register)
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && (pathname === "/auth" || pathname === "/login")) {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab") as AuthTab | null;
       if (
@@ -85,11 +110,16 @@ export const Auth: React.FC = () => {
         setActiveTab(tabParam);
       }
     }
-  }, []);
+  }, [pathname]);
 
   const switchTab = (newTab: AuthTab) => {
     setActiveTab(newTab);
     setErrors({});
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", newTab);
+      window.history.replaceState(null, "", url.toString());
+    } catch {}
   };
 
   // ==========================================
@@ -119,6 +149,49 @@ export const Auth: React.FC = () => {
   const [forgotNewPassword, setForgotNewPassword] = useState("");
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState("");
   const [forgotRevokeOthers, setForgotRevokeOthers] = useState(true);
+
+  // Tự động đặt con trỏ (autofocus) vào ô nhập đầu tiên của từng màn hình/bước
+  useEffect(() => {
+    if (pathname && pathname !== "/auth" && pathname !== "/login") return;
+
+    const focusActiveInput = () => {
+      let target: HTMLInputElement | null = null;
+      if (activeTab === "login") {
+        target = loginIdentifierRef.current?.value
+          ? loginPasswordRef.current
+          : loginIdentifierRef.current;
+      } else if (activeTab === "register") {
+        target = registerNameRef.current;
+      } else if (activeTab === "forgot") {
+        target = forgotStep === 1 ? forgotEmailRef.current : forgotOtpRef.current;
+      } else if (activeTab === "activate") {
+        target = activateEmailRef.current?.value
+          ? activateOtpRef.current
+          : activateEmailRef.current;
+      }
+
+      const activeEl = document.activeElement;
+      const alreadyInsideForm =
+        target &&
+        (activeEl === target ||
+          (activeEl instanceof HTMLInputElement && Boolean(target.form?.contains(activeEl))));
+
+      if (target && !alreadyInsideForm) {
+        target.focus({ preventScroll: true });
+      }
+      if (containerRef.current) {
+        containerRef.current.scrollLeft = 0;
+      }
+    };
+
+    const rafId = requestAnimationFrame(focusActiveInput);
+    const timerId = setTimeout(focusActiveInput, 120);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(timerId);
+    };
+  }, [activeTab, forgotStep, pathname]);
 
   // Use centralized Zustand Auth Store for all API operations
   const {
@@ -293,8 +366,9 @@ export const Auth: React.FC = () => {
 
     if (!regPassword) {
       newErrors.regPassword = "Vui lòng nhập mật khẩu.";
-    } else if (regPassword.length < 6) {
-      newErrors.regPassword = "Mật khẩu phải chứa ít nhất 6 ký tự.";
+    } else {
+      const pwdErr = validatePasswordByPolicy(regPassword, "Mật khẩu");
+      if (pwdErr) newErrors.regPassword = pwdErr;
     }
 
     if (!regConfirmPassword) {
@@ -451,8 +525,9 @@ export const Auth: React.FC = () => {
     }
     if (!forgotNewPassword) {
       newErrors.forgotNewPassword = "Vui lòng nhập mật khẩu mới.";
-    } else if (forgotNewPassword.length < 6) {
-      newErrors.forgotNewPassword = "Mật khẩu mới phải có ít nhất 6 ký tự.";
+    } else {
+      const pwdErr = validatePasswordByPolicy(forgotNewPassword, "Mật khẩu mới");
+      if (pwdErr) newErrors.forgotNewPassword = pwdErr;
     }
     if (forgotNewPassword !== forgotConfirmPassword) {
       newErrors.forgotConfirmPassword = "Mật khẩu xác nhận không trùng khớp.";
@@ -815,6 +890,7 @@ export const Auth: React.FC = () => {
               {/* Form */}
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <Input
+                  ref={loginIdentifierRef}
                   autoFocus={tabIndex === 0}
                   label="Email hoặc số điện thoại"
                   placeholder="name@example.com hoặc 0912345678"
@@ -829,6 +905,7 @@ export const Auth: React.FC = () => {
                 />
 
                 <Input
+                  ref={loginPasswordRef}
                   label="Mật khẩu"
                   placeholder="Nhập mật khẩu tài khoản"
                   isPassword
@@ -1031,6 +1108,7 @@ export const Auth: React.FC = () => {
               {/* Form with all fields checked */}
               <form onSubmit={handleRegisterSubmit} className="space-y-3.5 pt-3">
                 <Input
+                  ref={registerNameRef}
                   autoFocus={tabIndex === 1}
                   label="Họ và tên"
                   placeholder="Ví dụ: Nguyễn Văn An"
@@ -1077,7 +1155,7 @@ export const Auth: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <Input
                     label="Mật khẩu"
-                    placeholder="Tối thiểu 6 ký tự"
+                    placeholder={`Tối thiểu ${minPasswordLength} ký tự`}
                     isPassword
                     value={regPassword}
                     onChange={(e) => {
@@ -1174,6 +1252,7 @@ export const Auth: React.FC = () => {
               {forgotStep === 1 ? (
                 <form onSubmit={handleForgotStep1Submit} className="space-y-4">
                   <Input
+                    ref={forgotEmailRef}
                     autoFocus={tabIndex === 2 && forgotStep === 1}
                     label="Địa chỉ email tài khoản"
                     placeholder="name@example.com"
@@ -1225,6 +1304,7 @@ export const Auth: React.FC = () => {
               ) : (
                 <form onSubmit={handleForgotStep2Submit} className="space-y-3.5">
                   <Input
+                    ref={forgotOtpRef}
                     label="Mã xác thực OTP (6 chữ số)"
                     placeholder="Ví dụ: 123456"
                     value={forgotCode}
@@ -1239,7 +1319,7 @@ export const Auth: React.FC = () => {
 
                   <Input
                     label="Mật khẩu mới"
-                    placeholder="Tối thiểu 6 ký tự"
+                    placeholder={`Tối thiểu ${minPasswordLength} ký tự`}
                     isPassword
                     value={forgotNewPassword}
                     onChange={(e) => {
@@ -1325,6 +1405,7 @@ export const Auth: React.FC = () => {
 
               <form onSubmit={handleActivateSubmit} className="space-y-4">
                 <Input
+                  ref={activateEmailRef}
                   label="Địa chỉ Email"
                   value={actEmail}
                   onChange={(e) => {
@@ -1337,6 +1418,7 @@ export const Auth: React.FC = () => {
                 />
 
                 <Input
+                  ref={activateOtpRef}
                   label="Mã xác thực OTP (6 chữ số)"
                   placeholder="123456"
                   maxLength={6}

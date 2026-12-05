@@ -26,10 +26,13 @@ import {
   SlidersHorizontal,
   BookmarkCheck,
   ZapOff,
+  Languages,
 } from "lucide-react";
 import { useSettingsModalStore } from "@/stores/useSettingsModalStore";
 import { useCartStore } from "@/stores/useCartStore";
 import { useSearchHistoryStore } from "@/stores/useSearchHistoryStore";
+import { useCurrencyStore } from "@/stores/useCurrencyStore";
+import { useLiveLanguage } from "@/stores/useLanguageStore";
 import {
   saveAndApplyTheme,
   readStoredTheme,
@@ -38,6 +41,8 @@ import {
   THEME_COLORS,
 } from "@/lib/theme";
 import { toast } from "@/components/ui/Toast";
+import { Checkbox } from "@/components/ui/Checkbox";
+import ConfirmActionModal from "@/components/modals/ConfirmActionModal";
 
 type SettingSection = "all" | "appearance" | "shopping" | "interaction" | "storage";
 
@@ -47,6 +52,7 @@ export default function UserSettingsModal() {
   const { searches, clearSearches } = useSearchHistoryStore();
 
   const [activeSection, setActiveSection] = useState<SettingSection>("all");
+  const [isResetModalOpen, setIsResetModalOpen] = useState<boolean>(false);
 
   // 1. Theme & Appearance
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
@@ -58,7 +64,20 @@ export default function UserSettingsModal() {
   const [autoApplyVoucher, setAutoApplyVoucher] = useState<boolean>(true);
   const [rememberCheckoutInfo, setRememberCheckoutInfo] = useState<boolean>(true);
   const [saveRecentlyViewed, setSaveRecentlyViewed] = useState<boolean>(true);
-  const [currency, setCurrency] = useState<"vnd" | "usd">("vnd");
+  const {
+    currency,
+    usdExchangeRate,
+    allowCurrencySwitcher,
+    setCurrency,
+    hydrateCurrency,
+  } = useCurrencyStore();
+  const {
+    language,
+    allowLanguageSwitcher,
+    enabledPacks,
+    setLanguage,
+    hydrateLanguage,
+  } = useLiveLanguage();
 
   // 3. Search & Interaction
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -98,8 +117,8 @@ export default function UserSettingsModal() {
     const saveViewed = localStorage.getItem("gardeners_save_recently_viewed");
     if (saveViewed !== null) setSaveRecentlyViewed(saveViewed === "true");
 
-    const cur = localStorage.getItem("gardeners_currency");
-    if (cur === "usd" || cur === "vnd") setCurrency(cur);
+    hydrateCurrency();
+    hydrateLanguage();
 
     // Interaction
     const sound = localStorage.getItem("gardeners_sound_enabled");
@@ -196,9 +215,24 @@ export default function UserSettingsModal() {
 
   // Đổi loại tiền tệ hiển thị
   const handleCurrencyChange = (cur: "vnd" | "usd") => {
-    setCurrency(cur);
-    localStorage.setItem("gardeners_currency", cur);
-    toast.success("Tiền tệ hiển thị", cur === "vnd" ? "Hiển thị giá chuẩn Việt Nam Đồng (₫)" : "Hiển thị giá tham khảo USD ($)");
+    setCurrency(cur, true);
+    toast.success(
+      "Tiền tệ hiển thị",
+      cur === "vnd"
+        ? "Đã chuyển tức thì về hiển thị giá chuẩn Việt Nam Đồng (₫)"
+        : `Đã chuyển tức thì sang USD ($ • 1 USD ≈ ${Math.round(usdExchangeRate).toLocaleString("vi-VN")}₫)`
+    );
+  };
+
+  // Đổi ngôn ngữ giao diện Website tức thì
+  const handleLanguageChange = (code: string, label: string) => {
+    setLanguage(code, true);
+    toast.success(
+      "Ngôn ngữ hiển thị",
+      code === "vi"
+        ? "Đã chuyển giao diện về Tiếng Việt (mặc định)"
+        : `Đã chuyển tức thì ngôn ngữ Website sang ${label}`
+    );
   };
 
   // Toggle Auto-Apply Voucher
@@ -273,56 +307,63 @@ export default function UserSettingsModal() {
 
   // Đặt lại toàn bộ dữ liệu web
   const handleResetAllData = () => {
-    if (
-      confirm(
-        "Bạn có chắc chắn muốn xóa tất cả dữ liệu web tạm thời (giỏ hàng, lịch sử tìm kiếm, sản phẩm đã xem, cache) và đặt lại giao diện mặc định?"
-      )
-    ) {
-      clearCart();
-      clearSearches();
-      localStorage.removeItem("gardeners_cart");
-      localStorage.removeItem("gardeners_recent_searches");
-      localStorage.removeItem("gardeners_recently_viewed");
-      localStorage.removeItem("gardeners_compare_products");
-      localStorage.removeItem("gardeners_sound_enabled");
-      localStorage.removeItem("gardeners_autosuggest_enabled");
-      localStorage.removeItem("gardeners_save_search_history");
-      localStorage.removeItem("gardeners_auto_apply_voucher");
-      localStorage.removeItem("gardeners_remember_checkout_info");
-      localStorage.removeItem("gardeners_save_recently_viewed");
-      localStorage.removeItem("gardeners_font_size");
-      localStorage.removeItem("gardeners_reduce_motion");
-      localStorage.removeItem("gardeners_currency");
+    setIsResetModalOpen(true);
+  };
 
-      document.documentElement.style.fontSize = "";
-      document.documentElement.removeAttribute("data-reduce-motion");
-      saveAndApplyTheme("emerald", "system");
+  const confirmResetAllData = () => {
+    clearCart();
+    clearSearches();
+    localStorage.removeItem("gardeners_cart");
+    localStorage.removeItem("gardeners_recent_searches");
+    localStorage.removeItem("gardeners_recently_viewed");
+    localStorage.removeItem("gardeners_compare_products");
+    localStorage.removeItem("gardeners_sound_enabled");
+    localStorage.removeItem("gardeners_autosuggest_enabled");
+    localStorage.removeItem("gardeners_save_search_history");
+    localStorage.removeItem("gardeners_auto_apply_voucher");
+    localStorage.removeItem("gardeners_remember_checkout_info");
+    localStorage.removeItem("gardeners_save_recently_viewed");
+    localStorage.removeItem("gardeners_font_size");
+    localStorage.removeItem("gardeners_reduce_motion");
+    localStorage.removeItem("gardeners_currency");
+    localStorage.removeItem("gardeners_currency_user_chosen");
+    localStorage.removeItem("gardeners_language");
+    localStorage.removeItem("gardeners_language_user_chosen");
 
-      setThemeMode("system");
-      setThemeColor("emerald");
-      setFontSize("normal");
-      setReduceMotion(false);
-      setCurrency("vnd");
-      setAutoApplyVoucher(true);
-      setRememberCheckoutInfo(true);
-      setSaveRecentlyViewed(true);
-      setSoundEnabled(true);
-      setAutosuggestEnabled(true);
-      setSaveSearchHistory(true);
-      setRecentlyViewedCount(0);
-      setCompareCount(0);
+    document.documentElement.style.fontSize = "";
+    document.documentElement.removeAttribute("data-reduce-motion");
+    saveAndApplyTheme("emerald", "system");
 
-      toast.success("Đã đặt lại dữ liệu", "Hệ thống đã dọn sạch toàn bộ bộ nhớ tạm trên trình duyệt.");
-      setTimeout(() => {
-        closeSettings();
-      }, 500);
-    }
+    setThemeMode("system");
+    setThemeColor("emerald");
+    setFontSize("normal");
+    setReduceMotion(false);
+    setCurrency("vnd");
+    setLanguage("vi", false);
+    setAutoApplyVoucher(true);
+    setRememberCheckoutInfo(true);
+    setSaveRecentlyViewed(true);
+    setSoundEnabled(true);
+    setAutosuggestEnabled(true);
+    setSaveSearchHistory(true);
+    setRecentlyViewedCount(0);
+    setCompareCount(0);
+    setIsResetModalOpen(false);
+
+    toast.success("Đã đặt lại dữ liệu", "Hệ thống đã dọn sạch toàn bộ bộ nhớ tạm trên trình duyệt.");
+    setTimeout(() => {
+      closeSettings();
+    }, 500);
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none">
+    <>
+      <AnimatePresence>
+        {isOpen && (
+          <div
+            key="user-settings-modal"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none"
+          >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -340,7 +381,7 @@ export default function UserSettingsModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 15 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-3xl shadow-2xl z-10 flex flex-col overflow-hidden"
+            className="relative w-full max-w-3xl max-h-[90vh] bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-3xl shadow-2xl z-10 flex flex-col overflow-hidden"
           >
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-zinc-100 dark:border-zinc-800 shrink-0 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md">
@@ -370,7 +411,7 @@ export default function UserSettingsModal() {
               </div>
 
               {/* Segmented Filter Pills */}
-              <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 overflow-x-auto scrollbar-none">
+              <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setActiveSection("all")}
@@ -434,7 +475,7 @@ export default function UserSettingsModal() {
             </div>
 
             {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto thin-scrollbar p-6 space-y-6">
               {/* 1. GIAO DIỆN & TRỢ NĂNG */}
               {(activeSection === "all" || activeSection === "appearance") && (
                 <div className="space-y-4">
@@ -519,7 +560,7 @@ export default function UserSettingsModal() {
                   </div>
 
                   {/* Cỡ chữ hiển thị */}
-                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                         <Type className="w-4 h-4" />
@@ -533,11 +574,11 @@ export default function UserSettingsModal() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 bg-zinc-200/70 dark:bg-zinc-700/60 p-1 rounded-xl">
+                    <div className="flex items-center gap-1.5 bg-zinc-200/70 dark:bg-zinc-700/60 p-1 rounded-xl shrink-0">
                       <button
                         type="button"
                         onClick={() => handleFontSizeChange("normal")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                           fontSize === "normal"
                             ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
                             : "text-zinc-600 dark:text-zinc-300"
@@ -548,7 +589,7 @@ export default function UserSettingsModal() {
                       <button
                         type="button"
                         onClick={() => handleFontSizeChange("large")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                           fontSize === "large"
                             ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
                             : "text-zinc-600 dark:text-zinc-300"
@@ -560,7 +601,7 @@ export default function UserSettingsModal() {
                   </div>
 
                   {/* Giảm chuyển động (Reduce motion) */}
-                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                         <ZapOff className="w-4 h-4" />
@@ -574,13 +615,67 @@ export default function UserSettingsModal() {
                         </p>
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="md"
                       checked={reduceMotion}
                       onChange={(e) => handleToggleReduceMotion(e.target.checked)}
-                      className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      containerClassName="shrink-0"
+                      aria-label="Giảm hiệu ứng động"
                     />
                   </div>
+
+                  {/* Ngôn ngữ hiển thị Website */}
+                  {allowLanguageSwitcher && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <Languages className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-zinc-800 dark:text-zinc-100">
+                            Ngôn ngữ hiển thị
+                          </p>
+                          <p className="text-[11px] text-zinc-400">
+                            {enabledPacks.length > 0
+                              ? "Chuyển đổi ngôn ngữ tức thì trên toàn bộ Website"
+                              : "Tiếng Việt (Quản trị viên có thể nạp thêm ngôn ngữ trong Cài đặt hệ thống)"}
+                          </p>
+                        </div>
+                      </div>
+                      <div
+                        data-no-i18n="true"
+                        className="flex flex-wrap items-center gap-1.5 bg-zinc-200/70 dark:bg-zinc-700/60 p-1 rounded-xl shrink-0"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleLanguageChange("vi", "Tiếng Việt")}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                            language === "vi"
+                              ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
+                              : "text-zinc-600 dark:text-zinc-300"
+                          }`}
+                        >
+                          🇻🇳 Tiếng Việt
+                        </button>
+                        {enabledPacks.map((pack) => (
+                          <button
+                            key={pack.code}
+                            type="button"
+                            onClick={() =>
+                              handleLanguageChange(pack.code, `${pack.flag} ${pack.name}`)
+                            }
+                            className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                              language === pack.code
+                                ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
+                                : "text-zinc-600 dark:text-zinc-300"
+                            }`}
+                          >
+                            {pack.flag} {pack.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -595,7 +690,7 @@ export default function UserSettingsModal() {
                   </div>
 
                   {/* Tự động áp dụng voucher tốt nhất */}
-                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <Sparkles className="w-4 h-4" />
@@ -609,16 +704,17 @@ export default function UserSettingsModal() {
                         </p>
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="md"
                       checked={autoApplyVoucher}
                       onChange={(e) => handleToggleAutoApplyVoucher(e.target.checked)}
-                      className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      containerClassName="shrink-0"
+                      aria-label="Tự động gợi ý và áp dụng mã giảm giá tốt nhất"
                     />
                   </div>
 
                   {/* Ghi nhớ thông tin giao hàng */}
-                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                         <BookmarkCheck className="w-4 h-4" />
@@ -632,16 +728,17 @@ export default function UserSettingsModal() {
                         </p>
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="md"
                       checked={rememberCheckoutInfo}
                       onChange={(e) => handleToggleRememberCheckout(e.target.checked)}
-                      className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      containerClassName="shrink-0"
+                      aria-label="Ghi nhớ địa chỉ và thông tin nhận hàng"
                     />
                   </div>
 
                   {/* Lưu danh sách sản phẩm đã xem */}
-                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                  <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
                         <Eye className="w-4 h-4" />
@@ -655,54 +752,57 @@ export default function UserSettingsModal() {
                         </p>
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="md"
                       checked={saveRecentlyViewed}
                       onChange={(e) => handleToggleSaveRecentlyViewed(e.target.checked)}
-                      className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      containerClassName="shrink-0"
+                      aria-label="Lưu danh sách cây cảnh và vật tư đã xem"
                     />
                   </div>
 
                   {/* Đơn vị tiền tệ hiển thị */}
-                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                        <Coins className="w-4 h-4" />
+                  {allowCurrencySwitcher && (
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                          <Coins className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-zinc-800 dark:text-zinc-100">
+                            Đơn vị tiền tệ tham khảo
+                          </p>
+                          <p className="text-[11px] text-zinc-400">
+                            1 USD ≈ {Math.round(usdExchangeRate).toLocaleString("vi-VN")}₫ • Đổi tức thì không cần tải lại trang
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-zinc-800 dark:text-zinc-100">
-                          Đơn vị tiền tệ tham khảo
-                        </p>
-                        <p className="text-[11px] text-zinc-400">
-                          Đơn vị hiển thị giá tiền sản phẩm (Thanh toán thực tế qua cổng VNĐ)
-                        </p>
+                      <div className="flex items-center gap-1.5 bg-zinc-200/70 dark:bg-zinc-700/60 p-1 rounded-xl shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCurrencyChange("vnd")}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                            currency === "vnd"
+                              ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
+                              : "text-zinc-600 dark:text-zinc-300"
+                          }`}
+                        >
+                          VNĐ (₫)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCurrencyChange("usd")}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                            currency === "usd"
+                              ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
+                              : "text-zinc-600 dark:text-zinc-300"
+                          }`}
+                        >
+                          USD ($)
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 bg-zinc-200/70 dark:bg-zinc-700/60 p-1 rounded-xl">
-                      <button
-                        type="button"
-                        onClick={() => handleCurrencyChange("vnd")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          currency === "vnd"
-                            ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
-                            : "text-zinc-600 dark:text-zinc-300"
-                        }`}
-                      >
-                        VNĐ (₫)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCurrencyChange("usd")}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          currency === "usd"
-                            ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-xs"
-                            : "text-zinc-600 dark:text-zinc-300"
-                        }`}
-                      >
-                        USD ($)
-                      </button>
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
@@ -718,9 +818,9 @@ export default function UserSettingsModal() {
 
                   <div className="space-y-2.5">
                     {/* Âm thanh phản hồi */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
                           {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                         </div>
                         <div>
@@ -732,18 +832,19 @@ export default function UserSettingsModal() {
                           </p>
                         </div>
                       </div>
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="md"
                         checked={soundEnabled}
                         onChange={(e) => handleToggleSound(e.target.checked)}
-                        className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                        containerClassName="shrink-0"
+                        aria-label="Hiệu ứng âm thanh khi thao tác"
                       />
                     </div>
 
                     {/* Tự động gợi ý từ khóa khi tìm kiếm */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                           <Search className="w-4 h-4" />
                         </div>
                         <div>
@@ -755,18 +856,19 @@ export default function UserSettingsModal() {
                           </p>
                         </div>
                       </div>
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="md"
                         checked={autosuggestEnabled}
                         onChange={(e) => handleToggleAutosuggest(e.target.checked)}
-                        className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                        containerClassName="shrink-0"
+                        aria-label="Tự động gợi ý từ khóa khi gõ tìm kiếm"
                       />
                     </div>
 
                     {/* Tự động lưu lịch sử tìm kiếm gần đây */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                           <History className="w-4 h-4" />
                         </div>
                         <div>
@@ -778,11 +880,12 @@ export default function UserSettingsModal() {
                           </p>
                         </div>
                       </div>
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="md"
                         checked={saveSearchHistory}
                         onChange={(e) => handleToggleSaveSearch(e.target.checked)}
-                        className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                        containerClassName="shrink-0"
+                        aria-label="Lưu lịch sử tìm kiếm gần đây"
                       />
                     </div>
                   </div>
@@ -801,9 +904,9 @@ export default function UserSettingsModal() {
 
                   <div className="space-y-2.5">
                     {/* Xóa giỏ hàng */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                           <ShoppingCart className="w-4 h-4" />
                         </div>
                         <div>
@@ -819,16 +922,16 @@ export default function UserSettingsModal() {
                         type="button"
                         onClick={handleClearCart}
                         disabled={cartItems.length === 0}
-                        className="px-3 py-1.5 rounded-xl border border-rose-300 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 rounded-xl border border-rose-300 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold whitespace-nowrap shrink-0 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Xóa giỏ hàng
                       </button>
                     </div>
 
                     {/* Xóa lịch sử tìm kiếm */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                           <History className="w-4 h-4" />
                         </div>
                         <div>
@@ -844,16 +947,16 @@ export default function UserSettingsModal() {
                         type="button"
                         onClick={handleClearSearchHistory}
                         disabled={searches.length === 0}
-                        className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold whitespace-nowrap shrink-0 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Xóa lịch sử
                       </button>
                     </div>
 
                     {/* Xóa sản phẩm đã xem gần đây */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
                           <Eye className="w-4 h-4" />
                         </div>
                         <div>
@@ -869,16 +972,16 @@ export default function UserSettingsModal() {
                         type="button"
                         onClick={handleClearRecentlyViewed}
                         disabled={recentlyViewedCount === 0}
-                        className="px-3 py-1.5 rounded-xl border border-teal-300 dark:border-teal-900/60 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 rounded-xl border border-teal-300 dark:border-teal-900/60 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-xs font-bold whitespace-nowrap shrink-0 hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Xóa cache xem
                       </button>
                     </div>
 
                     {/* Xóa bảng so sánh sản phẩm */}
-                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
+                    <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-700/70">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-950 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                           <SlidersHorizontal className="w-4 h-4" />
                         </div>
                         <div>
@@ -894,7 +997,7 @@ export default function UserSettingsModal() {
                         type="button"
                         onClick={handleClearCompare}
                         disabled={compareCount === 0}
-                        className="px-3 py-1.5 rounded-xl border border-purple-300 dark:border-purple-900/60 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3 py-1.5 rounded-xl border border-purple-300 dark:border-purple-900/60 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-xs font-bold whitespace-nowrap shrink-0 hover:bg-purple-100 dark:hover:bg-purple-900/60 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Xóa so sánh
                       </button>
@@ -936,6 +1039,17 @@ export default function UserSettingsModal() {
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+
+      <ConfirmActionModal
+        isOpen={isResetModalOpen}
+        onClose={() => setIsResetModalOpen(false)}
+        onConfirm={confirmResetAllData}
+        title="Đặt lại toàn bộ dữ liệu web?"
+        description="Toàn bộ dữ liệu tạm trên trình duyệt (giỏ hàng, lịch sử tìm kiếm, sản phẩm đã xem, bảng so sánh) sẽ được xóa và giao diện trở về mặc định."
+        confirmText="Đặt lại ngay"
+        cancelText="Hủy bỏ"
+      />
+    </>
   );
 }

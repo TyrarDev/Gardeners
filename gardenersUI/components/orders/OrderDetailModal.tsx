@@ -10,17 +10,22 @@ import {
   Truck,
   Clock,
   RotateCcw,
+  Undo2,
   Copy,
   ShieldCheck,
+  Printer,
 } from "lucide-react";
 import { OrderItem } from "@/types";
-import { getOrderStatusBadge } from "./OrderCard";
+import { cleanOrderProductName, cleanOrderSummary, getOrderStatusBadge } from "./OrderCard";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 import { toast } from "@/components/ui/Toast";
+import { printCustomerInvoice } from "@/lib/invoicePrint";
 
 export interface OrderDetailModalProps {
   order: OrderItem | null;
   onClose: () => void;
   onReorder: (order: OrderItem) => void;
+  onReturnRefund: (order: OrderItem) => void;
 }
 
 const TIMELINE_STEPS = [
@@ -34,13 +39,15 @@ export default function OrderDetailModal({
   order,
   onClose,
   onReorder,
+  onReturnRefund,
 }: OrderDetailModalProps) {
+  const formatPrice = useFormatPrice();
   if (!order) return null;
 
   const badge = getOrderStatusBadge(order.orderStatus);
 
   const activeStepIndex =
-    badge.key === "COMPLETED"
+    badge.key === "COMPLETED" || badge.key === "RETURN_REFUND"
       ? 3
       : badge.key === "SHIPPING"
       ? 2
@@ -211,12 +218,12 @@ export default function OrderDetailModal({
                           item.imageUrl ||
                           "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300&auto=format&fit=crop&q=80"
                         }
-                        alt={item.productName}
+                        alt={cleanOrderProductName(item.productName)}
                         className="w-12 h-12 aspect-square object-cover rounded-xl border border-zinc-200 dark:border-zinc-700 shrink-0"
                       />
                       <div className="min-w-0">
                         <p className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                          {item.productName}
+                          {cleanOrderProductName(item.productName)}
                         </p>
                         <p className="text-[11px] text-zinc-500">
                           {item.variantName} • x{item.quantity}
@@ -224,13 +231,13 @@ export default function OrderDetailModal({
                       </div>
                     </div>
                     <span className="text-xs sm:text-sm font-extrabold text-zinc-900 dark:text-zinc-100 shrink-0">
-                      {(item.unitPrice * item.quantity).toLocaleString("vi-VN")}₫
+                      {formatPrice(item.unitPrice * item.quantity)}
                     </span>
                   </div>
                 ))
               ) : (
                 <div className="py-3 text-xs text-zinc-700 dark:text-zinc-300 font-semibold">
-                  {order.itemsSummary}
+                  {cleanOrderSummary(order.itemsSummary)}
                 </div>
               )}
             </div>
@@ -240,53 +247,108 @@ export default function OrderDetailModal({
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-zinc-200/70 dark:border-zinc-800 space-y-2 text-xs">
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <span>Tạm tính tiền hàng</span>
-              <span className="font-semibold">{subtotal.toLocaleString("vi-VN")}₫</span>
+              <span className="font-semibold">{formatPrice(subtotal)}</span>
             </div>
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <span>Phí vận chuyển chuyên dụng</span>
               <span className="font-semibold">
                 {order.shipFee === 0
                   ? "Miễn phí"
-                  : `${(order.shipFee || 0).toLocaleString("vi-VN")}₫`}
+                  : formatPrice(order.shipFee || 0)}
               </span>
             </div>
             {(order.discount || 0) > 0 && (
               <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                 <span>Voucher giảm giá Gardeners</span>
                 <span className="font-bold">
-                  -{(order.discount || 0).toLocaleString("vi-VN")}₫
+                  -{formatPrice(order.discount || 0)}
                 </span>
               </div>
             )}
             <div className="pt-2 border-t border-zinc-200 dark:border-zinc-700 flex justify-between items-center text-sm font-black text-zinc-900 dark:text-zinc-100">
               <span>Tổng thanh toán</span>
               <span className="text-base text-emerald-600 dark:text-emerald-400">
-                {order.totalAmount.toLocaleString("vi-VN")}₫
+                {formatPrice(order.totalAmount)}
               </span>
             </div>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-end gap-2.5 bg-slate-50/60 dark:bg-zinc-900 shrink-0">
+        <div className="px-5 py-3.5 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/60 dark:bg-zinc-900 shrink-0">
           <button
             type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-200/70 hover:bg-zinc-300/70 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+            onClick={() =>
+              printCustomerInvoice({
+                orderCode: order.orderCode,
+                createdAt: order.createOrder,
+                shippingAddress: order.shipAddress,
+                paymentMethod: order.paymentMethod,
+                paymentStatus: order.paymentStatus,
+                orderStatus: order.orderStatus,
+                shipFee: order.shipFee,
+                discount: order.discount,
+                totalAmount: order.totalAmount,
+                items:
+                  order.items && order.items.length > 0
+                    ? order.items.map((it) => ({
+                        productName: cleanOrderProductName(it.productName),
+                        variantName: it.variantName,
+                        quantity: it.quantity,
+                        unitPrice: it.unitPrice,
+                        totalPrice: it.unitPrice * it.quantity,
+                      }))
+                    : [
+                        {
+                          productName: cleanOrderSummary(order.itemsSummary) || "Vật tư nông nghiệp",
+                          quantity: 1,
+                          unitPrice: order.totalAmount,
+                          totalPrice: order.totalAmount,
+                        },
+                      ],
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer"
           >
-            Đóng
+            <Printer className="w-3.5 h-3.5" />
+            <span>Tải hóa đơn PDF / In biên nhận</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onReorder(order);
-              onClose();
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Mua lại toàn bộ đơn</span>
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-zinc-200/70 hover:bg-zinc-300/70 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+            >
+              Đóng
+            </button>
+            {badge.key === "COMPLETED" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onReturnRefund(order);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 transition-colors cursor-pointer"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  <span>Trả hàng / Hoàn tiền</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReorder(order);
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Mua lại toàn bộ đơn</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

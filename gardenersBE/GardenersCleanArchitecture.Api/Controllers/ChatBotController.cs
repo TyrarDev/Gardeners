@@ -23,9 +23,9 @@ namespace GardenersCleanArchitecture.Api.Controllers
         [HttpPost("ask")]
         public async Task<ActionResult<DTO_ChatBotResponse>> Ask([FromBody] DTO_ChatBotRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
+            if (string.IsNullOrWhiteSpace(request.Message) && string.IsNullOrWhiteSpace(request.ImageBase64))
             {
-                return BadRequest(new { message = "Nội dung câu hỏi không được để trống." });
+                return BadRequest(new { message = "Nội dung câu hỏi hoặc hình ảnh không được để trống." });
             }
 
             var response = await _serviceChatBot.ProcessMessageAsync(request, GetCurrentUserId(), GetClientIp());
@@ -35,10 +35,10 @@ namespace GardenersCleanArchitecture.Api.Controllers
         [HttpPost("ask-stream")]
         public async Task AskStream([FromBody] DTO_ChatBotRequest request, System.Threading.CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
+            if (string.IsNullOrWhiteSpace(request.Message) && string.IsNullOrWhiteSpace(request.ImageBase64))
             {
                 Response.StatusCode = 400;
-                await Response.WriteAsync("Nội dung câu hỏi không được để trống.", cancellationToken);
+                await Response.WriteAsync("Nội dung câu hỏi hoặc hình ảnh không được để trống.", cancellationToken);
                 return;
             }
 
@@ -89,7 +89,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/chatbot/sessions")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("conversations.view")]
         public async Task<IActionResult> GetAdminSessions(
             [FromQuery] string? keyword = null,
             [FromQuery] int page = 1,
@@ -100,7 +100,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/chatbot/sessions/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("conversations.view")]
         public async Task<IActionResult> GetAdminSessionDetail(Guid id)
         {
             var detail = await _serviceChatBot.GetAdminChatSessionDetailAsync(id);
@@ -109,7 +109,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpDelete("/api/admin/chatbot/sessions/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("conversations.manage")]
         public async Task<IActionResult> DeleteAdminSession(Guid id)
         {
             var deleted = await _serviceChatBot.DeleteAdminChatSessionAsync(id);

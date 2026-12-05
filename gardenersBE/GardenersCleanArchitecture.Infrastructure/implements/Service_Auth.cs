@@ -35,12 +35,39 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         private static readonly ConcurrentDictionary<string, (int FailedAttempts, DateTime? LockoutUntil)> _loginAttempts = new();
 
         private readonly IService_DeviceSession _deviceSessionService;
+        private readonly IService_Role? _roleService;
+        private readonly ICacheService? _cache;
 
-        public Service_Auth(AppDbContext context, IConfiguration configuration, IService_DeviceSession deviceSessionService)
+        public Service_Auth(
+            AppDbContext context,
+            IConfiguration configuration,
+            IService_DeviceSession deviceSessionService,
+            IService_Role? roleService = null,
+            ICacheService? cache = null)
         {
             _context = context;
             _configuration = configuration;
             _deviceSessionService = deviceSessionService;
+            _roleService = roleService;
+            _cache = cache;
+        }
+
+        private async Task<DTO_UserProfile> EnrichRoleAccessAsync(DTO_UserProfile profile)
+        {
+            if (_roleService != null)
+            {
+                var access = await _roleService.GetAccessByRoleNameAsync(profile.Role);
+                profile.RoleDisplayName = access.DisplayName;
+                profile.CanAccessAdmin = access.CanAccessAdmin;
+                profile.Permissions = access.Permissions;
+            }
+            else if (string.Equals(profile.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                profile.RoleDisplayName = "Quản trị viên (Toàn quyền)";
+                profile.CanAccessAdmin = true;
+                profile.Permissions = new List<string> { "*" };
+            }
+            return profile;
         }
 
         private async Task<string> GetSettingValueAsync(string key, string fallback)
@@ -173,7 +200,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 {
                     if (request.Password == "admin" || request.Password == "admin123" || request.Password == "Admin@123" || request.Password == "123456")
                     {
-                        var adminUser = new DTO_UserProfile
+                        var adminUser = await EnrichRoleAccessAsync(new DTO_UserProfile
                         {
                             Id = GardenersCleanArchitecture.Domain.Common.UuidV7.CreateDeterministic("User_Admin"),
                             FullName = "Quản trị viên Gardeners",
@@ -181,7 +208,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                             PhoneNumber = "0901234567",
                             Role = "Admin",
                             IsEmailVerified = true
-                        };
+                        });
                         return new DTO_AuthResult
                         {
                             Success = true,
@@ -264,7 +291,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 };
             }
 
-            var userProfile = new DTO_UserProfile
+            var userProfile = await EnrichRoleAccessAsync(new DTO_UserProfile
             {
                 Id = user.Id,
                 FullName = user.FullName ?? "Thành viên",
@@ -273,7 +300,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 Role = user.Role?.RoleName ?? "Customer",
                 AvatarUrl = user.Avatar,
                 IsEmailVerified = user.IsActive
-            };
+            });
 
             return new DTO_AuthResult
             {
@@ -383,7 +410,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _activationCodes.TryRemove(email, out _);
 
-            var profile = new DTO_UserProfile
+            var profile = await EnrichRoleAccessAsync(new DTO_UserProfile
             {
                 Id = user?.Id ?? Guid.NewGuid(),
                 FullName = user?.FullName ?? "Thành viên",
@@ -391,7 +418,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 PhoneNumber = user?.Phone ?? "",
                 Role = user?.Role?.RoleName ?? "Customer",
                 IsEmailVerified = true
-            };
+            });
 
             return new DTO_AuthResult
             {
@@ -586,7 +613,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     };
                 }
 
-                var profile = new DTO_UserProfile
+                var profile = await EnrichRoleAccessAsync(new DTO_UserProfile
                 {
                     Id = passkeyUser.Id,
                     FullName = passkeyUser.FullName ?? "Thành viên",
@@ -596,7 +623,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     AvatarUrl = passkeyUser.Avatar,
                     IsEmailVerified = true,
                     TwoStep = passkeyUser.TwoStep
-                };
+                });
 
                 return new DTO_AuthResult
                 {
@@ -641,7 +668,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     };
                 }
 
-                var profile = new DTO_UserProfile
+                var profile = await EnrichRoleAccessAsync(new DTO_UserProfile
                 {
                     Id = zaloUser.Id,
                     FullName = zaloUser.FullName ?? "Thành viên",
@@ -651,7 +678,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     AvatarUrl = zaloUser.Avatar,
                     IsEmailVerified = true,
                     TwoStep = zaloUser.TwoStep
-                };
+                });
 
                 return new DTO_AuthResult
                 {
@@ -714,7 +741,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     }
                 }
 
-                var profile = new DTO_UserProfile
+                var profile = await EnrichRoleAccessAsync(new DTO_UserProfile
                 {
                     Id = user.Id,
                     FullName = user.FullName ?? "Thành viên",
@@ -724,7 +751,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     AvatarUrl = user.Avatar,
                     IsEmailVerified = true,
                     TwoStep = user.TwoStep
-                };
+                });
 
                 return new DTO_AuthResult
                 {
@@ -755,7 +782,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             {
                 if (user.IsDisable) return null;
 
-                return new DTO_UserProfile
+                return await EnrichRoleAccessAsync(new DTO_UserProfile
                 {
                     Id = user.Id,
                     FullName = user.FullName ?? "Thành viên",
@@ -765,7 +792,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     AvatarUrl = user.Avatar,
                     IsEmailVerified = user.IsActive,
                     TwoStep = user.TwoStep
-                };
+                });
             }
 
             // Fallback tài khoản demo khi kiểm thử
@@ -804,7 +831,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
                 await _context.SaveChangesAsync();
 
-                return new DTO_UserProfile
+                return await EnrichRoleAccessAsync(new DTO_UserProfile
                 {
                     Id = user.Id,
                     FullName = user.FullName ?? "Thành viên",
@@ -814,7 +841,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     AvatarUrl = user.Avatar,
                     IsEmailVerified = user.IsActive,
                     TwoStep = user.TwoStep
-                };
+                });
             }
 
             return null;
@@ -1449,8 +1476,9 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 catch { }
             }
 
-            // 2. Tiện ích môi trường dev: Chấp nhận các mật khẩu thông dụng cho tài khoản seeded nếu hash khớp
-            if (storedHash == "$2a$11$bWh1RBJi/S8hhWFBvmK5MOnsr5FUcG2Qxk2OMtqe1HbJGTuexa9mK")
+            // 2. Tiện ích môi trường dev/test: Chấp nhận mật khẩu chuẩn cho các tài khoản mẫu được seed
+            if (storedHash == "$2a$11$bWh1RBJi/S8hhWFBvmK5MOnsr5FUcG2Qxk2OMtqe1HbJGTuexa9mK"
+                || storedHash == "hashed_password_here")
             {
                 if (password == "Admin@123" || password == "admin123" || password == "123456" || password == "admin")
                 {
@@ -1590,7 +1618,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _reactivationCodes.TryRemove(cleanEmail, out _);
 
-            var profile = new DTO_UserProfile
+            var profile = await EnrichRoleAccessAsync(new DTO_UserProfile
             {
                 Id = user.Id,
                 FullName = user.FullName ?? "Thành viên",
@@ -1600,7 +1628,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 AvatarUrl = user.Avatar,
                 IsEmailVerified = user.IsActive,
                 TwoStep = user.TwoStep
-            };
+            });
 
             return new DTO_AuthResult
             {
@@ -1610,6 +1638,212 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 RefreshToken = GenerateRefreshToken(),
                 User = profile
             };
+        }
+
+        // =====================================================================
+        // ADMIN: QUẢN LÝ KHÁCH HÀNG, LỊCH SỬ CHI TIÊU, PHÂN QUYỀN & KHÓA TÀI KHOẢN
+        // =====================================================================
+
+        public async Task<object> GetAdminUsersAsync(
+            string? keyword = null,
+            string? role = null,
+            string? status = null,
+            int page = 1,
+            int pageSize = 30)
+        {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var baseQuery = _context.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .Include(u => u.Orders)
+                .AsQueryable();
+
+            var totalAll = await _context.Users.CountAsync();
+            var lockedCount = await _context.Users.CountAsync(u => u.IsDisable);
+            var adminCount = await _context.Users.Include(u => u.Role).CountAsync(u => u.Role != null && u.Role.RoleName.ToLower() == "admin");
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = keyword.Trim().ToLower();
+                baseQuery = baseQuery.Where(u =>
+                    (u.FullName != null && u.FullName.ToLower().Contains(kw)) ||
+                    (u.Email != null && u.Email.ToLower().Contains(kw)) ||
+                    (u.Phone != null && u.Phone.Contains(kw)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(role) && !role.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                var r = role.Trim().ToLower();
+                if (r == "customer")
+                {
+                    baseQuery = baseQuery.Where(u => u.Role == null || u.Role.RoleName.ToLower() == "customer");
+                }
+                else
+                {
+                    baseQuery = baseQuery.Where(u => u.Role != null && u.Role.RoleName.ToLower() == r);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !status.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                if (status.Equals("LOCKED", StringComparison.OrdinalIgnoreCase))
+                    baseQuery = baseQuery.Where(u => u.IsDisable);
+                else if (status.Equals("ACTIVE", StringComparison.OrdinalIgnoreCase))
+                    baseQuery = baseQuery.Where(u => !u.IsDisable);
+            }
+
+            var total = await baseQuery.CountAsync();
+            var rawUsers = await baseQuery
+                .OrderByDescending(u => u.Created)
+                .ThenByDescending(u => u.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var users = rawUsers
+                .Select(u => new
+                {
+                    id = u.Id,
+                    fullName = string.IsNullOrWhiteSpace(u.FullName) ? (u.Email ?? "Khách hàng") : u.FullName,
+                    email = u.Email ?? "",
+                    phone = u.Phone ?? "",
+                    address = u.Address ?? "",
+                    avatar = u.Avatar,
+                    role = u.Role != null ? u.Role.RoleName : "Customer",
+                    isDisable = u.IsDisable,
+                    isEmailVerified = u.IsActive,
+                    twoStep = u.TwoStep,
+                    createdAt = u.Created ?? DateTime.UtcNow,
+                    orderCount = u.Orders.Count,
+                    totalSpend = u.Orders
+                        .Where(o => !string.Equals(o.OrderStatus, "Đã hủy", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(o.OrderStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                        .Sum(o => o.TotalAmount)
+                })
+                .ToList();
+
+            return new
+            {
+                total,
+                page,
+                pageSize,
+                stats = new
+                {
+                    totalAll,
+                    activeCount = totalAll - lockedCount,
+                    lockedCount,
+                    adminCount
+                },
+                items = users
+            };
+        }
+
+        public async Task<object?> GetAdminUserDetailAsync(Guid userId)
+        {
+            var user = await _context.Users
+                .AsNoTracking()
+                .Include(u => u.Role)
+                .Include(u => u.Orders)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null) return null;
+
+            var recentOrders = user.Orders
+                .OrderByDescending(o => o.CreateOrder)
+                .Take(20)
+                .Select(o => new
+                {
+                    id = o.Id,
+                    orderCode = o.OrderCode,
+                    totalAmount = o.TotalAmount,
+                    orderStatus = o.OrderStatus,
+                    paymentStatus = o.PaymentStatus,
+                    paymentMethod = o.PaymentMethod,
+                    createdAt = o.CreateOrder
+                })
+                .ToList();
+
+            var totalSpend = user.Orders
+                .Where(o => o.OrderStatus.ToLower() != "đã hủy" && o.OrderStatus.ToLower() != "cancelled")
+                .Sum(o => o.TotalAmount);
+
+            return new
+            {
+                id = user.Id,
+                fullName = string.IsNullOrWhiteSpace(user.FullName) ? (user.Email ?? "Khách hàng") : user.FullName,
+                email = user.Email ?? "",
+                phone = user.Phone ?? "",
+                address = user.Address ?? "",
+                avatar = user.Avatar,
+                role = user.Role?.RoleName ?? "Customer",
+                isDisable = user.IsDisable,
+                isEmailVerified = user.IsActive,
+                twoStep = user.TwoStep,
+                hasGoogle = !string.IsNullOrEmpty(user.GoogleId),
+                hasFacebook = !string.IsNullOrEmpty(user.FacebookId),
+                hasZalo = !string.IsNullOrEmpty(user.ZaloId),
+                createdAt = user.Created ?? DateTime.UtcNow,
+                orderCount = user.Orders.Count,
+                totalSpend,
+                orders = recentOrders
+            };
+        }
+
+        public async Task<(bool Success, string Message)> UpdateAdminUserAccessAsync(
+            Guid targetUserId,
+            Guid currentAdminId,
+            bool? isDisable,
+            string? roleName)
+        {
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.Id == targetUserId);
+
+            if (user == null)
+            {
+                return (false, "Không tìm thấy người dùng.");
+            }
+
+            if (targetUserId == currentAdminId)
+            {
+                if (isDisable == true)
+                    return (false, "Không thể tự khóa tài khoản quản trị đang đăng nhập.");
+                if (!string.IsNullOrWhiteSpace(roleName) && !roleName.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+                    return (false, "Không thể tự hạ quyền tài khoản quản trị đang đăng nhập.");
+            }
+
+            if (isDisable.HasValue)
+            {
+                user.IsDisable = isDisable.Value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(roleName))
+            {
+                if (_roleService != null)
+                {
+                    await _roleService.EnsureInitializedAsync();
+                }
+
+                var requestedRole = roleName.Trim();
+                var roleEntity = await _context.Roles
+                    .FirstOrDefaultAsync(r => r.RoleName.ToLower() == requestedRole.ToLower());
+
+                if (roleEntity == null)
+                {
+                    return (false, $"Vai trò '{requestedRole}' chưa được tạo trong mục Phân quyền. Vui lòng tạo vai trò trước khi gán.");
+                }
+
+                user.RoleId = roleEntity.Id;
+            }
+
+            await _context.SaveChangesAsync();
+            if (_cache != null)
+            {
+                await _cache.RemoveAsync("roles:all");
+            }
+            return (true, "Đã cập nhật quyền hạn & trạng thái tài khoản thành công.");
         }
     }
 }

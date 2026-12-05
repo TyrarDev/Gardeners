@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/stores/useAuthStore";
 import api from "@/lib/api";
 import ProfileSidebar from "./ProfileSidebar";
@@ -32,71 +32,59 @@ const VALID_TABS: ProfileTabId[] = [
   "notifications",
 ];
 
-export default function ProfileContainer() {
+export default function ProfileContainer({ initialTab }: { initialTab?: string } = {}) {
   const { user, updateUserProfile } = useAuthStore();
+  const searchParams = useSearchParams();
+  const [tabOverride, setTabOverride] = useState<{
+    search: string;
+    tab: ProfileTabId;
+  } | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ProfileTabId>("personal");
+  const currentSearch = searchParams.toString();
+  const urlTab = searchParams.get("tab") as ProfileTabId | null;
 
-  // Khôi phục tab khi F5 hoặc mở link có query ?tab=...
-  React.useEffect(() => {
-    try {
-      const searchParams = new URLSearchParams(window.location.search);
-      const urlTab = searchParams.get("tab") as ProfileTabId;
-      const storedTab = localStorage.getItem(
-        "gardeners_profile_active_tab"
-      ) as ProfileTabId;
-
-      const targetTab = VALID_TABS.includes(urlTab)
-        ? urlTab
-        : VALID_TABS.includes(storedTab)
-        ? storedTab
-        : "personal";
-
-      setActiveTab(targetTab);
-      localStorage.setItem("gardeners_profile_active_tab", targetTab);
-
-      const url = new URL(window.location.href);
-      url.searchParams.set("tab", targetTab);
-      window.history.replaceState(null, "", url.toString());
-    } catch {
-      // fallback
-    }
-
-    const handlePopState = () => {
-      try {
-        const searchParams = new URLSearchParams(window.location.search);
-        const urlTab = searchParams.get("tab") as ProfileTabId;
-        if (urlTab && VALID_TABS.includes(urlTab)) {
-          setActiveTab(urlTab);
-        }
-      } catch {}
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  const activeTab: ProfileTabId =
+    tabOverride && tabOverride.search === currentSearch
+      ? tabOverride.tab
+      : urlTab && VALID_TABS.includes(urlTab)
+      ? urlTab
+      : !currentSearch && initialTab && VALID_TABS.includes(initialTab as ProfileTabId)
+      ? (initialTab as ProfileTabId)
+      : "personal";
 
   const handleSelectTab = (tab: ProfileTabId) => {
-    setActiveTab(tab);
     try {
-      localStorage.setItem("gardeners_profile_active_tab", tab);
       const url = new URL(window.location.href);
-      url.searchParams.set("tab", tab);
+      if (tab === "personal") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", tab);
+      }
+      setTabOverride({ search: url.searchParams.toString(), tab });
       window.history.replaceState(null, "", url.toString());
     } catch {
-      // fallback
+      setTabOverride({ search: currentSearch, tab });
     }
   };
 
-  // Editable data state, initialized with existing user or default fallback matching the screenshot
+  // Editable data state, đồng bộ trực tiếp theo thông tin tài khoản thực của người dùng
   const [editableData, setEditableData] = useState<EditableProfileData>({
-    fullName: user?.fullName || "Nguyễn Thị Cẩm Tiên",
-    gender: "Nữ",
-    phoneNumber: user?.phoneNumber || "0372304695",
-    avatarUrl:
-      user?.avatarUrl ||
-      "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150&auto=format&fit=crop&q=80",
+    fullName: user?.fullName || "",
+    gender: "Khác",
+    phoneNumber: user?.phoneNumber || "",
+    avatarUrl: user?.avatarUrl || "",
   });
+
+  React.useEffect(() => {
+    if (user) {
+      setEditableData((prev) => ({
+        ...prev,
+        fullName: user.fullName ?? prev.fullName,
+        phoneNumber: user.phoneNumber ?? prev.phoneNumber,
+        avatarUrl: user.avatarUrl ?? prev.avatarUrl,
+      }));
+    }
+  }, [user]);
 
   // Modal editing state
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -155,55 +143,47 @@ export default function ProfileContainer() {
 
         {/* Right Main Content Area */}
         <main className="flex-1 w-full min-w-0">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
-              {activeTab === "personal" && (
-                <div>
-                  {/* Page Title & Subtitle matching user screenshot */}
-                  <div className="mb-6">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                      Thông tin cá nhân
-                    </h1>
-                    <p className="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">
-                      Quản lý thông tin cá nhân của bạn.
-                    </p>
-                  </div>
-
-                  {/* 60-Minute Security Session Banner */}
-                  <SecuritySessionBanner />
-
-                  {/* Sub-section 1: Thông tin cơ bản */}
-                  <PersonalInfoSection
-                    data={editableData}
-                    onEditField={handleOpenEditField}
-                  />
-
-                  {/* Sub-section 2: Thông tin mặc định */}
-                  <DefaultInfoSection user={user} />
+          <div key={activeTab}>
+            {activeTab === "personal" && (
+              <div>
+                {/* Page Title & Subtitle matching user screenshot */}
+                <div className="mb-6">
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                    Thông tin cá nhân
+                  </h1>
+                  <p className="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">
+                    Quản lý thông tin cá nhân của bạn.
+                  </p>
                 </div>
-              )}
 
-              {activeTab === "security" && <SecurityTab />}
+                {/* 60-Minute Security Session Banner */}
+                <SecuritySessionBanner />
 
-              {activeTab === "login_methods" && <LoginMethodsTab />}
+                {/* Sub-section 1: Thông tin cơ bản */}
+                <PersonalInfoSection
+                  data={editableData}
+                  onEditField={handleOpenEditField}
+                />
 
-              {activeTab === "devices" && <DevicesManagementTab />}
+                {/* Sub-section 2: Thông tin mặc định */}
+                <DefaultInfoSection user={user} />
+              </div>
+            )}
 
-              {activeTab === "privacy" && <PrivacyTab />}
+            {activeTab === "security" && <SecurityTab />}
 
-              {activeTab === "my_garden" && <GardenSpaceTab />}
+            {activeTab === "login_methods" && <LoginMethodsTab />}
 
-              {activeTab === "billing" && <OrdersHistoryTab />}
+            {activeTab === "devices" && <DevicesManagementTab />}
 
-              {activeTab === "notifications" && <NotificationsTab />}
-            </motion.div>
-          </AnimatePresence>
+            {activeTab === "privacy" && <PrivacyTab />}
+
+            {activeTab === "my_garden" && <GardenSpaceTab />}
+
+            {activeTab === "billing" && <OrdersHistoryTab />}
+
+            {activeTab === "notifications" && <NotificationsTab />}
+          </div>
         </main>
       </div>
 

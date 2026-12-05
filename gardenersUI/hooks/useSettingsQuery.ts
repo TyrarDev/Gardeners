@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { setCloudinaryRuntimeConfig } from "@/lib/cloudinary";
+import { useCurrencyStore } from "@/stores/useCurrencyStore";
+import { useLanguageStore } from "@/stores/useLanguageStore";
 import { CompanyInfo } from "@/types";
 
 export function useAnnouncementsQuery() {
@@ -24,6 +26,8 @@ export interface PublicSystemSettings {
   maintenanceMode: boolean;
   allowRegistration: boolean;
   chatbotEnabled: boolean;
+  developerModeEnabled?: boolean;
+  announcementsEnabled?: boolean;
   oauthGoogleEnabled: boolean;
   oauthFacebookEnabled: boolean;
   oauthZaloEnabled: boolean;
@@ -33,9 +37,20 @@ export interface PublicSystemSettings {
   lowStockThreshold?: number;
   minOrderValue?: number;
   maxOrderQuantity?: number;
+  minPasswordLength?: number;
+  requireStrongPassword?: boolean;
+  revokeSessionsOnPasswordChange?: boolean;
   cloudinaryCloudName?: string;
   cloudinaryUploadPreset?: string;
   cloudinaryDefaultFolder?: string;
+  storeCountryCode?: string;
+  storeTimezone?: string;
+  defaultDisplayCurrency?: string;
+  allowCurrencySwitcher?: boolean;
+  usdExchangeRate?: number;
+  defaultLanguage?: string;
+  allowLanguageSwitcher?: boolean;
+  languagePacksJson?: string;
 }
 
 export function usePublicSettingsQuery() {
@@ -48,6 +63,18 @@ export function usePublicSettingsQuery() {
           cloudName: res.data.cloudinaryCloudName,
           uploadPreset: res.data.cloudinaryUploadPreset,
           defaultFolder: res.data.cloudinaryDefaultFolder,
+        });
+        useCurrencyStore.getState().syncFromServerConfig({
+          usdExchangeRate: res.data.usdExchangeRate,
+          defaultDisplayCurrency: res.data.defaultDisplayCurrency,
+          storeCountryCode: res.data.storeCountryCode,
+          storeTimezone: res.data.storeTimezone,
+          allowCurrencySwitcher: res.data.allowCurrencySwitcher,
+        });
+        useLanguageStore.getState().syncFromServerConfig({
+          defaultLanguage: res.data.defaultLanguage,
+          allowLanguageSwitcher: res.data.allowLanguageSwitcher,
+          languagePacksJson: res.data.languagePacksJson,
         });
       }
       return (
@@ -62,6 +89,8 @@ export function usePublicSettingsQuery() {
           oauthGoogleEnabled: true,
           oauthFacebookEnabled: true,
           oauthZaloEnabled: true,
+          minPasswordLength: 8,
+          requireStrongPassword: true,
         }
       );
     },

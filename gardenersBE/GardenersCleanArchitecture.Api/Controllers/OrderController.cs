@@ -101,7 +101,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/orders")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("orders.view", "dashboard.view")]
         public async Task<IActionResult> GetAllOrdersAdmin(
             [FromQuery] string? status = null,
             [FromQuery] string? keyword = null,
@@ -113,7 +113,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPut("/api/admin/orders/{id:guid}/status")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("orders.manage")]
         public async Task<IActionResult> UpdateOrderStatusAdmin(Guid id, [FromBody] OrderStatusUpdateDto dto)
         {
             var res = await _orderService.UpdateOrderStatusAdminAsync(id, dto);
@@ -121,7 +121,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpDelete("/api/admin/orders/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("orders.manage")]
         public async Task<IActionResult> DeleteOrderAdmin(Guid id)
         {
             var res = await _orderService.DeleteOrderAdminAsync(id);

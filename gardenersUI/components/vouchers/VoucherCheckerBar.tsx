@@ -6,8 +6,10 @@ import api from "@/lib/api";
 import { VoucherItem, ApiResponseObject } from "@/types";
 import { FALLBACK_VOUCHERS } from "@/hooks/useVouchersQuery";
 import { toast } from "@/components/ui/Toast";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 export default function VoucherCheckerBar() {
+  const formatPrice = useFormatPrice();
   const [code, setCode] = useState("");
   const [checking, setChecking] = useState(false);
   const [checkedVoucher, setCheckedVoucher] = useState<VoucherItem | null>(null);
@@ -93,8 +95,8 @@ export default function VoucherCheckerBar() {
                 Mã hợp lệ: {checkedVoucher.code} — {checkedVoucher.title}
               </p>
               <p className="text-[11px] text-emerald-100 mt-0.5">
-                Đơn tối thiểu {checkedVoucher.minOrderValue.toLocaleString("vi-VN")}₫ • Giảm tối đa{" "}
-                {checkedVoucher.maxDiscountValue.toLocaleString("vi-VN")}₫
+                Đơn tối thiểu {formatPrice(checkedVoucher.minOrderValue)} • Giảm tối đa{" "}
+                {formatPrice(checkedVoucher.maxDiscountValue)}
               </p>
             </div>
           </div>

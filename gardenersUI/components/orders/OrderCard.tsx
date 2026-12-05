@@ -9,22 +9,48 @@ import {
   XCircle,
   Eye,
   RotateCcw,
+  Undo2,
   Ban,
   MapPin,
   CreditCard,
 } from "lucide-react";
 import { OrderItem } from "@/types";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 export interface OrderCardProps {
   order: OrderItem;
   onViewDetail: (order: OrderItem) => void;
   onReorder: (order: OrderItem) => void;
+  onReturnRefund: (order: OrderItem) => void;
   onUpdateStatus: (orderId: string, newStatus: string) => void;
   isUpdating?: boolean;
 }
 
+export function cleanOrderSummary(raw?: string | null): string {
+  if (!raw) return "";
+  return raw.replace(/^\s*\[Khách hàng:[^\]]*\]\s*/i, "").trim();
+}
+
+export function cleanOrderProductName(raw?: string | null): string {
+  return cleanOrderSummary(raw).replace(/\s+x\d+\s*$/i, "").trim();
+}
+
 export function getOrderStatusBadge(status: string) {
   const normalized = (status || "").toLowerCase();
+  if (
+    normalized.includes("trả hàng") ||
+    normalized.includes("hoàn tiền") ||
+    normalized.includes("return") ||
+    normalized.includes("refund")
+  ) {
+    return {
+      key: "RETURN_REFUND",
+      label: status || "Trả hàng / Hoàn tiền",
+      icon: <Undo2 className="w-3.5 h-3.5" />,
+      className:
+        "bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60",
+    };
+  }
   if (
     normalized.includes("hoàn thành") ||
     normalized.includes("completed") ||
@@ -73,9 +99,11 @@ export default function OrderCard({
   order,
   onViewDetail,
   onReorder,
+  onReturnRefund,
   onUpdateStatus,
   isUpdating = false,
 }: OrderCardProps) {
+  const formatPrice = useFormatPrice();
   const badge = getOrderStatusBadge(order.orderStatus);
   const formattedDate = new Date(order.createOrder).toLocaleDateString("vi-VN", {
     day: "2-digit",
@@ -148,29 +176,29 @@ export default function OrderCard({
                     item.imageUrl ||
                     "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300&auto=format&fit=crop&q=80"
                   }
-                  alt={item.productName}
+                  alt={cleanOrderProductName(item.productName)}
                   className="w-14 h-14 sm:w-16 sm:h-16 aspect-square object-cover rounded-2xl border border-zinc-200/70 dark:border-zinc-800 shrink-0 bg-slate-100 dark:bg-zinc-800"
                 />
                 <div className="min-w-0">
                   <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                    {item.productName}
+                    {cleanOrderProductName(item.productName)}
                   </h3>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Phân loại: <strong className="font-semibold">{item.variantName}</strong> • SL:{" "}
                     <strong className="font-semibold">x{item.quantity}</strong>
                   </p>
                   <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5 sm:hidden">
-                    {(item.unitPrice * item.quantity).toLocaleString("vi-VN")}₫
+                    {formatPrice(item.unitPrice * item.quantity)}
                   </p>
                 </div>
               </div>
 
               <div className="hidden sm:block text-right shrink-0">
                 <p className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100">
-                  {(item.unitPrice * item.quantity).toLocaleString("vi-VN")}₫
+                  {formatPrice(item.unitPrice * item.quantity)}
                 </p>
                 <p className="text-[11px] text-zinc-400">
-                  {item.unitPrice.toLocaleString("vi-VN")}₫ / sp
+                  {formatPrice(item.unitPrice)} / sp
                 </p>
               </div>
             </div>
@@ -180,12 +208,12 @@ export default function OrderCard({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300&auto=format&fit=crop&q=80"
-              alt={order.itemsSummary}
+              alt={cleanOrderSummary(order.itemsSummary)}
               className="w-14 h-14 aspect-square object-cover rounded-2xl border border-zinc-200/70 dark:border-zinc-800 shrink-0"
             />
             <div>
               <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                {order.itemsSummary}
+                {cleanOrderSummary(order.itemsSummary)}
               </h3>
               <p className="text-[11px] text-zinc-500 mt-0.5">
                 Đóng gói tiêu chuẩn nông nghiệp Gardeners • Mã GD: {order.transactionRef || "N/A"}
@@ -202,7 +230,7 @@ export default function OrderCard({
             Tổng thanh toán ({itemCount} sản phẩm):
           </span>
           <span className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400">
-            {order.totalAmount.toLocaleString("vi-VN")}₫
+            {formatPrice(order.totalAmount)}
           </span>
         </div>
 
@@ -240,14 +268,28 @@ export default function OrderCard({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => onReorder(order)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Mua lại</span>
-          </button>
+          {badge.key === "COMPLETED" && (
+            <>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onReturnRefund(order)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                <span>Trả hàng / Hoàn tiền</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onReorder(order)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Mua lại</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </article>

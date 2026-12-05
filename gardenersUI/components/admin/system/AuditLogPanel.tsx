@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/Toast";
 import { showApiErrorModal } from "@/lib/adminErrors";
 import KeysetPagination from "@/components/ui/KeysetPagination";
 import Select from "@/components/ui/Select";
+import AdminStatCards from "@/components/admin/AdminStatCards";
 
 interface AuditLogItem {
   id: string;
@@ -125,8 +126,47 @@ export default function AuditLogPanel() {
     setPage(1);
   };
 
+  const successInPage = items.filter(
+    (x) => x.status !== "FAILED" && x.isSuccess !== false
+  ).length;
+  const failedInPage = items.filter(
+    (x) => x.status === "FAILED" || x.isSuccess === false
+  ).length;
+
   return (
     <div className="space-y-4">
+      {/* SUMMARY CARDS */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng bản ghi nhật ký",
+            value: total.toLocaleString("vi-VN"),
+            badgeText: "Audit Log",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Thao tác thành công (trang)",
+            value: successInPage,
+            badgeText: "Thành công",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Thất bại / Lỗi (trang)",
+            value: failedInPage,
+            badgeText: "Cảnh báo",
+            badgeClassName: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+          },
+          {
+            label: "Số bảng được giám sát",
+            value: tables.length,
+            badgeText: "Entities",
+            badgeClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+          },
+        ]}
+      />
+
       {/* THANH TÌM KIẾM & BỘ LỌC */}
       <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">

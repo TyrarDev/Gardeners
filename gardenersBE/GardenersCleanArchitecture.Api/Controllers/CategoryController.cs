@@ -39,7 +39,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/categories")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("categories.manage")]
         public async Task<IActionResult> CreateCategory([FromBody] CategoryUpsertDto dto)
         {
             var res = await _serviceCategory.CreateCategoryAsync(dto);
@@ -47,7 +47,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPut("/api/admin/categories/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("categories.manage")]
         public async Task<IActionResult> UpdateCategory(Guid id, [FromBody] CategoryUpsertDto dto)
         {
             var res = await _serviceCategory.UpdateCategoryAsync(id, dto);
@@ -55,7 +55,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpDelete("/api/admin/categories/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("categories.manage")]
         public async Task<IActionResult> DeleteCategory(Guid id)
         {
             var res = await _serviceCategory.DeleteCategoryAsync(id);
@@ -63,7 +63,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/import/categories/validate")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("import_export.manage")]
         public async Task<IActionResult> ValidateCategoriesImport([FromBody] List<CategoryImportRow>? rows)
         {
             var res = await _serviceCategory.ValidateCategoriesImportAsync(rows);
@@ -71,7 +71,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/import/categories")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("import_export.manage")]
         public async Task<IActionResult> ImportCategories([FromBody] List<CategoryImportRow>? rows)
         {
             var res = await _serviceCategory.ImportCategoriesAsync(rows);

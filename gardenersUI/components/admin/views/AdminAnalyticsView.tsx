@@ -691,7 +691,7 @@ export default function AdminAnalyticsView({
               <span>Dữ liệu thực tế từ cơ sở dữ liệu</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 dark:text-zinc-50">
-              Báo cáo &amp; Thống kê Chuyên sâu
+              Báo cáo &amp; Thống kê chuyên sâu
             </h1>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
               Lọc theo bất kỳ khoảng thời gian nào để phân tích dòng tiền thực tế, tình trạng đơn và danh mục nông nghiệp.
@@ -731,9 +731,25 @@ export default function AdminAnalyticsView({
         {/* ========================================================= */}
         {/* BỘ CHỌN KHOẢNG THỜI GIAN (PRESETS + CUSTOM DATE RANGE)    */}
         {/* ========================================================= */}
-        <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+          {/* Thanh trạng thái đang xem nằm nguyên thanh ở trên */}
+          <div className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/60 flex items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
+              <span className="truncate">
+                Đang xem:{" "}
+                <strong className="text-zinc-800 dark:text-zinc-200 font-bold">
+                  {activeRangeLabel}
+                </strong>
+              </span>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold shrink-0">
+              {filteredOrders.length} đơn
+            </span>
+          </div>
+
           {/* Preset Buttons */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700/60">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-zinc-100/80 dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700/60 w-full">
             {[
               { key: "today", label: "Hôm nay" },
               { key: "yesterday", label: "Hôm qua" },
@@ -758,42 +774,36 @@ export default function AdminAnalyticsView({
             ))}
           </div>
 
-          {/* Custom Date Range Picker */}
+          {/* Custom Date Range Picker - rộng rãi trên hàng riêng */}
           {period === "custom" && (
-            <div className="flex flex-wrap items-center gap-2 p-2 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-500/20 animate-in fade-in duration-200">
-              <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1 pl-1">
-                <Calendar className="w-3.5 h-3.5" />
+            <div className="w-full flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-500/20 animate-in fade-in duration-200">
+              <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 shrink-0">
+                <Calendar className="w-4 h-4" />
                 Khoảng ngày:
               </span>
-              <input
-                type="date"
-                value={customStartDate}
-                onChange={(e) => setCustomStartDate(e.target.value)}
-                className="px-2.5 py-1 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-              />
-              <span className="text-zinc-400 text-xs">→</span>
-              <input
-                type="date"
-                value={customEndDate}
-                onChange={(e) => setCustomEndDate(e.target.value)}
-                className="px-2.5 py-1 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-              />
+              <div className="flex flex-1 items-center gap-2.5 min-w-0">
+                <input
+                  type="date"
+                  value={customStartDate}
+                  onChange={(e) => setCustomStartDate(e.target.value)}
+                  className="flex-1 min-w-[140px] px-3 py-2 text-xs sm:text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/40"
+                />
+                <span className="text-zinc-400 text-sm shrink-0">→</span>
+                <input
+                  type="date"
+                  value={customEndDate}
+                  onChange={(e) => setCustomEndDate(e.target.value)}
+                  className="flex-1 min-w-[140px] px-3 py-2 text-xs sm:text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/40"
+                />
+              </div>
               <button
                 onClick={() => toast.success("Đã áp dụng", `Đang lọc dữ liệu từ ${customStartDate} đến ${customEndDate}`)}
-                className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer shrink-0"
               >
                 Lọc
               </button>
             </div>
           )}
-
-          {/* Active indicator */}
-          <div className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            <span>
-              Đang xem: <strong className="text-zinc-800 dark:text-zinc-200 font-bold">{activeRangeLabel}</strong> ({filteredOrders.length} đơn)
-            </span>
-          </div>
         </div>
       </div>
 
@@ -1131,11 +1141,10 @@ export default function AdminAnalyticsView({
                         </td>
                         <td className="py-3">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] ${
-                              isPayOS
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold text-[10px] ${isPayOS
                                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300"
                                 : "bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300"
-                            }`}
+                              }`}
                           >
                             {isPayOS ? "payOS VietQR" : (order.paymentMethod || "COD Tiền mặt")}
                           </span>

@@ -41,15 +41,9 @@ import { useSettingStore } from "@/stores/useSettingStore";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { toast } from "@/components/ui/Toast";
 import { VietnamAddressSelector } from "@/components/ui/VietnamAddressSelector";
+import ConfirmActionModal from "@/components/modals/ConfirmActionModal";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 import api from "@/lib/api";
-
-// Format currency in VND
-const formatVND = (amount: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(amount);
-};
 
 interface SavedShippingData {
   fullName: string;
@@ -104,7 +98,9 @@ const parseOrderToShippingInfo = (order: any): SavedShippingData => {
 
 export default function CartPage() {
   const router = useRouter();
+  const formatVND = useFormatPrice();
   const [mounted, setMounted] = useState<boolean>(false);
+  const [isClearCartModalOpen, setIsClearCartModalOpen] = useState<boolean>(false);
 
   // Stores
   const {
@@ -690,12 +686,7 @@ export default function CartPage() {
             {items.length > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  if (confirm("Bạn có chắc muốn xóa tất cả sản phẩm trong giỏ hàng?")) {
-                    clearCart();
-                    toast.info("Đã dọn sạch giỏ hàng", "Toàn bộ sản phẩm đã được dọn khỏi giỏ.");
-                  }
-                }}
+                onClick={() => setIsClearCartModalOpen(true)}
                 className="text-xs text-zinc-400 hover:text-rose-500 transition-colors font-medium cursor-pointer"
               >
                 Xóa tất cả
@@ -1584,6 +1575,26 @@ export default function CartPage() {
           </div>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={isClearCartModalOpen}
+        onClose={() => setIsClearCartModalOpen(false)}
+        onConfirm={() => {
+          clearCart();
+          setIsClearCartModalOpen(false);
+          toast.info("Đã dọn sạch giỏ hàng", "Toàn bộ sản phẩm đã được dọn khỏi giỏ.");
+        }}
+        title="Làm trống giỏ hàng?"
+        description={
+          <>
+            Bạn có chắc chắn muốn xóa toàn bộ{" "}
+            <strong className="text-zinc-800 dark:text-zinc-200">{items.length} mặt hàng</strong>{" "}
+            đang chọn trong giỏ hàng không?
+          </>
+        }
+        confirmText="Xóa tất cả"
+        cancelText="Quay lại"
+      />
     </div>
   );
 }

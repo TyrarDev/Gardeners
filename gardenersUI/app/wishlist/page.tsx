@@ -34,16 +34,11 @@ import {
   ProductCompareBar,
 } from "@/components/products";
 import { toast } from "@/components/ui/Toast";
-
-// Format currency in VND
-const formatVND = (amount: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(amount);
-};
+import ConfirmActionModal from "@/components/modals/ConfirmActionModal";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 export default function WishlistPage() {
+  const formatVND = useFormatPrice();
   const [mounted, setMounted] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -54,6 +49,7 @@ export default function WishlistPage() {
   const [quickViewProduct, setQuickViewProduct] = useState<ProductItem | null>(null);
   const [comparedProducts, setComparedProducts] = useState<ProductItem[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState<boolean>(false);
+  const [isClearModalOpen, setIsClearModalOpen] = useState<boolean>(false);
 
   // Stores
   const { favorites, savedProducts, toggleFavorite, removeFavorite, clearWishlist } = useWishlistStore();
@@ -220,11 +216,7 @@ export default function WishlistPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm("Bạn có chắc muốn xóa tất cả sản phẩm khỏi danh sách yêu thích?")) {
-                    clearWishlist();
-                  }
-                }}
+                onClick={() => setIsClearModalOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-all cursor-pointer"
                 title="Xóa toàn bộ"
               >
@@ -489,6 +481,32 @@ export default function WishlistPage() {
         onAddToCart={handleAddToCart}
         onAddProductToCompare={handleToggleCompare}
         onRemoveProduct={(p) => setComparedProducts(comparedProducts.filter((c) => c.id !== p.id))}
+      />
+
+      {/* Confirm Clear All Wishlist Modal */}
+      <ConfirmActionModal
+        isOpen={isClearModalOpen}
+        onClose={() => setIsClearModalOpen(false)}
+        onConfirm={() => {
+          clearWishlist();
+          setIsClearModalOpen(false);
+          toast.info(
+            "Đã dọn danh sách yêu thích",
+            "Toàn bộ sản phẩm đã được xóa khỏi danh sách yêu thích."
+          );
+        }}
+        title="Xóa tất cả sản phẩm yêu thích?"
+        description={
+          <>
+            Bạn có chắc chắn muốn xóa toàn bộ{" "}
+            <strong className="text-zinc-800 dark:text-zinc-200">
+              {favoriteProducts.length} sản phẩm
+            </strong>{" "}
+            khỏi danh sách yêu thích của mình không?
+          </>
+        }
+        confirmText="Xóa tất cả"
+        cancelText="Giữ lại"
       />
     </div>
   );

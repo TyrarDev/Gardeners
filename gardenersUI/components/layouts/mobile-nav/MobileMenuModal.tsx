@@ -24,6 +24,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
+import UserAvatar from "@/components/ui/UserAvatar";
 import { useCategoryStore } from "@/stores/useCategoryStore";
 import { useSettingsModalStore } from "@/stores/useSettingsModalStore";
 
@@ -101,16 +102,7 @@ export default function MobileMenuModal({
         {isAuthenticated && user ? (
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0 ring-2 ring-emerald-400/30 overflow-hidden">
-              {user.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt={user.fullName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                user.fullName.charAt(0).toUpperCase()
-              )}
+              <UserAvatar src={user.avatarUrl} name={user.fullName} />
             </div>
             <div className="min-w-0">
               <h4 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">

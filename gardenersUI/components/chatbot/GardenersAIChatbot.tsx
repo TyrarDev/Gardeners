@@ -20,10 +20,13 @@ import {
   RotateCcw,
   Leaf,
   ChevronRight,
-  Info
+  Info,
+  ImagePlus
 } from "lucide-react";
-import { useChatBotStore } from "@/stores/useChatBotStore";
+import { useChatBotStore, ChatImageAttachment } from "@/stores/useChatBotStore";
 import { toast } from "@/components/ui/Toast";
+import ConfirmActionModal from "@/components/modals/ConfirmActionModal";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 // Format helper for simple markdown rendering
 function renderMarkdown(content: string) {
@@ -126,12 +129,36 @@ export default function GardenersAIChatbot() {
     fetchQuickPrompts
   } = useChatBotStore();
 
+  const formatPrice = useFormatPrice();
   const [input, setInput] = useState("");
+  const [attachedImage, setAttachedImage] = useState<ChatImageAttachment | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isClearChatModalOpen, setIsClearChatModalOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isAutoScrollEnabledRef = useRef<boolean>(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageSelect = (file?: File | null) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    if (file.size > 6 * 1024 * 1024) {
+      toast.error("Ảnh quá lớn", "Vui lòng chọn ảnh nhỏ hơn 6MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = (ev.target?.result as string) || "";
+      if (dataUrl) {
+        setAttachedImage({
+          base64: dataUrl,
+          mimeType: file.type || "image/jpeg",
+          previewUrl: dataUrl,
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     fetchQuickPrompts();
@@ -155,9 +182,11 @@ export default function GardenersAIChatbot() {
   }, [messages, isOpen, isLoading]);
 
   const handleSend = () => {
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !attachedImage) || isLoading) return;
     isAutoScrollEnabledRef.current = true;
-    sendMessage(input);
+    const imgToSend = attachedImage;
+    setAttachedImage(null);
+    sendMessage(input, imgToSend);
     setInput("");
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
@@ -205,10 +234,7 @@ export default function GardenersAIChatbot() {
             className="hidden md:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-emerald-500/30 text-xs font-semibold text-zinc-800 dark:text-zinc-200 shadow-xl cursor-pointer hover:border-emerald-500 transition-all hover:scale-105"
           >
             <Sparkles className="w-4 h-4 text-emerald-500 animate-pulse" />
-            <span>Hỏi Trợ lý Cây Trồng AI</span>
-            <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-              Gemini 2.0
-            </span>
+            <span>Hỏi AI</span>
           </motion.button>
         )}
 
@@ -291,12 +317,7 @@ export default function GardenersAIChatbot() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    if (confirm("Bạn có muốn làm mới cuộc trò chuyện?")) {
-                      clearHistory();
-                      toast.info("Đã làm mới", "Lịch sử trò chuyện đã được đặt lại.");
-                    }
-                  }}
+                  onClick={() => setIsClearChatModalOpen(true)}
                   className="p-2 rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
                   title="Xóa lịch sử chat"
                 >
@@ -336,6 +357,17 @@ export default function GardenersAIChatbot() {
                         : "bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 rounded-bl-xs border border-zinc-200/60 dark:border-zinc-700/60 shadow-sm"
                         }`}
                     >
+                      {/* Ảnh đính kèm chẩn đoán bệnh cây */}
+                      {msg.imageUrl && (
+                        <div className="mb-2.5 overflow-hidden rounded-2xl border border-white/20 dark:border-zinc-700 max-w-[220px]">
+                          <img
+                            src={msg.imageUrl}
+                            alt="Ảnh cây đính kèm"
+                            className="w-full h-auto max-h-48 object-cover"
+                          />
+                        </div>
+                      )}
+
                       {/* Render text with Markdown support & streaming typewriter cursor */}
                       {msg.content ? (
                         <>
@@ -469,7 +501,7 @@ export default function GardenersAIChatbot() {
                                       {prod.name}
                                     </h5>
                                     <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
-                                      {prod.price.toLocaleString("vi-VN")} đ
+                                      {formatPrice(prod.price)}
                                     </p>
                                   </div>
                                   <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -528,7 +560,53 @@ export default function GardenersAIChatbot() {
 
             {/* Input Footer */}
             <div className="p-3 sm:p-4 bg-white dark:bg-zinc-900 border-t border-zinc-200/80 dark:border-zinc-800 shrink-0">
+              {attachedImage && (
+                <div className="mb-2 flex items-center gap-2.5 p-2 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
+                  <img
+                    src={attachedImage.previewUrl}
+                    alt="Preview lá cây"
+                    className="w-12 h-12 rounded-xl object-cover border border-emerald-300/60 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300 truncate">
+                      🩺 Chẩn đoán bệnh cây qua ảnh
+                    </p>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                      Nhập thêm triệu chứng hoặc bấm Gửi ngay để AI phân tích.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAttachedImage(null)}
+                    className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                    title="Gỡ ảnh"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-end gap-2 bg-zinc-50 dark:bg-zinc-800/70 p-2 sm:p-2.5 rounded-2xl border border-zinc-200 dark:border-zinc-700 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all">
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleImageSelect(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={isLoading}
+                  title="Tải ảnh lá/cây bị bệnh để Bác sĩ AI chẩn đoán"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer"
+                >
+                  <ImagePlus className="w-4 h-4" />
+                </button>
+
                 <textarea
                   ref={textareaRef}
                   value={input}
@@ -537,17 +615,26 @@ export default function GardenersAIChatbot() {
                     e.target.style.height = "auto";
                     e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
                   }}
+                  onPaste={(e) => {
+                    const file = Array.from(e.clipboardData.files).find((f) =>
+                      f.type.startsWith("image/")
+                    );
+                    if (file) {
+                      e.preventDefault();
+                      handleImageSelect(file);
+                    }
+                  }}
                   onKeyDown={handleKeyDown}
-                  placeholder="Hỏi về cách chăm sóc cây, sâu bệnh, giá thể đất..."
+                  placeholder="Hỏi cách chăm cây hoặc bấm icon ảnh để bắt bệnh lá..."
                   rows={1}
                   className="w-full bg-transparent resize-none border-none outline-none text-xs sm:text-sm text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 min-h-[24px] max-h-[120px] leading-relaxed"
                 />
 
                 <button
                   type="button"
-                  disabled={!input.trim() || isLoading}
+                  disabled={(!input.trim() && !attachedImage) || isLoading}
                   onClick={handleSend}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${input.trim() && !isLoading
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all cursor-pointer ${(input.trim() || attachedImage) && !isLoading
                     ? "bg-gradient-to-tr from-emerald-600 to-teal-600 text-white shadow-sm hover:scale-105 active:scale-95"
                     : "bg-zinc-200 dark:bg-zinc-700 text-zinc-400 cursor-not-allowed"
                     }`}
@@ -569,11 +656,10 @@ export default function GardenersAIChatbot() {
                       ? "Đang bật: Nếu Cẩm nang không có, bot sẽ tìm thêm trên Internet"
                       : "Đang tắt: Bot chỉ trả lời từ Cẩm nang & dữ liệu nội bộ Gardeners"
                   }
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold transition-all cursor-pointer border ${
-                    enableWebSearch
-                      ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/50"
-                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/70"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold transition-all cursor-pointer border ${enableWebSearch
+                    ? "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/50"
+                    : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/70"
+                    }`}
                 >
                   <Globe className={`w-3 h-3 ${enableWebSearch ? "text-sky-600 dark:text-sky-400" : "text-zinc-400"}`} />
                   <span>{enableWebSearch ? "Internet: Bật" : "Internet: Tắt (Chỉ nội bộ)"}</span>
@@ -583,6 +669,20 @@ export default function GardenersAIChatbot() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmActionModal
+        isOpen={isClearChatModalOpen}
+        onClose={() => setIsClearChatModalOpen(false)}
+        onConfirm={() => {
+          clearHistory();
+          setIsClearChatModalOpen(false);
+          toast.info("Đã làm mới", "Lịch sử trò chuyện đã được đặt lại.");
+        }}
+        title="Làm mới cuộc trò chuyện?"
+        description="Toàn bộ tin nhắn trong phiên hỏi đáp hiện tại sẽ được dọn sạch để bắt đầu chủ đề tư vấn mới."
+        confirmText="Làm mới ngay"
+        cancelText="Giữ lại"
+      />
     </>
   );
 }

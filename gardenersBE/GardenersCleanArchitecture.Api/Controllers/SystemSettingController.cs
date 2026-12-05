@@ -97,14 +97,14 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/system/settings")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("settings.view")]
         public async Task<IActionResult> GetAdminSettings()
         {
             return Ok(await _serviceSetting.GetAllSettingsAsync());
         }
 
         [HttpPut("/api/admin/system/settings")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("settings.manage")]
         public async Task<IActionResult> UpdateAdminSettings([FromBody] Dictionary<string, string>? values)
         {
             var res = await _serviceSetting.UpdateSettingsAsync(values);
@@ -112,7 +112,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/system/audit-logs")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("audit_logs.view")]
         public async Task<IActionResult> GetAuditLogs(
             [FromQuery] string? action,
             [FromQuery] string? table,
@@ -124,6 +124,21 @@ namespace GardenersCleanArchitecture.Api.Controllers
             [FromQuery] int pageSize = 20)
         {
             return Ok(await _serviceSetting.GetAuditLogsAsync(action, table, search, status, from, to, page, pageSize));
+        }
+
+        [HttpGet("/api/admin/system/cache-stats")]
+        [Infrastructure.RequirePermission("settings.view")]
+        public async Task<IActionResult> GetCacheStats()
+        {
+            return Ok(await _serviceSetting.GetCacheStatsAsync());
+        }
+
+        [HttpPost("/api/admin/system/cache-clear")]
+        [Infrastructure.RequirePermission("settings.manage")]
+        public async Task<IActionResult> ClearCache([FromQuery] string? prefix = null)
+        {
+            var res = await _serviceSetting.ClearCacheAsync(prefix);
+            return StatusCode(res.StatusCode, res.Payload);
         }
     }
 }

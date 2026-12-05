@@ -15,14 +15,32 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
     public class Service_Voucher : IService_Voucher
     {
         private readonly AppDbContext _context;
+        private readonly ICacheService? _cache;
 
-        public Service_Voucher(AppDbContext context)
+        public Service_Voucher(AppDbContext context, ICacheService? cache = null)
         {
             _context = context;
+            _cache = cache;
         }
+
+        private Task InvalidateVoucherCacheAsync() =>
+            _cache != null ? _cache.RemoveByPrefixAsync("vouchers:") : Task.CompletedTask;
 
         public async Task<ResponseObject<List<DTO_Voucher>>> GetVouchersAsync(string? discountType = null, string? keyword = null)
         {
+            var cacheKey = $"vouchers:list:{discountType?.Trim().ToLowerInvariant() ?? "all"}:{keyword?.Trim().ToLowerInvariant() ?? "_"}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<List<DTO_Voucher>>(cacheKey);
+                if (cached != null)
+                {
+                    return new ResponseObject<List<DTO_Voucher>>(
+                        StatusCodes.Status200OK,
+                        "Lấy danh sách mã ưu đãi thành công.",
+                        cached);
+                }
+            }
+
             await EnsureSeedVouchersAsync();
 
             var query = _context.Vouchers.AsNoTracking();
@@ -44,6 +62,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 .ToListAsync();
 
             var dtos = items.Select(MapToDto).ToList();
+            if (_cache != null) await _cache.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(5));
 
             return new ResponseObject<List<DTO_Voucher>>(
                 StatusCodes.Status200OK,
@@ -63,9 +82,23 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     null);
             }
 
+            var normalizedCode = code.Trim().ToLowerInvariant();
+            var cacheKey = $"vouchers:code:{normalizedCode}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<DTO_Voucher>(cacheKey);
+                if (cached != null)
+                {
+                    return new ResponseObject<DTO_Voucher>(
+                        StatusCodes.Status200OK,
+                        "Tra cứu mã giảm giá thành công.",
+                        cached);
+                }
+            }
+
             var voucher = await _context.Vouchers
                 .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Code.ToLower() == code.Trim().ToLower());
+                .FirstOrDefaultAsync(v => v.Code.ToLower() == normalizedCode);
 
             if (voucher == null)
             {
@@ -75,10 +108,13 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     null);
             }
 
+            var dto = MapToDto(voucher);
+            if (_cache != null) await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(5));
+
             return new ResponseObject<DTO_Voucher>(
                 StatusCodes.Status200OK,
                 "Tra cứu mã giảm giá thành công.",
-                MapToDto(voucher));
+                dto);
         }
 
         private static DTO_Voucher MapToDto(Voucher v)
@@ -262,6 +298,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.Vouchers.Add(voucher);
             await _context.SaveChangesAsync();
+            await InvalidateVoucherCacheAsync();
 
             return AdminResponseHelper.Ok(new { success = true, data = voucher });
         }
@@ -288,6 +325,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             voucher.IsExpired = dto.IsExpired;
 
             await _context.SaveChangesAsync();
+            await InvalidateVoucherCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, data = voucher });
         }
 
@@ -306,6 +344,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.Vouchers.Remove(voucher);
             await _context.SaveChangesAsync();
+            await InvalidateVoucherCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã xóa voucher \"{voucher.Code}\"." });
         }
     }

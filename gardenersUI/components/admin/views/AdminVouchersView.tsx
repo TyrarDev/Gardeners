@@ -3,6 +3,8 @@ import { TicketPercent, Plus, Search, Eye, Edit2, Trash2 } from "lucide-react";
 import type { VoucherItem } from "@/types/voucher";
 import KeysetPagination from "@/components/ui/KeysetPagination";
 import { matchAnyField } from "@/lib/searchUtils";
+import AdminStatCards from "@/components/admin/AdminStatCards";
+import { useAdminPermissions } from "@/lib/permissions";
 
 interface AdminVouchersViewProps {
   vouchers: VoucherItem[];
@@ -19,6 +21,8 @@ export default function AdminVouchersView({
   onOpenEdit,
   onDelete,
 }: AdminVouchersViewProps) {
+  const { can } = useAdminPermissions();
+  const canManage = can("vouchers.manage");
   const [searchTerm, setSearchTerm] = useState("");
   const [pageSize, setPageSize] = useState<number>(10);
   const [pageIndex, setPageIndex] = useState<number>(0);
@@ -34,8 +38,47 @@ export default function AdminVouchersView({
     return filteredVouchers.slice(start, start + pageSize);
   }, [filteredVouchers, pageIndex, pageSize]);
 
+  const voucherStats = useMemo(() => {
+    const active = vouchers.filter((v) => !v.isExpired).length;
+    const expired = vouchers.filter((v) => v.isExpired).length;
+    const percentCount = vouchers.filter((v) => v.discountType === "Percent").length;
+    return { active, expired, percentCount };
+  }, [vouchers]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {/* SUMMARY CARDS */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng mã Voucher",
+            value: vouchers.length,
+            badgeText: "Tất cả",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Đang có hiệu lực",
+            value: voucherStats.active,
+            badgeText: "Đang chạy",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Đã hết hạn",
+            value: voucherStats.expired,
+            badgeText: "Hết hạn",
+            badgeClassName: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+          },
+          {
+            label: "Ưu đãi theo %",
+            value: voucherStats.percentCount,
+            badgeText: "Phần trăm",
+            badgeClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+          },
+        ]}
+      />
+
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
         <div className="flex items-center gap-3.5">
@@ -57,13 +100,15 @@ export default function AdminVouchersView({
           </div>
         </div>
 
-        <button
-          onClick={onOpenCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Tạo Voucher mới</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={onOpenCreate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tạo Voucher mới</span>
+          </button>
+        )}
       </div>
 
       {/* SEARCH BAR */}
@@ -139,22 +184,26 @@ export default function AdminVouchersView({
                     >
                       <Eye className="w-4 h-4" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenEdit(v)}
-                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
-                      title="Sửa voucher"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(v)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
-                      title="Xóa voucher"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onOpenEdit(v)}
+                          className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
+                          title="Sửa voucher"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(v)}
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
+                          title="Xóa voucher"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))

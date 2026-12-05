@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAdminPermissions } from "@/lib/permissions";
 import {
   Gauge,
   Palette,
@@ -37,13 +39,34 @@ import {
   KeyRound,
   Fingerprint,
   Shield,
+  Globe,
+  Coins,
+  ArrowRightLeft,
 } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "@/components/ui/Toast";
 import { showApiErrorModal } from "@/lib/adminErrors";
-import { saveAndApplyTheme, THEME_COLORS, ThemeColor, ThemeMode } from "@/lib/theme";
+import {
+  saveAndApplyTheme,
+  THEME_COLORS,
+  ThemeColor,
+  ThemeMode,
+  isHexColor,
+  generatePaletteFromHex,
+  hexToRgb,
+  rgbToHex,
+  hexToHsl,
+  hslToHex,
+  parseColorInput,
+} from "@/lib/theme";
 import { uploadToCloudinary, setCloudinaryRuntimeConfig } from "@/lib/cloudinary";
 import { useSettingStore } from "@/stores/useSettingStore";
+import { useCurrencyStore, formatDisplayPrice } from "@/stores/useCurrencyStore";
+import { useLanguageStore } from "@/stores/useLanguageStore";
+import Select from "@/components/ui/Select";
+import RedisCacheMonitorCard from "@/components/admin/system/RedisCacheMonitorCard";
+import DeveloperApiKeysPanel from "@/components/admin/system/DeveloperApiKeysPanel";
+import LanguagePacksManagerCard from "@/components/admin/system/LanguagePacksManagerCard";
 import type { CompanyInfo } from "@/types/setting";
 
 type Settings = Record<string, string>;
@@ -52,11 +75,13 @@ type TabKey =
   | "banners"
   | "announcements"
   | "company"
+  | "currency"
   | "commerce"
   | "shipping"
   | "promotions"
   | "notifications"
   | "ratelimit"
+  | "apikeys"
   | "integrations"
   | "operations"
   | "security";
@@ -74,11 +99,13 @@ const TABS: { key: TabKey; label: string; desc: string; group: TabGroup; icon: R
   { key: "banners", label: "Quản lý Banner", desc: "Ảnh bìa Admin & Đăng nhập", group: "ui", icon: ImageIcon },
   { key: "announcements", label: "Thanh thông báo đầu trang", desc: "Chạy chữ khuyến mãi trên Header", group: "ui", icon: Megaphone },
   { key: "company", label: "Thông tin thương hiệu", desc: "Tên shop, hotline, email & địa chỉ", group: "ui", icon: Building2 },
+  { key: "currency", label: "Quốc gia, Tiền tệ & Ngôn ngữ", desc: "Khu vực, tỷ giá USD & tệp dịch thuật đa ngôn ngữ", group: "biz", icon: Globe },
   { key: "commerce", label: "Bán hàng & Đơn hàng", desc: "Quy tắc đặt, kho & đánh giá", group: "biz", icon: ShoppingBag },
   { key: "shipping", label: "Vận chuyển & Phí giao", desc: "Freeship & giao hỏa tốc", group: "biz", icon: Truck },
   { key: "promotions", label: "Ưu đãi & Giỏ hàng", desc: "Voucher, hủy đơn, tích điểm", group: "biz", icon: Sparkles },
   { key: "notifications", label: "Email & Thông báo", desc: "Email đơn hàng & cảnh báo", group: "biz", icon: Bell },
   { key: "ratelimit", label: "Rate limit chống spam", desc: "Giới hạn request Token Bucket", group: "sys", icon: Gauge },
+  { key: "apikeys", label: "Khóa X-API-Key đối tác", desc: "Cấp khóa X-API-Key, cấu hình hạn mức Rate Limit riêng & thống kê lưu lượng Public API", group: "sys", icon: KeyRound },
   { key: "integrations", label: "Tích hợp API", desc: "OAuth, Gemini AI, Cloudinary & PayOS", group: "sys", icon: Plug },
   { key: "operations", label: "Vận hành & Bảo mật", desc: "Bảo trì, OTP, phiên làm việc", group: "sys", icon: Settings2 },
   { key: "security", label: "Bảo mật nâng cao", desc: "Brute-force, mật khẩu, 2FA & IP", group: "sys", icon: Lock },
@@ -336,12 +363,48 @@ function BannerCardUploader({
   );
 }
 
-export default function SystemSettingsPanel() {
+export default function SystemSettingsPanel({ initialSection }: { initialSection?: string } = {}) {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<TabKey>("appearance");
+  const { can } = useAdminPermissions();
+  const canManageSettings = can("settings.manage");
+  const searchParams = useSearchParams();
+  const [sectionOverride, setSectionOverride] = useState<{
+    search: string;
+    tab: TabKey;
+  } | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const isValidSection = (k: string | null | undefined): k is TabKey =>
+    Boolean(k && TABS.some((item) => item.key === k));
+
+  const currentSearch = searchParams.toString();
+  const urlSection = searchParams.get("section");
+
+  const tab: TabKey =
+    sectionOverride && sectionOverride.search === currentSearch
+      ? sectionOverride.tab
+      : isValidSection(urlSection)
+      ? urlSection
+      : !currentSearch && isValidSection(initialSection)
+      ? initialSection
+      : "appearance";
+
+  const handleSelectTab = (nextTab: TabKey) => {
+    try {
+      const url = new URL(window.location.href);
+      if (nextTab === "appearance") {
+        url.searchParams.delete("section");
+      } else {
+        url.searchParams.set("section", nextTab);
+      }
+      setSectionOverride({ search: url.searchParams.toString(), tab: nextTab });
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      setSectionOverride({ search: currentSearch, tab: nextTab });
+    }
+  };
 
   // Announcements & Company Info (tích hợp từ SettingStore)
   const {
@@ -352,6 +415,7 @@ export default function SystemSettingsPanel() {
   } = useSettingStore();
   const [announcementList, setAnnouncementList] = useState<string[]>([]);
   const [newAnnouncement, setNewAnnouncement] = useState<string>("");
+  const [customHex, setCustomHex] = useState("#10b981");
   const [companyForm, setCompanyForm] = useState<CompanyInfo>(companyInfo);
   const [savingExtra, setSavingExtra] = useState<"announcements" | "company" | null>(null);
 
@@ -367,8 +431,11 @@ export default function SystemSettingsPanel() {
   const handleSaveAnnouncements = async () => {
     setSavingExtra("announcements");
     try {
+      const enabledVal = (settings?.ANNOUNCEMENTS_ENABLED ?? "true").toLowerCase() !== "false" ? "true" : "false";
       await api.put("/api/system-settings/announcements", announcementList);
+      await api.put("/api/admin/system/settings", { ANNOUNCEMENTS_ENABLED: enabledVal });
       await fetchAnnouncements();
+      queryClient.invalidateQueries({ queryKey: ["system-settings-public"] });
       toast.success("Đã lưu thông báo", "Thanh thông báo đầu trang đã được cập nhật.");
     } catch {
       toast.info("Đã lưu thông báo", "Cấu hình thông báo đã được cập nhật.");
@@ -430,6 +497,7 @@ export default function SystemSettingsPanel() {
     saveAndApplyTheme(color, (settings?.THEME_MODE || "system") as ThemeMode);
     try {
       await api.put("/api/admin/system/settings", { THEME_COLOR: color });
+      queryClient.invalidateQueries({ queryKey: ["system-settings-public"] });
       const cObj = THEME_COLORS.find((c) => c.key === color);
       toast.success("Đã áp dụng màu chủ đạo", `Đã chuyển sang bảng màu ${cObj?.label || color}.`);
     } catch {
@@ -465,6 +533,38 @@ export default function SystemSettingsPanel() {
             defaultFolder: payload.CLOUDINARY_DEFAULT_FOLDER ?? settings?.CLOUDINARY_DEFAULT_FOLDER,
           });
         }
+        if (
+          keys.includes("USD_EXCHANGE_RATE") ||
+          keys.includes("DEFAULT_DISPLAY_CURRENCY") ||
+          keys.includes("STORE_COUNTRY_CODE") ||
+          keys.includes("STORE_TIMEZONE") ||
+          keys.includes("ALLOW_CURRENCY_SWITCHER")
+        ) {
+          const nextRate = Number(payload.USD_EXCHANGE_RATE ?? settings?.USD_EXCHANGE_RATE ?? 25500);
+          const nextDefault = payload.DEFAULT_DISPLAY_CURRENCY ?? settings?.DEFAULT_DISPLAY_CURRENCY ?? "vnd";
+          const nextCountry = payload.STORE_COUNTRY_CODE ?? settings?.STORE_COUNTRY_CODE ?? "VN";
+          const nextTz = payload.STORE_TIMEZONE ?? settings?.STORE_TIMEZONE ?? "Asia/Ho_Chi_Minh";
+          const nextAllow = (payload.ALLOW_CURRENCY_SWITCHER ?? settings?.ALLOW_CURRENCY_SWITCHER ?? "true").toLowerCase() !== "false";
+          useCurrencyStore.getState().syncFromServerConfig({
+            usdExchangeRate: Number.isFinite(nextRate) && nextRate > 0 ? nextRate : 25500,
+            defaultDisplayCurrency: nextDefault,
+            storeCountryCode: nextCountry,
+            storeTimezone: nextTz,
+            allowCurrencySwitcher: nextAllow,
+          });
+        }
+        if (
+          keys.includes("DEFAULT_LANGUAGE") ||
+          keys.includes("ALLOW_LANGUAGE_SWITCHER") ||
+          keys.includes("LANGUAGE_PACKS_JSON")
+        ) {
+          useLanguageStore.getState().syncFromServerConfig({
+            defaultLanguage: payload.DEFAULT_LANGUAGE ?? settings?.DEFAULT_LANGUAGE ?? "vi",
+            allowLanguageSwitcher:
+              (payload.ALLOW_LANGUAGE_SWITCHER ?? settings?.ALLOW_LANGUAGE_SWITCHER ?? "true").toLowerCase() !== "false",
+            languagePacksJson: payload.LANGUAGE_PACKS_JSON ?? settings?.LANGUAGE_PACKS_JSON,
+          });
+        }
         const extra = res.data.persistedToAppSettings ? " Đã lưu thêm vào appsettings.json." : "";
         toast.success("Đã lưu cấu hình", `Cấu hình hệ thống đã được cập nhật thành công.${extra}`);
         queryClient.invalidateQueries({ queryKey: ["system-settings-public"] });
@@ -479,18 +579,25 @@ export default function SystemSettingsPanel() {
     }
   };
 
-  const SaveBar = ({ keys }: { keys: string[] }) => (
-    <div className="flex justify-end pt-2">
-      <button
-        onClick={() => handleSave(keys)}
-        disabled={saving}
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-      >
-        <Save className="w-4 h-4" />
-        {saving ? "Đang lưu..." : "Lưu cấu hình"}
-      </button>
-    </div>
-  );
+  const SaveBar = ({ keys }: { keys: string[] }) =>
+    canManageSettings ? (
+      <div className="flex justify-end pt-2">
+        <button
+          onClick={() => handleSave(keys)}
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+        >
+          <Save className="w-4 h-4" />
+          {saving ? "Đang lưu..." : "Lưu cấu hình"}
+        </button>
+      </div>
+    ) : (
+      <div className="flex justify-end pt-2">
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
+          Chế độ chỉ xem (Vai trò hiện tại không có quyền chỉnh sửa cấu hình)
+        </span>
+      </div>
+    );
 
   if (loading && !settings) {
     return <div className="p-8 text-center text-sm text-zinc-500">Đang tải cấu hình hệ thống...</div>;
@@ -524,7 +631,7 @@ export default function SystemSettingsPanel() {
             return (
               <button
                 key={t.key}
-                onClick={() => setTab(t.key)}
+                onClick={() => handleSelectTab(t.key)}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                   active
                     ? "bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/20"
@@ -611,6 +718,212 @@ export default function SystemSettingsPanel() {
                   );
                 })}
               </div>
+
+              {/* Tùy chỉnh màu nâng cao: Bảng màu, Thanh kéo HSL, RGB & Nhập mã đa định dạng */}
+              {(() => {
+                const activeHex = isHexColor(settings.THEME_COLOR) ? settings.THEME_COLOR : customHex;
+                const validHex = isHexColor(activeHex) ? activeHex : "#10b981";
+                const previewPalette = generatePaletteFromHex(validHex);
+                const isCustomActive = isHexColor(settings.THEME_COLOR);
+                const [rVal, gVal, bVal] = hexToRgb(validHex);
+                const hslVal = hexToHsl(validHex);
+
+                const applyCustomHex = (hex: string) => {
+                  setCustomHex(hex);
+                  handleColorChange(hex);
+                };
+
+                return (
+                  <div
+                    className={`mt-4 p-4 rounded-2xl border transition-all space-y-4 ${
+                      isCustomActive
+                        ? "border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20"
+                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/40"
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                          <span>Tùy chọn màu nâng cao (Color Picker / HSL / RGB / Hex)</span>
+                          {isCustomActive && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                              Đang dùng: {settings.THEME_COLOR}
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          Chọn bằng bảng màu, kéo thanh HSL, chỉnh R/G/B, chọn màu gợi ý hoặc dán mã Hex / <code>rgb(...)</code> / <code>hsl(...)</code>.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {[50, 200, 500, 600, 800].map((shade) => (
+                          <span
+                            key={shade}
+                            title={`Shade ${shade}: ${previewPalette[shade as keyof typeof previewPalette]}`}
+                            className="w-5 h-5 rounded-full border border-black/10 dark:border-white/10 shadow-2xs"
+                            style={{ background: previewPalette[shade as keyof typeof previewPalette] }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Hàng 1: Color Picker + Nhập mã đa định dạng + Ngẫu nhiên */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <label className="relative flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 cursor-pointer">
+                        <input
+                          type="color"
+                          value={validHex}
+                          onChange={(e) => applyCustomHex(e.target.value)}
+                          className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                          aria-label="Chọn màu từ bảng màu"
+                        />
+                        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                          Bảng màu
+                        </span>
+                      </label>
+
+                      <input
+                        type="text"
+                        value={customHex}
+                        onChange={(e) => setCustomHex(e.target.value)}
+                        placeholder="#10b981 hoặc rgb(16,185,129)"
+                        className="w-56 px-3.5 py-2 rounded-xl text-xs font-mono bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/40"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsed = parseColorInput(customHex);
+                          if (!parsed) {
+                            toast.error(
+                              "Mã màu không hợp lệ",
+                              "Hỗ trợ định dạng Hex (#0ea5e9), RGB (rgb(14,165,233)) hoặc HSL (hsl(199,89%,48%))."
+                            );
+                            return;
+                          }
+                          applyCustomHex(parsed);
+                        }}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+                      >
+                        Áp dụng mã màu
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const randomHex = hslToHex(Math.floor(Math.random() * 360), 72, 46);
+                          applyCustomHex(randomHex);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-200/70 dark:bg-zinc-800 hover:bg-zinc-300/70 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Ngẫu nhiên</span>
+                      </button>
+                    </div>
+
+                    {/* Hàng 2: Thanh kéo HSL + Nhập RGB */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                      {/* HSL Sliders */}
+                      <div className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 space-y-2.5">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
+                          <span>Thanh kéo HSL</span>
+                          <code className="font-mono text-zinc-500">
+                            hsl({hslVal.h}, {hslVal.s}%, {hslVal.l}%)
+                          </code>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="flex items-center gap-2 text-[11px] text-zinc-500">
+                            <span className="w-16 shrink-0">Sắc độ (H)</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={360}
+                              value={hslVal.h}
+                              onChange={(e) => applyCustomHex(hslToHex(Number(e.target.value), hslVal.s, hslVal.l))}
+                              className="flex-1 accent-emerald-600 cursor-pointer"
+                              style={{
+                                background:
+                                  "linear-gradient(to right, #ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)",
+                              }}
+                            />
+                            <span className="w-9 text-right font-mono">{hslVal.h}°</span>
+                          </label>
+                          <label className="flex items-center gap-2 text-[11px] text-zinc-500">
+                            <span className="w-16 shrink-0">Bão hòa (S)</span>
+                            <input
+                              type="range"
+                              min={10}
+                              max={100}
+                              value={hslVal.s}
+                              onChange={(e) => applyCustomHex(hslToHex(hslVal.h, Number(e.target.value), hslVal.l))}
+                              className="flex-1 accent-emerald-600 cursor-pointer"
+                            />
+                            <span className="w-9 text-right font-mono">{hslVal.s}%</span>
+                          </label>
+                          <label className="flex items-center gap-2 text-[11px] text-zinc-500">
+                            <span className="w-16 shrink-0">Độ sáng (L)</span>
+                            <input
+                              type="range"
+                              min={20}
+                              max={75}
+                              value={hslVal.l}
+                              onChange={(e) => applyCustomHex(hslToHex(hslVal.h, hslVal.s, Number(e.target.value)))}
+                              className="flex-1 accent-emerald-600 cursor-pointer"
+                            />
+                            <span className="w-9 text-right font-mono">{hslVal.l}%</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* RGB Inputs + Swatches */}
+                      <div className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800 space-y-3">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-zinc-600 dark:text-zinc-300">
+                          <span>Chỉnh theo kênh RGB</span>
+                          <code className="font-mono text-zinc-500">
+                            rgb({rVal}, {gVal}, {bVal})
+                          </code>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { label: "R (Đỏ)", val: rVal, onVal: (n: number) => applyCustomHex(rgbToHex(n, gVal, bVal)) },
+                            { label: "G (Lục)", val: gVal, onVal: (n: number) => applyCustomHex(rgbToHex(rVal, n, bVal)) },
+                            { label: "B (Lam)", val: bVal, onVal: (n: number) => applyCustomHex(rgbToHex(rVal, gVal, n)) },
+                          ].map((ch) => (
+                            <label key={ch.label} className="space-y-1">
+                              <span className="block text-[10px] font-semibold text-zinc-400">{ch.label}</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={255}
+                                value={ch.val}
+                                onChange={(e) => ch.onVal(Number(e.target.value) || 0)}
+                                className="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100"
+                              />
+                            </label>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                          <span className="text-[10px] font-semibold text-zinc-400 mr-1">Gợi ý nhanh:</span>
+                          {["#059669", "#0284c7", "#7c3aed", "#db2777", "#d97706", "#65a30d", "#0f766e"].map((sw) => (
+                            <button
+                              key={sw}
+                              type="button"
+                              onClick={() => applyCustomHex(sw)}
+                              title={sw}
+                              className={`w-5 h-5 rounded-full border transition-transform hover:scale-110 cursor-pointer ${
+                                validHex.toLowerCase() === sw ? "ring-2 ring-offset-1 ring-emerald-500 border-white" : "border-black/10"
+                              }`}
+                              style={{ background: sw }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </>
         )}
@@ -641,83 +954,104 @@ export default function SystemSettingsPanel() {
         {/* TAB: THANH THÔNG BÁO ĐẦU TRANG (ANNOUNCEMENTS TICKER) */}
         {tab === "announcements" && (
           <div className="space-y-4">
-            <div className="space-y-2.5">
-              {announcementList.map((item, idx) => (
-                <div key={idx} className="flex items-center gap-2">
+            <Toggle
+              checked={(settings?.ANNOUNCEMENTS_ENABLED ?? "true").toLowerCase() !== "false"}
+              onChange={async (v) => {
+                const nextStr = String(v);
+                setSettings((prev) =>
+                  prev ? { ...prev, ANNOUNCEMENTS_ENABLED: nextStr } : { ANNOUNCEMENTS_ENABLED: nextStr }
+                );
+                await handleSave(["ANNOUNCEMENTS_ENABLED"], { ANNOUNCEMENTS_ENABLED: nextStr });
+              }}
+              label="Hiển thị thanh thông báo đầu trang trên website"
+              hint="Khi bật, thanh thông báo khuyến mãi chạy chữ sẽ hiển thị ở đầu trang người dùng và cho phép thêm/chỉnh sửa nội dung bên dưới."
+            />
+
+            {(settings?.ANNOUNCEMENTS_ENABLED ?? "true").toLowerCase() !== "false" ? (
+              <>
+                <div className="space-y-2.5">
+                  {announcementList.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item}
+                        onChange={(e) => {
+                          const updated = [...announcementList];
+                          updated[idx] = e.target.value;
+                          setAnnouncementList(updated);
+                        }}
+                        className={inputCls}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAnnouncementList(announcementList.filter((_, i) => i !== idx))
+                        }
+                        className="p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer shrink-0 transition-colors"
+                        title="Xóa thông báo"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {announcementList.length === 0 && (
+                    <p className="text-xs text-zinc-400 italic py-2">
+                      Chưa có thông báo nào. Thêm thông báo mới bên dưới để chạy chữ trên Header.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
                   <input
                     type="text"
-                    value={item}
-                    onChange={(e) => {
-                      const updated = [...announcementList];
-                      updated[idx] = e.target.value;
-                      setAnnouncementList(updated);
+                    placeholder="Nhập thông báo mới..."
+                    value={newAnnouncement}
+                    onChange={(e) => setNewAnnouncement(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && newAnnouncement.trim()) {
+                        e.preventDefault();
+                        setAnnouncementList([...announcementList, newAnnouncement.trim()]);
+                        setNewAnnouncement("");
+                      }
                     }}
                     className={inputCls}
                   />
                   <button
                     type="button"
-                    onClick={() =>
-                      setAnnouncementList(announcementList.filter((_, i) => i !== idx))
-                    }
-                    className="p-2.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer shrink-0 transition-colors"
-                    title="Xóa thông báo"
+                    onClick={() => {
+                      if (newAnnouncement.trim()) {
+                        setAnnouncementList([...announcementList, newAnnouncement.trim()]);
+                        setNewAnnouncement("");
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer shrink-0 transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Plus className="w-4 h-4" />
+                    <span>Thêm</span>
                   </button>
                 </div>
-              ))}
-              {announcementList.length === 0 && (
-                <p className="text-xs text-zinc-400 italic py-2">
-                  Chưa có thông báo nào. Thêm thông báo mới bên dưới để chạy chữ trên Header.
-                </p>
-              )}
-            </div>
 
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Nhập thông báo mới..."
-                value={newAnnouncement}
-                onChange={(e) => setNewAnnouncement(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && newAnnouncement.trim()) {
-                    e.preventDefault();
-                    setAnnouncementList([...announcementList, newAnnouncement.trim()]);
-                    setNewAnnouncement("");
-                  }
-                }}
-                className={inputCls}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (newAnnouncement.trim()) {
-                    setAnnouncementList([...announcementList, newAnnouncement.trim()]);
-                    setNewAnnouncement("");
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer shrink-0 transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Thêm</span>
-              </button>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={handleSaveAnnouncements}
-                disabled={savingExtra === "announcements"}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-              >
-                {savingExtra === "announcements" ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Save className="w-4 h-4" />
-                )}
-                <span>{savingExtra === "announcements" ? "Đang lưu..." : "Lưu thông báo"}</span>
-              </button>
-            </div>
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveAnnouncements}
+                    disabled={savingExtra === "announcements"}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+                  >
+                    {savingExtra === "announcements" ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    <span>{savingExtra === "announcements" ? "Đang lưu..." : "Lưu thông báo"}</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="p-4 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400 text-center">
+                Thanh thông báo đầu trang đang được tắt trên giao diện người dùng. Bật công tắc phía trên để hiển thị và thêm các thông tin khuyến mãi.
+              </div>
+            )}
           </div>
         )}
 
@@ -888,6 +1222,190 @@ export default function SystemSettingsPanel() {
                 "MIN_ORDER_VALUE",
                 "REQUIRE_REVIEW_APPROVAL",
                 "ALLOW_PHOTO_REVIEWS",
+              ]}
+            />
+          </>
+        )}
+
+        {/* TAB: QUỐC GIA & TIỀN TỆ */}
+        {tab === "currency" && (
+          <>
+            <div className="space-y-6">
+              {/* 1. Khu vực & Quốc gia hoạt động */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-emerald-600" />
+                  <span>Quốc gia &amp; Khu vực vận hành</span>
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field
+                    label="Quốc gia / Thị trường chính"
+                    hint="Xác định chuẩn định dạng khu vực và cổng thanh toán nội địa mặc định"
+                  >
+                    <Select
+                      value={settings.STORE_COUNTRY_CODE || "VN"}
+                      onChange={(val) => set("STORE_COUNTRY_CODE", val)}
+                      options={[
+                        { value: "VN", label: "🇻🇳 Việt Nam (VN — Cổng thanh toán VNĐ)" },
+                        { value: "US", label: "🇺🇸 Hoa Kỳ (US — Tham chiếu USD)" },
+                        { value: "SG", label: "🇸🇬 Singapore (SG — Đông Nam Á)" },
+                        { value: "JP", label: "🇯🇵 Nhật Bản (JP — Châu Á)" },
+                        { value: "KR", label: "🇰🇷 Hàn Quốc (KR — Châu Á)" },
+                        { value: "AU", label: "🇦🇺 Úc (AU — Châu Đại Dương)" },
+                        { value: "GLOBAL", label: "🌐 Quốc tế (Global Storefront)" },
+                      ]}
+                    />
+                  </Field>
+
+                  <Field
+                    label="Múi giờ hệ thống &amp; Đơn hàng"
+                    hint="Áp dụng khi đối soát lịch sử giao dịch, thời hạn voucher và báo cáo ngày"
+                  >
+                    <Select
+                      value={settings.STORE_TIMEZONE || "Asia/Ho_Chi_Minh"}
+                      onChange={(val) => set("STORE_TIMEZONE", val)}
+                      options={[
+                        { value: "Asia/Ho_Chi_Minh", label: "GMT+07:00 — TP. Hồ Chí Minh / Hà Nội" },
+                        { value: "Asia/Singapore", label: "GMT+08:00 — Singapore" },
+                        { value: "Asia/Tokyo", label: "GMT+09:00 — Tokyo / Seoul" },
+                        { value: "Australia/Sydney", label: "GMT+10:00 — Sydney" },
+                        { value: "America/New_York", label: "GMT-05:00 — New York (EST)" },
+                        { value: "UTC", label: "GMT+00:00 — Giờ chuẩn quốc tế (UTC)" },
+                      ]}
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              {/* 2. Chuyển đổi tiền tệ & Tỷ giá USD động */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
+                  <Coins className="w-4 h-4 text-amber-500" />
+                  <span>Đơn vị tiền tệ &amp; Tỷ giá quy đổi (VNĐ ↔ USD)</span>
+                </h4>
+
+                <Toggle
+                  checked={(settings.ALLOW_CURRENCY_SWITCHER ?? "true").toLowerCase() !== "false"}
+                  onChange={(v) => set("ALLOW_CURRENCY_SWITCHER", String(v))}
+                  label="Cho phép khách hàng chuyển đổi đơn vị tiền tệ tham khảo (VNĐ / USD)"
+                  hint="Khi bật, khách hàng có thể chuyển đổi tức thì giữa VNĐ (₫) và USD ($) trong mục Cài đặt giao diện mà không cần tải lại trang."
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <Field
+                    label="Đơn vị tiền tệ hiển thị mặc định"
+                    hint="Áp dụng cho khách mới truy cập lần đầu chưa tự chọn đơn vị tiền tệ"
+                  >
+                    <Select
+                      value={settings.DEFAULT_DISPLAY_CURRENCY || "vnd"}
+                      onChange={(val) => set("DEFAULT_DISPLAY_CURRENCY", val)}
+                      options={[
+                        { value: "vnd", label: "VNĐ (₫) — Việt Nam Đồng (Chuẩn nội địa)" },
+                        { value: "usd", label: "USD ($) — Đô la Mỹ (Quy đổi theo tỷ giá)" },
+                      ]}
+                    />
+                  </Field>
+
+                  <Field
+                    label="Tỷ giá quy đổi: 1 USD bằng bao nhiêu VNĐ (₫)"
+                    hint="Nhập số tiền VNĐ tương ứng với 1 USD để hệ thống tự động tính toán khi tỷ giá thị trường biến động"
+                  >
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min="100"
+                        max="1000000"
+                        step="50"
+                        value={settings.USD_EXCHANGE_RATE ?? "25500"}
+                        onChange={(e) => set("USD_EXCHANGE_RATE", e.target.value)}
+                        placeholder="Ví dụ: 25500"
+                        className={`${inputCls} pr-20 font-semibold`}
+                      />
+                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-600 dark:text-emerald-400 pointer-events-none">
+                        VNĐ / 1$
+                      </span>
+                    </div>
+                  </Field>
+                </div>
+
+                {/* Gợi ý chọn nhanh mốc tỷ giá phổ biến */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    Đặt nhanh mốc tỷ giá:
+                  </span>
+                  {[24500, 25000, 25500, 26000, 26500].map((preset) => {
+                    const isCurrent = Number(settings.USD_EXCHANGE_RATE || 25500) === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => set("USD_EXCHANGE_RATE", String(preset))}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                          isCurrent
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                            : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-emerald-500"
+                        }`}
+                      >
+                        {preset.toLocaleString("vi-VN")}₫
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. Bảng xem trước quy đổi trực tiếp */}
+              <div className="p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    <span>Mô phỏng quy đổi giá sản phẩm theo tỷ giá đang nhập</span>
+                  </p>
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                    1 USD = {Number(settings.USD_EXCHANGE_RATE || 25500).toLocaleString("vi-VN")}₫
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {[35000, 120000, 300000, 1000000].map((sampleVnd) => {
+                    const previewRate = Number(settings.USD_EXCHANGE_RATE) || 25500;
+                    return (
+                      <div
+                        key={sampleVnd}
+                        className="p-3 rounded-xl bg-white dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 space-y-1"
+                      >
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          Giá gốc: <strong className="text-zinc-800 dark:text-zinc-200">{sampleVnd.toLocaleString("vi-VN")}₫</strong>
+                        </p>
+                        <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
+                          {formatDisplayPrice(sampleVnd, "usd", previewRate > 0 ? previewRate : 25500)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 4. Đa ngôn ngữ & Tệp từ điển dịch thuật toàn Website */}
+              <LanguagePacksManagerCard
+                settings={settings}
+                onChangeSetting={set}
+                canManage={canManageSettings}
+                onPersisted={() => {
+                  queryClient.invalidateQueries({ queryKey: ["system-settings-public"] });
+                }}
+              />
+            </div>
+
+            <SaveBar
+              keys={[
+                "STORE_COUNTRY_CODE",
+                "STORE_TIMEZONE",
+                "DEFAULT_DISPLAY_CURRENCY",
+                "ALLOW_CURRENCY_SWITCHER",
+                "USD_EXCHANGE_RATE",
+                "DEFAULT_LANGUAGE",
+                "ALLOW_LANGUAGE_SWITCHER",
+                "LANGUAGE_PACKS_JSON",
               ]}
             />
           </>
@@ -1274,6 +1792,11 @@ export default function SystemSettingsPanel() {
           </>
         )}
 
+        {/* TAB: QUẢN LÝ KHÓA X-API-KEY ĐỐI TÁC & THỐNG KÊ LƯU LƯỢNG */}
+        {tab === "apikeys" && (
+          <DeveloperApiKeysPanel embedded readOnly={!canManageSettings} />
+        )}
+
         {/* TAB 4: TÍCH HỢP API & ĐĂNG NHẬP BÊN THỨ 3 */}
         {tab === "integrations" && (
           <>
@@ -1634,6 +2157,58 @@ export default function SystemSettingsPanel() {
                 label="Bật Chatbot AI tư vấn nông nghiệp"
                 hint="Trợ lý Gemini AI hỗ trợ giải đáp kỹ thuật trồng trọt 24/7 ở góc màn hình."
               />
+
+              {/* Chế độ Nhà phát triển (Developer Mode) - kích hoạt tức thì */}
+              <div className="p-4 rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/20">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+                        Chế độ Nhà phát triển (Developer Mode)
+                      </span>
+                      {bool("DEVELOPER_MODE_ENABLED") ? (
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          ĐANG BẬT
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                          ĐANG TẮT
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                      Khi BẬT: Hiển thị mục <strong>Nhà phát triển</strong> trên menu Admin với tài liệu Public API đầy đủ (HTTP Method, tham số đầu vào, JSON trả về, mã lỗi và công cụ gọi thử trực tiếp).
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const current = bool("DEVELOPER_MODE_ENABLED");
+                        const nextStr = String(!current);
+                        setSettings((prev) =>
+                          prev ? { ...prev, DEVELOPER_MODE_ENABLED: nextStr } : { DEVELOPER_MODE_ENABLED: nextStr }
+                        );
+                        await handleSave(["DEVELOPER_MODE_ENABLED"], { DEVELOPER_MODE_ENABLED: nextStr });
+                      }}
+                      disabled={saving}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs ${
+                        bool("DEVELOPER_MODE_ENABLED")
+                          ? "bg-zinc-700 hover:bg-zinc-800 text-white"
+                          : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                      }`}
+                    >
+                      {saving
+                        ? "Đang lưu..."
+                        : bool("DEVELOPER_MODE_ENABLED")
+                        ? "Tắt Nhà phát triển"
+                        : "Bật Nhà phát triển"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <Toggle
                 checked={bool("AUTO_BACKUP")}
                 onChange={(v) => set("AUTO_BACKUP", String(v))}
@@ -1651,20 +2226,23 @@ export default function SystemSettingsPanel() {
                 <p className="text-xs text-zinc-500">
                   Tự động yêu cầu đăng nhập lại sau khoảng thời gian này nếu người dùng không thao tác trên trang.
                 </p>
-                <div className="pt-1 w-full sm:w-64">
-                  <select
+                <div className="pt-1 w-full sm:w-72">
+                  <Select
                     value={settings.SESSION_TIMEOUT_MINUTES || "60"}
-                    onChange={(e) => set("SESSION_TIMEOUT_MINUTES", e.target.value)}
-                    className={inputCls}
-                  >
-                    <option value="15">15 phút (Bảo mật cao)</option>
-                    <option value="30">30 phút (Khuyên dùng cho Admin)</option>
-                    <option value="60">60 phút (Tiêu chuẩn)</option>
-                    <option value="120">2 giờ</option>
-                    <option value="1440">24 giờ (1 ngày)</option>
-                  </select>
+                    onChange={(v) => set("SESSION_TIMEOUT_MINUTES", String(v))}
+                    searchable={false}
+                    options={[
+                      { value: "15", label: "15 phút (Bảo mật cao)" },
+                      { value: "30", label: "30 phút (Khuyên dùng cho Admin)" },
+                      { value: "60", label: "60 phút (Tiêu chuẩn)" },
+                      { value: "120", label: "2 giờ" },
+                      { value: "1440", label: "24 giờ (1 ngày)" },
+                    ]}
+                  />
                 </div>
               </div>
+
+              <RedisCacheMonitorCard />
             </div>
             <SaveBar
               keys={[
@@ -1672,6 +2250,7 @@ export default function SystemSettingsPanel() {
                 "ALLOW_REGISTRATION",
                 "REQUIRE_EMAIL_VERIFICATION",
                 "CHATBOT_ENABLED",
+                "DEVELOPER_MODE_ENABLED",
                 "AUTO_BACKUP",
                 "SESSION_TIMEOUT_MINUTES",
               ]}

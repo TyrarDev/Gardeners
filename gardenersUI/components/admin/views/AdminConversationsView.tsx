@@ -17,6 +17,8 @@ import {
 import api from "@/lib/api";
 import { toast } from "@/components/ui/Toast";
 import { showApiErrorModal } from "@/lib/adminErrors";
+import AdminStatCards from "@/components/admin/AdminStatCards";
+import { useAdminPermissions } from "@/lib/permissions";
 
 interface AdminChatSessionItem {
   id: string;
@@ -72,6 +74,8 @@ function formatDateTime(iso: string) {
 }
 
 export default function AdminConversationsView() {
+  const { can } = useAdminPermissions();
+  const canManage = can("conversations.manage");
   const [sessions, setSessions] = useState<AdminChatSessionItem[]>([]);
   const [total, setTotal] = useState(0);
   const [keyword, setKeyword] = useState("");
@@ -236,8 +240,45 @@ export default function AdminConversationsView() {
     });
   };
 
+  const totalMessages = sessions.reduce((sum, s) => sum + (s.messageCount || 0), 0);
+  const memberSessions = sessions.filter((s) => Boolean(s.userId)).length;
+
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
+      {/* Summary Cards */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng phiên hội thoại",
+            value: total,
+            badgeText: "Phiên chat",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Tổng lượt tin nhắn",
+            value: totalMessages,
+            badgeText: "Tin nhắn",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Khách đã đăng nhập",
+            value: memberSessions,
+            badgeText: "Thành viên",
+            badgeClassName: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
+          },
+          {
+            label: "Kết nối Realtime",
+            value: isLive ? "Trực tuyến" : "Đang chờ",
+            badgeText: "SignalR",
+            badgeClassName: isLive
+              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+              : "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+          },
+        ]}
+      />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
         <div>
@@ -353,14 +394,16 @@ export default function AdminConversationsView() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteSession(s, e)}
-                      title="Xóa phiên hội thoại"
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors shrink-0 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteSession(s, e)}
+                        title="Xóa phiên hội thoại"
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
               })

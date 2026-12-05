@@ -39,7 +39,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/vouchers")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("vouchers.view", "dashboard.view", "import_export.view")]
         public async Task<IActionResult> GetAllVouchersAdmin()
         {
             var res = await _voucherService.GetAllVouchersAdminAsync();
@@ -47,7 +47,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/vouchers")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("vouchers.manage")]
         public async Task<IActionResult> CreateVoucher([FromBody] VoucherUpsertDto dto)
         {
             var res = await _voucherService.CreateVoucherAsync(dto);
@@ -55,7 +55,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPut("/api/admin/vouchers/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("vouchers.manage")]
         public async Task<IActionResult> UpdateVoucher(Guid id, [FromBody] VoucherUpsertDto dto)
         {
             var res = await _voucherService.UpdateVoucherAsync(id, dto);
@@ -63,7 +63,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpDelete("/api/admin/vouchers/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("vouchers.manage")]
         public async Task<IActionResult> DeleteVoucher(Guid id)
         {
             var res = await _voucherService.DeleteVoucherAsync(id);

@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
+import UserAvatar from "@/components/ui/UserAvatar";
 import { EditableProfileData, EditableFieldType } from "./types";
 
 interface PersonalInfoSectionProps {
@@ -51,17 +52,8 @@ export default function PersonalInfoSection({
       label: "Ảnh đại diện",
       renderValue: () => (
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-tr from-slate-900 via-indigo-950 to-blue-900 ring-2 ring-zinc-200 dark:ring-zinc-700 shadow-sm shrink-0 flex items-center justify-center text-white font-bold text-sm">
-            {data.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.avatarUrl}
-                alt={data.fullName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span>{data.fullName?.charAt(0)?.toUpperCase() || "U"}</span>
-            )}
+          <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-tr from-emerald-600 to-teal-500 ring-2 ring-zinc-200 dark:ring-zinc-700 shadow-sm shrink-0 flex items-center justify-center text-white font-bold text-sm">
+            <UserAvatar src={data.avatarUrl} name={data.fullName} />
           </div>
         </div>
       ),

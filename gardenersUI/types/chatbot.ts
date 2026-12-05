@@ -2,6 +2,7 @@ export interface ChatMessage {
   id: string;
   role: "user" | "model";
   content: string;
+  imageUrl?: string;
   createdAt: string;
   sources?: ChatSource[];
   recommendedProducts?: RecommendedProduct[];

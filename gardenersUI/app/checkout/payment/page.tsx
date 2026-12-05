@@ -21,14 +21,9 @@ import {
 } from "lucide-react";
 import { useCartStore } from "@/stores/useCartStore";
 import { toast } from "@/components/ui/Toast";
+import ConfirmActionModal from "@/components/modals/ConfirmActionModal";
 import api from "@/lib/api";
-
-const formatVND = (amount: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(amount);
-};
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface PayOSData {
   bin?: string;
@@ -48,6 +43,7 @@ function PaymentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { clearCart } = useCartStore();
+  const formatVND = useFormatPrice();
 
   const queryOrderCode = searchParams.get("orderCode") || "";
   const queryAmount = Number(searchParams.get("amount")) || 0;
@@ -191,17 +187,26 @@ function PaymentContent() {
     }, 1200);
   };
 
-  const handleCancelPayment = async () => {
-    if (window.confirm("Bạn có chắc muốn hủy phiên thanh toán này không?")) {
-      try {
-        if (numericOrderCode > 0) {
-          await api.post(`/api/payment/payos/cancel/${numericOrderCode}?reason=UserCancelled`);
-        }
-      } catch {
-        // ignore
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isCancellingPayment, setIsCancellingPayment] = useState(false);
+
+  const handleCancelPayment = () => {
+    setIsCancelModalOpen(true);
+  };
+
+  const confirmCancelPayment = async () => {
+    setIsCancellingPayment(true);
+    try {
+      if (numericOrderCode > 0) {
+        await api.post(`/api/payment/payos/cancel/${numericOrderCode}?reason=UserCancelled`);
       }
-      router.push(`/checkout/failed?orderCode=${orderCode}&amount=${totalAmount}&reason=canceled`);
+    } catch {
+      // ignore
+    } finally {
+      setIsCancellingPayment(false);
+      setIsCancelModalOpen(false);
     }
+    router.push(`/checkout/failed?orderCode=${orderCode}&amount=${totalAmount}&reason=canceled`);
   };
 
   return (
@@ -421,6 +426,18 @@ function PaymentContent() {
           </button>
         </div>
       </div>
+
+      <ConfirmActionModal
+        isOpen={isCancelModalOpen}
+        onClose={() => setIsCancelModalOpen(false)}
+        onConfirm={confirmCancelPayment}
+        loading={isCancellingPayment}
+        variant="warning"
+        title="Hủy phiên thanh toán đơn hàng?"
+        description="Nếu hủy lúc này, mã QR chuyển khoản hiện tại sẽ ngừng hiệu lực. Bạn vẫn có thể đặt lại đơn mới bất cứ lúc nào."
+        confirmText="Xác nhận hủy"
+        cancelText="Tiếp tục thanh toán"
+      />
     </div>
   );
 }

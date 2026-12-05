@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSettingStore } from "@/stores/useSettingStore";
+import { usePublicSettingsQuery } from "@/hooks/useSettingsQuery";
 import {
   Sprout,
   Truck,
@@ -18,10 +19,11 @@ import {
   CheckCircle2,
   ExternalLink,
   Send,
+  Code2,
 } from "lucide-react";
 import { toast } from "@/components/ui/Toast";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { useAlertModalStore } from "@/stores/useAlertModalStore";
+import { canAccessAdminPortal } from "@/lib/permissions";
 
 const Footer: React.FC = () => {
   const pathname = usePathname();
@@ -30,6 +32,12 @@ const Footer: React.FC = () => {
 
   // Lấy thông tin công ty/thương hiệu động từ useSettingStore (bảng SystemSettings)
   const { companyInfo, fetchCompanyInfo } = useSettingStore();
+  const { user, isAuthenticated } = useAuthStore();
+  const { data: publicSettings } = usePublicSettingsQuery();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const developerModeEnabled = mounted && Boolean(publicSettings?.developerModeEnabled);
+  const isAdmin = mounted && isAuthenticated && canAccessAdminPortal(user);
 
   useEffect(() => {
     fetchCompanyInfo();
@@ -295,27 +303,28 @@ const Footer: React.FC = () => {
                   Tuyển dụng nhân sự
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/admin"
-                  onClick={(e) => {
-                    const authState = useAuthStore.getState();
-                    const isAdmin = authState.user?.role?.toLowerCase() === "admin";
-                    if (!isAdmin) {
-                      e.preventDefault();
-                      useAlertModalStore.getState().openAdminAuthError(
-                        authState.isAuthenticated
-                          ? `Bạn đang đăng nhập với tài khoản "${authState.user?.fullName || authState.user?.email}" (Vai trò: ${authState.user?.role || "Customer"}). Tài khoản này không có quyền truy cập vào Khu vực Quản trị viên.`
-                          : undefined,
-                        authState.isAuthenticated
-                      );
-                    }
-                  }}
-                  className="hover:text-emerald-400 text-zinc-400 hover:translate-x-1 inline-flex items-center gap-1 transition-colors"
-                >
-                  <span>Cổng Quản trị viên (Admin)</span>
-                </Link>
-              </li>
+              {developerModeEnabled && (
+                <li>
+                  <Link
+                    href="/developers"
+                    className="hover:text-indigo-400 text-indigo-300 hover:translate-x-1 inline-flex items-center gap-1.5 transition-colors font-semibold"
+                  >
+                    <Code2 className="w-3.5 h-3.5" />
+                    <span>Cổng Nhà phát triển (Public API)</span>
+                  </Link>
+                </li>
+              )}
+              {isAdmin && (
+                <li>
+                  <Link
+                    href="/admin"
+                    className="hover:text-emerald-400 text-amber-300 hover:translate-x-1 inline-flex items-center gap-1.5 transition-colors font-semibold"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Cổng Quản trị viên (Admin)</span>
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

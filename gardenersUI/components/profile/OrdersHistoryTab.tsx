@@ -5,6 +5,7 @@ import { Receipt, CheckCircle2, Download, RefreshCw } from "lucide-react";
 import { toast } from "@/components/ui/Toast";
 import KeysetPagination from "@/components/ui/KeysetPagination";
 import { api } from "@/lib/api";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 export interface OrderHistoryItem {
   id: string;
@@ -198,12 +199,7 @@ export default function OrdersHistoryTab() {
     setCursorHistory([null]);
   };
 
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(val);
-  };
+  const formatCurrency = useFormatPrice();
 
   const formatDate = (dateStr: string) => {
     try {

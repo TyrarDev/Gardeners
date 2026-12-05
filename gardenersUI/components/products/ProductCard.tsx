@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Star, Heart, Scale, Eye, ShoppingCart, PackageCheck } from "lucide-react";
 import { ProductItem } from "@/types";
 import { encodeProductId } from "@/lib/productToken";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface ProductCardProps {
   product: ProductItem;
@@ -29,6 +30,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onAddToCart,
 }) => {
   const router = useRouter();
+  const formatPrice = useFormatPrice();
 
   const handleCardClick = () => {
     router.push(`/products/${encodeProductId(product.id)}`);
@@ -123,11 +125,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-100 dark:border-zinc-800 shrink-0">
           <div className="text-left sm:text-right">
             <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
-              {displayPrice.toLocaleString("vi-VN")}đ
+              {formatPrice(displayPrice)}
             </div>
             {originalPrice && originalPrice > displayPrice && (
               <div className="text-xs text-zinc-400 line-through">
-                {originalPrice.toLocaleString("vi-VN")}đ
+                {formatPrice(originalPrice)}
               </div>
             )}
           </div>
@@ -289,11 +291,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="pt-4 mt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
         <div>
           <div className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400">
-            {displayPrice.toLocaleString("vi-VN")}đ
+            {formatPrice(displayPrice)}
           </div>
           {originalPrice && originalPrice > displayPrice && (
             <div className="text-[11px] text-zinc-400 line-through">
-              {originalPrice.toLocaleString("vi-VN")}đ
+              {formatPrice(originalPrice)}
             </div>
           )}
         </div>

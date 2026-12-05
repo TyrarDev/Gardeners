@@ -17,6 +17,7 @@ import MaintenanceScreen from "@/components/ui/MaintenanceScreen";
 import MaintenanceAdminBanner from "@/components/ui/MaintenanceAdminBanner";
 import { usePublicSettingsQuery } from "@/hooks/useSettingsQuery";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { canAccessAdminPortal } from "@/lib/permissions";
 
 function LayoutShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -34,9 +35,7 @@ function LayoutShellContent({ children }: { children: React.ReactNode }) {
     pathname === "/checkout/failed";
 
   const isAdminPage = pathname === "/admin" || pathname?.startsWith("/admin/");
-  const isAdmin =
-    user?.role?.toLowerCase() === "admin" ||
-    user?.role?.toLowerCase() === "quản trị viên";
+  const isAdmin = canAccessAdminPortal(user);
 
   if (isAdminPage) {
     return <main className="flex-1 w-full min-h-screen">{children}</main>;

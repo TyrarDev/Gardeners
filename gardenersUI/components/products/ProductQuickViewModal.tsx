@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ProductItem, ProductVariantItem } from "@/types";
 import { encodeProductId } from "@/lib/productToken";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface ProductQuickViewModalProps {
   product: ProductItem | null;
@@ -30,6 +31,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   onClose,
   onAddToCart,
 }) => {
+  const formatPrice = useFormatPrice();
   const [selectedVariant, setSelectedVariant] = useState<ProductVariantItem | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
@@ -151,7 +153,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               {/* Price Banner */}
               <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40">
                 <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400">
-                  {totalPrice.toLocaleString("vi-VN")}đ
+                  {formatPrice(totalPrice)}
                 </div>
                 {selectedVariant?.sku && (
                   <div className="text-[11px] text-zinc-500 mt-0.5">
@@ -181,7 +183,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                         >
                           <span>{v.variantName}</span>
                           <span className="ml-1.5 opacity-80 font-normal">
-                            ({v.price.toLocaleString("vi-VN")}đ)
+                            ({formatPrice(v.price)})
                           </span>
                         </button>
                       );
@@ -221,7 +223,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     className="flex-1 py-3 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
                   >
                     <ShoppingCart className="w-4 h-4" />
-                    <span>Thêm vào giỏ hàng • {totalPrice.toLocaleString("vi-VN")}đ</span>
+                    <span>Thêm vào giỏ hàng • {formatPrice(totalPrice)}</span>
                   </button>
                 </div>
 

@@ -7,6 +7,7 @@ import NetworkDynamicIsland from "@/components/ui/NetworkDynamicIsland";
 import LayoutShell from "@/components/layouts/LayoutShell";
 import QueryProvider from "@/providers/QueryProvider";
 import ThemeApplier from "@/components/ThemeApplier";
+import LanguageApplier from "@/components/LanguageApplier";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -44,6 +45,7 @@ export default function RootLayout({
           <NetworkDynamicIsland />
           <Toaster />
           <ThemeApplier />
+          <LanguageApplier />
           <Suspense fallback={null}>
             <LayoutShell>{children}</LayoutShell>
           </Suspense>

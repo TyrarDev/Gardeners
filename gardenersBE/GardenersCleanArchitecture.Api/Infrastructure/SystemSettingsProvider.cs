@@ -1,26 +1,27 @@
+using GardenersCleanArchitecture.Application.interfaces;
 using GardenersCleanArchitecture.Domain.Constants;
 using GardenersCleanArchitecture.Persistence.DBContext;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace GardenersCleanArchitecture.Api.Infrastructure
 {
     /// <summary>
-    /// Đọc cấu hình hệ thống (bảng SystemSettings) có cache ngắn hạn để middleware dùng mỗi request.
+    /// Đọc cấu hình hệ thống (bảng SystemSettings) qua Redis + MemoryCache để middleware dùng mỗi request.
     /// </summary>
     public class SystemSettingsProvider
     {
-        private const string CacheKey = "system-settings-all";
-        private readonly IMemoryCache _cache;
+        private const string CacheKey = "settings:all";
+        private readonly ICacheService _cache;
 
-        public SystemSettingsProvider(IMemoryCache cache)
+        public SystemSettingsProvider(ICacheService cache)
         {
             _cache = cache;
         }
 
         public async Task<Dictionary<string, string>> GetAllAsync(AppDbContext db)
         {
-            if (_cache.TryGetValue(CacheKey, out Dictionary<string, string>? cached) && cached != null)
+            var cached = await _cache.GetAsync<Dictionary<string, string>>(CacheKey);
+            if (cached != null)
                 return cached;
 
             var result = new Dictionary<string, string>(SystemSettingKeys.Defaults);
@@ -30,11 +31,11 @@ namespace GardenersCleanArchitecture.Api.Infrastructure
                 if (r.Key != null) result[r.Key] = r.Value ?? string.Empty;
             }
 
-            _cache.Set(CacheKey, result, TimeSpan.FromSeconds(10));
+            await _cache.SetAsync(CacheKey, result, TimeSpan.FromMinutes(10));
             return result;
         }
 
-        public void Invalidate() => _cache.Remove(CacheKey);
+        public void Invalidate() => _ = _cache.RemoveByPrefixAsync("settings:");
 
         public static double GetNumber(Dictionary<string, string> s, string key, double fallback) =>
             SystemSettingKeys.GetNumber(s, key, fallback);

@@ -29,7 +29,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 try
                 {
                     var redisConfig = _configuration["Redis:Configuration"] 
-                        ?? "localhost:6379,password=octavia_redis_pass_2026,abortConnect=false";
+                        ?? "localhost:6380,password=gardeners_redis_pass_2026,abortConnect=false";
                     return ConnectionMultiplexer.Connect(redisConfig);
                 }
                 catch (Exception ex)

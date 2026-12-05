@@ -41,12 +41,18 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
         public async Task<DTO_ChatBotResponse> ProcessMessageAsync(DTO_ChatBotRequest request, Guid? userId = null, string? ipAddress = null)
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
+            var hasImage = !string.IsNullOrWhiteSpace(request.ImageBase64);
+            if (string.IsNullOrWhiteSpace(request.Message) && !hasImage)
             {
                 return new DTO_ChatBotResponse
                 {
-                    Reply = "Xin chào! Bạn có câu hỏi nào về cây trồng, đất, phân bón hay kỹ thuật làm vườn không?"
+                    Reply = "Xin chào! Bạn có câu hỏi nào về cây trồng, đất, phân bón hay muốn gửi ảnh lá cây để mình chẩn đoán bệnh không?"
                 };
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Message) && hasImage)
+            {
+                request.Message = "Hãy quan sát kỹ hình ảnh cây/lá này, chẩn đoán bệnh hoặc dấu hiệu thiếu dinh dưỡng và gợi ý cách xử lý kèm sản phẩm phù hợp.";
             }
 
             // 1. Đảm bảo có dữ liệu tri thức nội bộ mẫu nếu bảng trống
@@ -59,7 +65,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             // 3. RAG: Tìm kiếm bài viết Cẩm nang nội bộ (KnowledgeBases) và sản phẩm của cửa hàng (Ưu tiên số 1)
             var matchedDocs = await SearchRelevantKnowledgeBasesAsync(request.Message);
-            var matchedProducts = await SearchRelevantProductsAsync(request.Message);
+            var matchedProducts = await SearchRelevantProductsAsync(
+                hasImage ? $"{request.Message} dầu neem trichoderma nấm bệnh phân bón sâu rệp vàng lá" : request.Message);
 
             var sources = BuildInternalSources(matchedDocs);
 
@@ -213,15 +220,21 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             string? ipAddress = null,
             [System.Runtime.CompilerServices.EnumeratorCancellation] System.Threading.CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
+            var hasImage = !string.IsNullOrWhiteSpace(request.ImageBase64);
+            if (string.IsNullOrWhiteSpace(request.Message) && !hasImage)
             {
                 yield return new DTO_StreamChunk
                 {
                     Type = "chunk",
-                    Text = "Xin chào! Bạn có câu hỏi nào về cây trồng, đất, phân bón hay kỹ thuật làm vườn không?"
+                    Text = "Xin chào! Bạn có câu hỏi nào về cây trồng, đất, phân bón hay muốn gửi ảnh lá cây để mình chẩn đoán bệnh không?"
                 };
                 yield return new DTO_StreamChunk { Type = "done" };
                 yield break;
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Message) && hasImage)
+            {
+                request.Message = "Hãy quan sát kỹ hình ảnh cây/lá này, chẩn đoán bệnh hoặc dấu hiệu thiếu dinh dưỡng và gợi ý cách xử lý kèm sản phẩm phù hợp.";
             }
 
             // 1. Đảm bảo có dữ liệu tri thức nội bộ mẫu nếu bảng trống
@@ -234,7 +247,8 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             // 3. RAG: Tìm kiếm bài viết Cẩm nang nội bộ (KnowledgeBases) và sản phẩm của cửa hàng (Ưu tiên số 1)
             var matchedDocs = await SearchRelevantKnowledgeBasesAsync(request.Message);
-            var matchedProducts = await SearchRelevantProductsAsync(request.Message);
+            var matchedProducts = await SearchRelevantProductsAsync(
+                hasImage ? $"{request.Message} dầu neem trichoderma nấm bệnh phân bón sâu rệp vàng lá" : request.Message);
 
             var sources = BuildInternalSources(matchedDocs);
 
@@ -659,13 +673,14 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             promptBuilder.AppendLine("\nCâu hỏi của khách hàng:");
             promptBuilder.AppendLine(request.Message);
 
-            var systemInstructionText = @"Bạn là Trợ lý Cây Trồng & Nông Nghiệp Thông Minh của Gardeners Store (Việt Nam).
+            var systemInstructionText = @"Bạn là Trợ lý Cây Trồng & Bác Sĩ Thực Vật AI (AI Plant Doctor) của Gardeners Store (Việt Nam).
 QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
-1. [ƯU TIÊN DỮ LIỆU & BÀI VIẾT CỦA GARDENERS]: Nếu có nội dung trong mục [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng dữ liệu này làm nguồn chính để trả lời và nhắc tên bài viết Cẩm nang của Gardeners thay vì tìm nguồn ngoài.
-2. [CHỈ TÌM INTERNET KHI CẨM NANG KHÔNG CÓ]: Chỉ khi Cẩm nang nội bộ không có thông tin phù hợp mới sử dụng công cụ Google Search để tra cứu ngoài internet. Dù dùng thông tin từ internet, vẫn đối chiếu theo bối cảnh làm vườn tại Việt Nam và ưu tiên dẫn về bài viết/danh mục của Gardeners nếu liên quan.
-3. [ƯU TIÊN SẢN PHẨM BÊN MÌNH KHI GỢI Ý]: Khi câu trả lời có đề cập hoặc gợi ý giải pháp mua sắm (hạt giống, đất trồng, giá thể, phân bón, thuốc sinh học, chậu, dụng cụ tưới...), BẮT BUỘC ưu tiên giới thiệu các sản phẩm trong mục [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE] trước (nêu đúng tên sản phẩm và công dụng). KHÔNG tự ý quảng bá tên shop hay website bán hàng đối thủ bên ngoài.
-4. [PHONG CÁCH]: Thân thiện, tận tâm, chuyên nghiệp, chia bước rõ ràng (bullet points, in đậm từ khóa quan trọng).
-5. [CÂU HỎI GỢI Ý]: Ở cuối câu trả lời, luôn để lại 2-3 câu hỏi gợi ý khách hàng có thể hỏi tiếp, đặt dưới tiêu đề '**Gợi ý câu hỏi:**' với mỗi câu bắt đầu bằng gạch đầu dòng '- '.";
+1. [CHẨN ĐOÁN BỆNH CÂY QUA ẢNH (AI PLANT DOCTOR)]: Nếu khách hàng đính kèm hình ảnh lá/thân/rễ cây, hãy quan sát thật kỹ triệu chứng (vàng lá, cháy chóp, đốm nâu, phấn trắng, rệp sáp, bọ trĩ, nhện đỏ, úng rễ, thiếu vi lượng...) và trình bày rõ: (a) Chẩn đoán tình trạng/bệnh nghi ngờ, (b) Nguyên nhân chính, (c) Các bước xử lý & chăm sóc phục hồi, (d) Thuốc sinh học / phân bón / giá thể phù hợp tại Gardeners Store.
+2. [ƯU TIÊN DỮ LIỆU & BÀI VIẾT CỦA GARDENERS]: Nếu có nội dung trong mục [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng dữ liệu này làm nguồn chính để trả lời và nhắc tên bài viết Cẩm nang của Gardeners thay vì tìm nguồn ngoài.
+3. [CHỈ TÌM INTERNET KHI CẨM NANG KHÔNG CÓ]: Chỉ khi Cẩm nang nội bộ không có thông tin phù hợp mới sử dụng công cụ Google Search để tra cứu ngoài internet. Dù dùng thông tin từ internet, vẫn đối chiếu theo bối cảnh làm vườn tại Việt Nam và ưu tiên dẫn về bài viết/danh mục của Gardeners nếu liên quan.
+4. [ƯU TIÊN SẢN PHẨM BÊN MÌNH KHI GỢI Ý]: Khi câu trả lời có đề cập hoặc gợi ý giải pháp mua sắm (hạt giống, đất trồng, giá thể, phân bón, thuốc sinh học, chậu, dụng cụ tưới...), BẮT BUỘC ưu tiên giới thiệu các sản phẩm trong mục [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE] trước (nêu đúng tên sản phẩm và công dụng). KHÔNG tự ý quảng bá tên shop hay website bán hàng đối thủ bên ngoài.
+5. [PHONG CÁCH]: Thân thiện, tận tâm, chuyên nghiệp, chia bước rõ ràng (bullet points, in đậm từ khóa quan trọng).
+6. [CÂU HỎI GỢI Ý]: Ở cuối câu trả lời, luôn để lại 2-3 câu hỏi gợi ý khách hàng có thể hỏi tiếp, đặt dưới tiêu đề '**Gợi ý câu hỏi:**' với mỗi câu bắt đầu bằng gạch đầu dòng '- '.";
 
             var contents = new List<object>();
 
@@ -673,6 +688,7 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             {
                 foreach (var msg in request.History.TakeLast(6))
                 {
+                    if (string.IsNullOrWhiteSpace(msg.Content)) continue;
                     contents.Add(new
                     {
                         role = msg.Role == "model" ? "model" : "user",
@@ -681,10 +697,28 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                 }
             }
 
+            var userParts = new List<object>();
+            if (!string.IsNullOrWhiteSpace(request.ImageBase64))
+            {
+                var (mime, rawBase64) = ParseImageBase64(request.ImageBase64, request.ImageMimeType);
+                if (!string.IsNullOrWhiteSpace(rawBase64))
+                {
+                    userParts.Add(new
+                    {
+                        inlineData = new
+                        {
+                            mimeType = mime,
+                            data = rawBase64
+                        }
+                    });
+                }
+            }
+            userParts.Add(new { text = promptBuilder.ToString() });
+
             contents.Add(new
             {
                 role = "user",
-                parts = new[] { new { text = promptBuilder.ToString() } }
+                parts = userParts
             });
 
             var geminiPayload = new Dictionary<string, object>
@@ -828,6 +862,24 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             .ToList();
 
             return matched;
+        }
+
+        private static (string MimeType, string Base64Data) ParseImageBase64(string input, string? fallbackMime)
+        {
+            var trimmed = input.Trim();
+            if (trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                var commaIdx = trimmed.IndexOf(',');
+                if (commaIdx > 5)
+                {
+                    var header = trimmed.Substring(5, commaIdx - 5); // e.g. image/jpeg;base64
+                    var semiIdx = header.IndexOf(';');
+                    var mime = semiIdx > 0 ? header.Substring(0, semiIdx) : header;
+                    var raw = trimmed.Substring(commaIdx + 1);
+                    return (string.IsNullOrWhiteSpace(mime) ? "image/jpeg" : mime, raw);
+                }
+            }
+            return (string.IsNullOrWhiteSpace(fallbackMime) ? "image/jpeg" : fallbackMime, trimmed);
         }
 
         private static string RemoveDiacritics(string text)

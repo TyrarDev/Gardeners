@@ -6,6 +6,16 @@ using System.Threading.Tasks;
 
 namespace GardenersCleanArchitecture.Application.interfaces
 {
+    public interface IOrderRealtimeNotifier
+    {
+        Task NotifyOrderStatusChangedAsync(
+            Guid userId,
+            Guid orderId,
+            string orderCode,
+            string orderStatus,
+            string paymentStatus);
+    }
+
     public interface IService_Order
     {
         Task<ResponseKeysetPagination<OrderHistoryDto>> GetOrderHistoryKeysetAsync(

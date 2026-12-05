@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { CategoryItem } from "@/types";
 import { useAuthStore } from "@/stores/useAuthStore";
+import UserAvatar from "@/components/ui/UserAvatar";
 
 interface TreeNavigatorProps {
   categories: CategoryItem[];
@@ -566,12 +567,11 @@ export const TreeNavigator: React.FC<TreeNavigatorProps> = ({
                     <div className="absolute top-0 left-0 bottom-0 w-0.5 bg-gradient-to-b from-amber-400 to-emerald-500" />
 
                     <div className="w-5 h-5 rounded-md bg-gradient-to-br from-amber-500 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:rotate-6 transition-transform overflow-hidden">
-                      {isLoggedIn && user?.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={user.avatarUrl}
-                          alt={user.name || "Avatar"}
-                          className="w-full h-full object-cover"
+                      {isLoggedIn ? (
+                        <UserAvatar
+                          src={user?.avatarUrl}
+                          name={user?.name}
+                          fallback={<ItemIcon className="w-3 h-3" />}
                         />
                       ) : (
                         <ItemIcon className="w-3 h-3" />

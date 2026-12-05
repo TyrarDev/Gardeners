@@ -28,14 +28,7 @@ import {
 import StatusResultCard from "@/components/ui/StatusResultCard";
 import { toast } from "@/components/ui/Toast";
 import { useCartStore } from "@/stores/useCartStore";
-
-// Format VND currency
-const formatVND = (amount: number) => {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-  }).format(amount);
-};
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 
 interface OrderItem {
   productId?: number | string;
@@ -66,6 +59,7 @@ interface StoredOrder {
 function SuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const formatVND = useFormatPrice();
 
   const queryOrderCode = searchParams.get("orderCode") || "";
   const queryAmount = Number(searchParams.get("amount")) || 0;

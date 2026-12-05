@@ -37,5 +37,14 @@ namespace GardenersCleanArchitecture.Application.interfaces
         Task<DTO_AuthResult> DisableAccountAsync(System.Guid userId);
         Task<DTO_AuthResult> SendUnlockAccountOtpAsync(string email);
         Task<DTO_AuthResult> UnlockAccountAsync(DTO_VerifyEmailRequest request);
+
+        // Admin Users Management
+        Task<object> GetAdminUsersAsync(string? keyword = null, string? role = null, string? status = null, int page = 1, int pageSize = 30);
+        Task<object?> GetAdminUserDetailAsync(System.Guid userId);
+        Task<(bool Success, string Message)> UpdateAdminUserAccessAsync(
+            System.Guid targetUserId,
+            System.Guid currentAdminId,
+            bool? isDisable,
+            string? roleName);
     }
 }

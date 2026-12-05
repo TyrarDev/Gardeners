@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/Toast";
 import { AuthResult, ChangePasswordPayload } from "@/types";
 import { useSecuritySessionStore } from "@/stores/useSecuritySessionStore";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { usePublicSettingsQuery } from "@/hooks/useSettingsQuery";
 import SecuritySessionBanner from "./SecuritySessionBanner";
 
 export default function SecurityTab() {
@@ -16,23 +17,18 @@ export default function SecurityTab() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [revokeOtherDevices, setRevokeOtherDevices] = useState(true);
-  const [minPasswordLength, setMinPasswordLength] = useState(6);
+  const { data: publicSettings } = usePublicSettingsQuery();
+  const minPasswordLength =
+    typeof publicSettings?.minPasswordLength === "number" && publicSettings.minPasswordLength >= 6
+      ? publicSettings.minPasswordLength
+      : 8;
+  const requireStrongPassword = publicSettings?.requireStrongPassword ?? true;
 
   useEffect(() => {
-    api
-      .get("/api/system-settings/public")
-      .then((res) => {
-        if (res.status === 200 && res.data) {
-          if (typeof res.data.revokeSessionsOnPasswordChange === "boolean") {
-            setRevokeOtherDevices(res.data.revokeSessionsOnPasswordChange);
-          }
-          if (typeof res.data.minPasswordLength === "number" && res.data.minPasswordLength >= 6) {
-            setMinPasswordLength(res.data.minPasswordLength);
-          }
-        }
-      })
-      .catch(() => {});
-  }, []);
+    if (typeof publicSettings?.revokeSessionsOnPasswordChange === "boolean") {
+      setRevokeOtherDevices(publicSettings.revokeSessionsOnPasswordChange);
+    }
+  }, [publicSettings?.revokeSessionsOnPasswordChange]);
 
   const user = useAuthStore((state) => state.user);
   const updateUserProfile = useAuthStore((state) => state.updateUserProfile);
@@ -104,6 +100,13 @@ export default function SecurityTab() {
       toast.error("Lỗi", `Mật khẩu mới phải từ ${minPasswordLength} ký tự trở lên`);
       return;
     }
+    if (
+      requireStrongPassword &&
+      (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/\d/.test(newPassword))
+    ) {
+      toast.error("Lỗi", "Mật khẩu mới phải bao gồm ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số");
+      return;
+    }
     if (newPassword !== confirmPassword) {
       toast.error("Lỗi", "Mật khẩu xác nhận không trùng khớp");
       return;
@@ -157,7 +160,9 @@ export default function SecurityTab() {
               Đổi mật khẩu
             </h3>
             <p className="text-xs text-zinc-500">
-              Khuyến nghị sử dụng mật khẩu có chữ hoa, số và ký tự đặc biệt.
+              {requireStrongPassword
+                ? `Tối thiểu ${minPasswordLength} ký tự, bao gồm chữ hoa, chữ thường và chữ số.`
+                : `Độ dài tối thiểu ${minPasswordLength} ký tự theo cấu hình hệ thống.`}
             </p>
           </div>
         </div>
@@ -194,7 +199,7 @@ export default function SecurityTab() {
                 type={showPassword ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 6 ký tự"
+                placeholder={`Tối thiểu ${minPasswordLength} ký tự`}
                 className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-800/50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-zinc-900 dark:text-zinc-100"
               />
             </div>

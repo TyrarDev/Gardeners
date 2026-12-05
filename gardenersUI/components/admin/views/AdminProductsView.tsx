@@ -15,6 +15,8 @@ import { CategoryItem } from "@/types/category";
 import Select from "@/components/ui/Select";
 import { matchAnyField } from "@/lib/searchUtils";
 import KeysetPagination from "@/components/ui/KeysetPagination";
+import AdminStatCards from "@/components/admin/AdminStatCards";
+import { useAdminPermissions } from "@/lib/permissions";
 
 interface AdminProductsViewProps {
   products: ProductItem[];
@@ -35,6 +37,8 @@ export default function AdminProductsView({
   onOpenVariants,
   onDelete,
 }: AdminProductsViewProps) {
+  const { can } = useAdminPermissions();
+  const canManage = can("products.manage");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilterCategory, setSelectedFilterCategory] = useState("all");
   const [pageSize, setPageSize] = useState<number>(10);
@@ -63,8 +67,47 @@ export default function AdminProductsView({
     return filteredProducts.slice(start, start + pageSize);
   }, [filteredProducts, pageIndex, pageSize]);
 
+  const productStats = useMemo(() => {
+    const totalVariants = products.reduce((sum, p) => sum + (p.variants?.length || 0), 0);
+    const totalStock = products.reduce((sum, p) => sum + (p.totalStock ?? 0), 0);
+    const lowStock = products.filter((p) => (p.totalStock ?? 0) <= 10).length;
+    return { totalVariants, totalStock, lowStock };
+  }, [products]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {/* SUMMARY CARDS */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng sản phẩm",
+            value: products.length,
+            badgeText: "Kho hàng",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Tổng biến thể (SKU)",
+            value: productStats.totalVariants,
+            badgeText: "Quy cách",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Tổng lượng tồn kho",
+            value: productStats.totalStock.toLocaleString("vi-VN"),
+            badgeText: "Đơn vị",
+            badgeClassName: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
+          },
+          {
+            label: "Sắp hết / Hết hàng",
+            value: productStats.lowStock,
+            badgeText: "Cần nhập",
+            badgeClassName: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+          },
+        ]}
+      />
+
       {/* HEADER FORM */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
         <div className="flex items-center gap-3.5">
@@ -86,15 +129,17 @@ export default function AdminProductsView({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={onOpenCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Thêm sản phẩm mới</span>
-          </button>
-        </div>
+        {canManage && (
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={onOpenCreate}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Thêm sản phẩm mới</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* THANH TÌM KIẾM & BỘ LỌC DANH MỤC */}
@@ -198,7 +243,7 @@ export default function AdminProductsView({
                     <td className="py-3 px-4">
                       <button
                         type="button"
-                        onClick={() => onOpenVariants(p)}
+                        onClick={() => (canManage ? onOpenVariants(p) : onOpenDetail(p))}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-semibold text-xs border border-blue-200/60 dark:border-blue-900/50 transition-colors cursor-pointer"
                       >
                         <Layers className="w-3.5 h-3.5" />
@@ -221,22 +266,26 @@ export default function AdminProductsView({
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenEdit(p)}
-                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
-                        title="Sửa thông tin sản phẩm"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(p)}
-                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
-                        title="Xóa sản phẩm"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onOpenEdit(p)}
+                            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
+                            title="Sửa thông tin sản phẩm"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(p)}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
+                            title="Xóa sản phẩm"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))

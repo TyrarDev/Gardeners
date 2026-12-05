@@ -3,6 +3,8 @@ import { FolderTree, Plus, Search, Edit2, Trash2 } from "lucide-react";
 import type { CategoryItem } from "@/types/category";
 import KeysetPagination from "@/components/ui/KeysetPagination";
 import { matchAnyField } from "@/lib/searchUtils";
+import AdminStatCards from "@/components/admin/AdminStatCards";
+import { useAdminPermissions } from "@/lib/permissions";
 
 interface AdminCategoriesViewProps {
   categories: CategoryItem[];
@@ -19,6 +21,8 @@ export default function AdminCategoriesView({
   onOpenHierarchy,
   onDelete,
 }: AdminCategoriesViewProps) {
+  const { can } = useAdminPermissions();
+  const canManage = can("categories.manage");
   const [searchTerm, setSearchTerm] = useState("");
   const [pageSize, setPageSize] = useState<number>(10);
   const [pageIndex, setPageIndex] = useState<number>(0);
@@ -38,8 +42,46 @@ export default function AdminCategoriesView({
     return filteredCategories.slice(start, start + pageSize);
   }, [filteredCategories, pageIndex, pageSize]);
 
+  const categoryStats = useMemo(() => {
+    const rootCount = categories.filter((c) => !c.parentId).length;
+    const subCount = categories.filter((c) => Boolean(c.parentId)).length;
+    return { rootCount, subCount };
+  }, [categories]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {/* SUMMARY CARDS */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng danh mục",
+            value: categories.length,
+            badgeText: "Tất cả",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Danh mục chính (Cấp 1)",
+            value: categoryStats.rootCount,
+            badgeText: "Cấp 1",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Danh mục con (Cấp 2)",
+            value: categoryStats.subCount,
+            badgeText: "Cấp 2",
+            badgeClassName: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
+          },
+          {
+            label: "Đang hoạt động",
+            value: categories.length,
+            badgeText: "Hoạt động",
+            badgeClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+          },
+        ]}
+      />
+
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
         <div className="flex items-center gap-3.5">
@@ -61,13 +103,15 @@ export default function AdminCategoriesView({
           </div>
         </div>
 
-        <button
-          onClick={onOpenCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Thêm danh mục mới</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={onOpenCreate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm danh mục mới</span>
+          </button>
+        )}
       </div>
 
       {/* SEARCH BAR */}
@@ -134,22 +178,26 @@ export default function AdminCategoriesView({
                     >
                       <FolderTree className="w-4 h-4" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenEdit(c)}
-                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
-                      title="Sửa danh mục"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(c)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
-                      title="Xóa danh mục"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onOpenEdit(c)}
+                          className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
+                          title="Sửa danh mục"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(c)}
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
+                          title="Xóa danh mục"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))

@@ -15,14 +15,32 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
     public class Service_Guide : IService_Guide
     {
         private readonly AppDbContext _context;
+        private readonly ICacheService? _cache;
 
-        public Service_Guide(AppDbContext context)
+        public Service_Guide(AppDbContext context, ICacheService? cache = null)
         {
             _context = context;
+            _cache = cache;
         }
+
+        private Task InvalidateGuideCacheAsync() =>
+            _cache != null ? _cache.RemoveByPrefixAsync("guides:") : Task.CompletedTask;
 
         public async Task<ResponseObject<List<DTO_Guide>>> GetGuidesAsync(string? category = null, string? keyword = null)
         {
+            var cacheKey = $"guides:list:{category?.Trim().ToLowerInvariant() ?? "all"}:{keyword?.Trim().ToLowerInvariant() ?? "_"}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<List<DTO_Guide>>(cacheKey);
+                if (cached != null)
+                {
+                    return new ResponseObject<List<DTO_Guide>>(
+                        StatusCodes.Status200OK,
+                        "Lấy danh sách cẩm nang kỹ thuật gieo trồng thành công.",
+                        cached);
+                }
+            }
+
             await EnsureSeedGuidesAsync();
 
             var query = _context.KnowledgeBases
@@ -46,6 +64,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             var entities = await query.ToListAsync();
             var dtos = entities.Select((item, idx) => MapToDto(item, idx)).ToList();
+            if (_cache != null) await _cache.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(15));
 
             return new ResponseObject<List<DTO_Guide>>(
                 StatusCodes.Status200OK,
@@ -55,6 +74,19 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
         public async Task<ResponseObject<DTO_Guide>> GetGuideByIdAsync(Guid id)
         {
+            var cacheKey = $"guides:detail:{id}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<DTO_Guide>(cacheKey);
+                if (cached != null)
+                {
+                    return new ResponseObject<DTO_Guide>(
+                        StatusCodes.Status200OK,
+                        "Lấy chi tiết cẩm nang thành công.",
+                        cached);
+                }
+            }
+
             await EnsureSeedGuidesAsync();
 
             var item = await _context.KnowledgeBases
@@ -69,10 +101,13 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                     null);
             }
 
+            var dto = MapToDto(item, 0);
+            if (_cache != null) await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(15));
+
             return new ResponseObject<DTO_Guide>(
                 StatusCodes.Status200OK,
                 "Lấy chi tiết cẩm nang thành công.",
-                MapToDto(item, 0));
+                dto);
         }
 
         private static DTO_Guide MapToDto(KnowledgeBase k, int index)
@@ -223,6 +258,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.KnowledgeBases.Add(guide);
             await _context.SaveChangesAsync();
+            await InvalidateGuideCacheAsync();
 
             return AdminResponseHelper.Ok(new { success = true, data = guide });
         }
@@ -245,6 +281,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             guide.IsActive = dto.IsActive;
 
             await _context.SaveChangesAsync();
+            await InvalidateGuideCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, data = guide });
         }
 
@@ -255,6 +292,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.KnowledgeBases.Remove(guide);
             await _context.SaveChangesAsync();
+            await InvalidateGuideCacheAsync();
 
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã xóa bài cẩm nang \"{guide.Title}\"." });
         }

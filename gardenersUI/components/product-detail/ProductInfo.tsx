@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { ProductItem, ProductVariantItem } from "@/types";
 import { toast } from "@/components/ui/Toast";
+import { useFormatPrice } from "@/stores/useCurrencyStore";
 import { ProductBundleBuyTogether } from "./ProductBundleBuyTogether";
 
 interface ProductInfoProps {
@@ -49,6 +50,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
   onOpenComboModal,
 }) => {
   const [quantity, setQuantity] = useState<number>(1);
+  const formatPrice = useFormatPrice();
 
   // Calculate real price and real originalPrice (no fake markup)
   const currentPrice = selectedVariant?.price || product.price || product.minPrice || 0;
@@ -137,12 +139,12 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
       <div className="p-5 sm:p-6 rounded-3xl bg-linear-to-br from-emerald-500/10 via-emerald-500/5 to-teal-500/10 dark:from-emerald-950/40 dark:via-zinc-900 dark:to-teal-950/30 border border-emerald-500/20 dark:border-emerald-800/30 space-y-2">
         <div className="flex items-baseline gap-3 flex-wrap">
           <span className="text-3xl sm:text-4xl font-black text-emerald-600 dark:text-emerald-400">
-            {(currentPrice * quantity).toLocaleString("vi-VN")}đ
+            {formatPrice(currentPrice * quantity)}
           </span>
 
           {originalPrice && originalPrice > currentPrice && (
             <span className="text-sm sm:text-base text-zinc-400 line-through">
-              {(originalPrice * quantity).toLocaleString("vi-VN")}đ
+              {formatPrice(originalPrice * quantity)}
             </span>
           )}
 
@@ -155,7 +157,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
 
         {quantity > 1 && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Đơn giá: {currentPrice.toLocaleString("vi-VN")}đ / sản phẩm
+            Đơn giá: {formatPrice(currentPrice)} / sản phẩm
           </p>
         )}
       </div>
@@ -191,7 +193,7 @@ export const ProductInfo: React.FC<ProductInfoProps> = ({
                 >
                   <span>{v.variantName}</span>
                   <span className="ml-1.5 opacity-80 font-normal">
-                    • {v.price.toLocaleString("vi-VN")}đ
+                    • {formatPrice(v.price)}
                   </span>
                 </button>
               );

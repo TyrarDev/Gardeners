@@ -12,6 +12,8 @@ import { AdminOrderItem } from "@/components/admin/AdminOrderModal";
 import Select from "@/components/ui/Select";
 import { matchAnyField } from "@/lib/searchUtils";
 import KeysetPagination from "@/components/ui/KeysetPagination";
+import AdminStatCards from "@/components/admin/AdminStatCards";
+import { useAdminPermissions } from "@/lib/permissions";
 
 interface AdminOrdersViewProps {
   orders: AdminOrderItem[];
@@ -26,6 +28,8 @@ export default function AdminOrdersView({
   onOpenEdit,
   onDelete,
 }: AdminOrdersViewProps) {
+  const { can } = useAdminPermissions();
+  const canManage = can("orders.manage");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrderStatus, setSelectedOrderStatus] = useState("all");
   const [pageSize, setPageSize] = useState<number>(10);
@@ -48,8 +52,51 @@ export default function AdminOrdersView({
     return filteredOrders.slice(start, start + pageSize);
   }, [filteredOrders, pageIndex, pageSize]);
 
+  const orderStats = useMemo(() => {
+    const processing = orders.filter(
+      (o) => o.status !== "Hoàn thành" && o.status !== "Đã hủy"
+    ).length;
+    const completed = orders.filter((o) => o.status === "Hoàn thành").length;
+    const revenue = orders
+      .filter((o) => o.status !== "Đã hủy")
+      .reduce((sum, o) => sum + (o.total || 0), 0);
+    return { processing, completed, revenue };
+  }, [orders]);
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {/* SUMMARY CARDS */}
+      <AdminStatCards
+        items={[
+          {
+            label: "Tổng đơn đặt hàng",
+            value: orders.length,
+            badgeText: "Tất cả",
+            badgeClassName:
+              "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+          },
+          {
+            label: "Chờ xử lý & Đang giao",
+            value: orderStats.processing,
+            badgeText: "Đang chạy",
+            badgeClassName: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+          },
+          {
+            label: "Đơn hoàn thành",
+            value: orderStats.completed,
+            badgeText: "Hoàn tất",
+            badgeClassName:
+              "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+          },
+          {
+            label: "Tổng giá trị đơn",
+            value: `${orderStats.revenue.toLocaleString("vi-VN")}₫`,
+            badgeText: "Doanh số",
+            badgeClassName: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300",
+          },
+        ]}
+      />
+
       {/* HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
         <div className="flex items-center gap-3.5">
@@ -101,6 +148,7 @@ export default function AdminOrdersView({
               { value: "Đang chuẩn bị", label: "Đang chuẩn bị" },
               { value: "Đang giao", label: "Đang giao" },
               { value: "Hoàn thành", label: "Hoàn thành" },
+              { value: "Trả hàng / Hoàn tiền", label: "Trả hàng / Hoàn tiền" },
               { value: "Đã hủy", label: "Đã hủy" },
             ]}
             size="sm"
@@ -164,22 +212,26 @@ export default function AdminOrdersView({
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenEdit(ord)}
-                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
-                        title="Chỉnh sửa / Cập nhật trạng thái đơn hàng"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(ord)}
-                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
-                        title="Xóa đơn hàng"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onOpenEdit(ord)}
+                            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition-colors cursor-pointer"
+                            title="Chỉnh sửa / Cập nhật trạng thái đơn hàng"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(ord)}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors cursor-pointer"
+                            title="Xóa đơn hàng"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))

@@ -1,0 +1,62 @@
+name: gardeners-infra
+
+services:
+  pgvector-db:
+    image: pgvector/pgvector:pg16
+    container_name: pgvector-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-L@csocool}
+      POSTGRES_DB: ${POSTGRES_DB:-GardenersDb}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "5432:5432"
+    volumes:
+      - gardeners_pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d GardenersDb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gardeners-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: gardeners-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:-gardeners_redis_pass_2026}
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "6380:6379"
+    volumes:
+      - gardeners_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-gardeners_redis_pass_2026}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gardeners-net
+
+volumes:
+  # Trỏ tới volume hiện hữu của pgvector-db để bảo toàn 100% dữ liệu đang chạy
+  gardeners_pgvector_data:
+    external: true
+    name: 97e4a4b752e8482ca399f42840c9f4723ace84994ef8af16b0cdb74714fb7c1e
+  gardeners_redis_data:
+    name: gardeners_redis_data
+
+networks:
+  gardeners-net:
+    name: gardeners-net
+    driver: bridge

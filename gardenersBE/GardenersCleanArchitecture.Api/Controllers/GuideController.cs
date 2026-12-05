@@ -39,7 +39,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpGet("/api/admin/guides")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("guides.view", "dashboard.view", "import_export.view")]
         public async Task<IActionResult> GetAllGuidesAdmin()
         {
             var res = await _guideService.GetAllGuidesAdminAsync();
@@ -47,7 +47,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPost("/api/admin/guides")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("guides.manage")]
         public async Task<IActionResult> CreateGuide([FromBody] GuideUpsertDto dto)
         {
             var res = await _guideService.CreateGuideAsync(dto);
@@ -55,7 +55,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpPut("/api/admin/guides/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("guides.manage")]
         public async Task<IActionResult> UpdateGuide(Guid id, [FromBody] GuideUpsertDto dto)
         {
             var res = await _guideService.UpdateGuideAsync(id, dto);
@@ -63,7 +63,7 @@ namespace GardenersCleanArchitecture.Api.Controllers
         }
 
         [HttpDelete("/api/admin/guides/{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Infrastructure.RequirePermission("guides.manage")]
         public async Task<IActionResult> DeleteGuide(Guid id)
         {
             var res = await _guideService.DeleteGuideAsync(id);

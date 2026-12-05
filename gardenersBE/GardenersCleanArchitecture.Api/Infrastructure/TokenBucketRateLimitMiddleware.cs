@@ -77,6 +77,52 @@ namespace GardenersCleanArchitecture.Api.Infrastructure
                 return;
             }
 
+            // Kiểm tra X-API-Key (nếu đối tác truyền kèm để dùng hạn mức riêng)
+            var providedApiKey = context.Request.Headers["X-API-Key"].ToString();
+            if (string.IsNullOrWhiteSpace(providedApiKey))
+            {
+                providedApiKey = context.Request.Query["api_key"].ToString();
+            }
+
+            if (!string.IsNullOrWhiteSpace(providedApiKey))
+            {
+                var (valid, rateLimited, retryKeySec, keyRec) =
+                    DeveloperApiKeyManager.ValidateAndConsume(providedApiKey, path, settings);
+
+                if (!valid)
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    context.Response.ContentType = "application/json; charset=utf-8";
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        errorCode = "ERR_INVALID_API_KEY",
+                        errorName = "X-API-Key không hợp lệ",
+                        message = "Mã X-API-Key không tồn tại hoặc đã bị quản trị viên thu hồi."
+                    });
+                    return;
+                }
+
+                if (rateLimited)
+                {
+                    await Reject(
+                        context,
+                        "ERR_RATE_LIMIT_API_KEY",
+                        "Vượt hạn mức X-API-Key",
+                        $"API Key \"{keyRec?.Name}\" đã vượt quá giới hạn {keyRec?.RateLimitPerMinute} yêu cầu/phút.",
+                        retryKeySec);
+                    return;
+                }
+
+                await _next(context);
+                return;
+            }
+
+            if (HttpMethods.IsGet(context.Request.Method) && path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase) && !path.StartsWith("/api/admin", StringComparison.OrdinalIgnoreCase))
+            {
+                DeveloperApiKeyManager.RecordAnonymousPublicCall();
+            }
+
             if (!SystemSettingsProvider.GetBool(settings, SystemSettingKeys.RateLimitEnabled, true))
             {
                 await _next(context);

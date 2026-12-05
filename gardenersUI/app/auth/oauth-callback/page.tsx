@@ -5,6 +5,24 @@ import { Loader2 } from "lucide-react";
 
 const processedCodes = new Set<string>();
 
+function notifyOpenerAndClose(message: Record<string, unknown>) {
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel("gardeners_oauth_channel");
+      bc.postMessage(message);
+      bc.close();
+    }
+  } catch {}
+
+  try {
+    if (window.opener) {
+      window.opener.postMessage(message, window.location.origin);
+    }
+  } catch {}
+
+  window.close();
+}
+
 export default function OAuthCallbackPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [providerName, setProviderName] = useState<string>("mạng xã hội");
@@ -39,13 +57,7 @@ export default function OAuthCallbackPage() {
       }
 
       if (error) {
-        if (window.opener) {
-          window.opener.postMessage(
-            { type: "OAUTH_CANCEL", provider },
-            window.location.origin
-          );
-        }
-        window.close();
+        notifyOpenerAndClose({ type: "OAUTH_CANCEL", provider });
         return;
       }
 
@@ -70,23 +82,17 @@ export default function OAuthCallbackPage() {
             if (typeof window !== "undefined" && accessToken) {
               localStorage.setItem("google_access_token", accessToken);
             }
-            if (window.opener) {
-              window.opener.postMessage(
-                {
-                  type: "OAUTH_SUCCESS",
-                  provider: "google",
-                  data: {
-                    provider: "google",
-                    token: accessToken,
-                    email: profile.email || `google_${profile.sub}@gmail.com`,
-                    fullName: profile.name || "Người dùng Google",
-                    avatarUrl: profile.picture || "",
-                  },
-                },
-                window.location.origin
-              );
-            }
-            window.close();
+            notifyOpenerAndClose({
+              type: "OAUTH_SUCCESS",
+              provider: "google",
+              data: {
+                provider: "google",
+                token: accessToken,
+                email: profile.email || `google_${profile.sub}@gmail.com`,
+                fullName: profile.name || "Người dùng Google",
+                avatarUrl: profile.picture || "",
+              },
+            });
           })
           .catch((err) => {
             setErrorMsg(err.message || "Lỗi xử lý tài khoản Google");
@@ -109,23 +115,17 @@ export default function OAuthCallbackPage() {
             return res.json();
           })
           .then((profile) => {
-            if (window.opener) {
-              window.opener.postMessage(
-                {
-                  type: "OAUTH_SUCCESS",
-                  provider: "facebook",
-                  data: {
-                    provider: "facebook",
-                    token: accessToken,
-                    email: profile.email || `facebook_${profile.id}@gardeners.vn`,
-                    fullName: profile.name || "Người dùng Facebook",
-                    avatarUrl: profile.picture?.data?.url || "",
-                  },
-                },
-                window.location.origin
-              );
-            }
-            window.close();
+            notifyOpenerAndClose({
+              type: "OAUTH_SUCCESS",
+              provider: "facebook",
+              data: {
+                provider: "facebook",
+                token: accessToken,
+                email: profile.email || `facebook_${profile.id}@gardeners.vn`,
+                fullName: profile.name || "Người dùng Facebook",
+                avatarUrl: profile.picture?.data?.url || "",
+              },
+            });
           })
           .catch((err) => {
             setErrorMsg(err.message || "Lỗi xử lý tài khoản Facebook");
@@ -179,17 +179,11 @@ export default function OAuthCallbackPage() {
             return result.data;
           })
           .then((zaloPayload) => {
-            if (window.opener) {
-              window.opener.postMessage(
-                {
-                  type: "OAUTH_SUCCESS",
-                  provider: "zalo",
-                  data: zaloPayload,
-                },
-                window.location.origin
-              );
-            }
-            window.close();
+            notifyOpenerAndClose({
+              type: "OAUTH_SUCCESS",
+              provider: "zalo",
+              data: zaloPayload,
+            });
           })
           .catch((err) => {
             setErrorMsg(err.message || "Lỗi xử lý tài khoản Zalo");

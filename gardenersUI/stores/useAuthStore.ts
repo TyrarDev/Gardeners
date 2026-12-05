@@ -7,6 +7,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   token: null,
   isAuthenticated: false,
   isLoading: false,
+  isLoggingOut: false,
   authBanner: "",
   isUserNavOpen: false,
   isLogoutModalOpen: false,
@@ -190,18 +191,33 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   logout: async () => {
+    set({ isLoggingOut: true });
     try {
       await api.post("/api/auth/logout");
     } catch {
       // Bỏ qua lỗi kết nối khi logout
     } finally {
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("gardeners_admin_active_task");
+          localStorage.removeItem("gardeners_admin_settings_tab");
+          localStorage.removeItem("gardeners_admin_profile_tab");
+          localStorage.removeItem("gardeners_profile_active_tab");
+          localStorage.removeItem("gardeners_orders_active_tab");
+          sessionStorage.removeItem("just_logged_in");
+        } catch {}
+      }
       set({
         user: null,
         token: null,
         isAuthenticated: false,
         isUserNavOpen: false,
         isLogoutModalOpen: false,
+        isLoggingOut: true,
       });
+      setTimeout(() => {
+        set({ isLoggingOut: false });
+      }, 1500);
     }
   },
 

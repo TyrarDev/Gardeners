@@ -13,8 +13,12 @@ import {
   CheckCircle2,
   AlertTriangle,
   Save,
+  Printer,
+  FileText,
 } from "lucide-react";
 import Select from "@/components/ui/Select";
+import { printAdminShippingSlip, printCustomerInvoice } from "@/lib/invoicePrint";
+import { useAdminPermissions } from "@/lib/permissions";
 
 export interface AdminOrderItem {
   id: string;
@@ -54,12 +58,15 @@ const ORDER_STATUSES = [
   "Đang đóng gói",
   "Đang giao",
   "Hoàn thành",
+  "Trả hàng / Hoàn tiền",
+  "Đã hoàn tiền",
   "Đã hủy",
 ];
 
 const PAYMENT_STATUSES = [
   "Chờ thanh toán",
   "Đã thanh toán",
+  "Chờ hoàn tiền",
   "Đã hoàn tiền",
 ];
 
@@ -69,6 +76,8 @@ export default function AdminOrderModal({
   order,
   onUpdateStatus,
 }: AdminOrderModalProps) {
+  const { can } = useAdminPermissions();
+  const canManageOrders = can("orders.manage");
   const [selectedStatus, setSelectedStatus] = useState("Chờ xác nhận");
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState("Chờ thanh toán");
 
@@ -203,57 +212,133 @@ export default function AdminOrderModal({
               </div>
 
               {/* CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG & THANH TOÁN */}
-              <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 space-y-3">
-                <p className="font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider text-[11px]">
-                  Cập nhật tiến trình đơn hàng
-                </p>
+              {canManageOrders && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 space-y-3.5">
+                  <p className="font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider text-[11px]">
+                    Cập nhật tiến trình đơn hàng
+                  </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="font-bold text-zinc-700 dark:text-zinc-300">
-                      Trạng thái đơn hàng
-                    </label>
-                    <Select
-                      value={selectedStatus}
-                      onChange={(val) => setSelectedStatus(String(val))}
-                      options={ORDER_STATUSES}
-                      size="md"
-                      searchable={false}
-                    />
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                    <div className="space-y-2">
+                      <label className="block font-bold text-zinc-700 dark:text-zinc-300">
+                        Trạng thái đơn hàng
+                      </label>
+                      <Select
+                        value={selectedStatus}
+                        onChange={(val) => setSelectedStatus(String(val))}
+                        options={ORDER_STATUSES}
+                        size="md"
+                        searchable={false}
+                      />
+                    </div>
 
-                  <div className="space-y-1">
-                    <label className="font-bold text-zinc-700 dark:text-zinc-300">
-                      Trạng thái thanh toán
-                    </label>
-                    <Select
-                      value={selectedPaymentStatus}
-                      onChange={(val) => setSelectedPaymentStatus(String(val))}
-                      options={PAYMENT_STATUSES}
-                      size="md"
-                      searchable={false}
-                    />
+                    <div className="space-y-2">
+                      <label className="block font-bold text-zinc-700 dark:text-zinc-300">
+                        Trạng thái thanh toán
+                      </label>
+                      <Select
+                        value={selectedPaymentStatus}
+                        onChange={(val) => setSelectedPaymentStatus(String(val))}
+                        options={PAYMENT_STATUSES}
+                        size="md"
+                        searchable={false}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Actions Footer */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                >
-                  Đóng
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Cập nhật đơn hàng</span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      printAdminShippingSlip({
+                        orderCode: order.orderCode,
+                        createdAt: order.createdAt || order.date,
+                        customerName: order.customer,
+                        customerPhone: order.phone,
+                        shippingAddress: order.address,
+                        paymentMethod: order.paymentMethod,
+                        paymentStatus: selectedPaymentStatus || order.paymentStatus,
+                        orderStatus: selectedStatus || order.status,
+                        shipFee: order.shipFee,
+                        discount: order.discount,
+                        totalAmount: order.total,
+                        items:
+                          order.items && order.items.length > 0
+                            ? order.items
+                            : [
+                                {
+                                  productName: order.product || "Vật tư nông nghiệp",
+                                  quantity: 1,
+                                  unitPrice: order.total,
+                                  totalPrice: order.total,
+                                },
+                              ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>In phiếu giao hàng</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      printCustomerInvoice({
+                        orderCode: order.orderCode,
+                        createdAt: order.createdAt || order.date,
+                        customerName: order.customer,
+                        customerPhone: order.phone,
+                        shippingAddress: order.address,
+                        paymentMethod: order.paymentMethod,
+                        paymentStatus: selectedPaymentStatus || order.paymentStatus,
+                        orderStatus: selectedStatus || order.status,
+                        shipFee: order.shipFee,
+                        discount: order.discount,
+                        totalAmount: order.total,
+                        items:
+                          order.items && order.items.length > 0
+                            ? order.items
+                            : [
+                                {
+                                  productName: order.product || "Vật tư nông nghiệp",
+                                  quantity: 1,
+                                  unitPrice: order.total,
+                                  totalPrice: order.total,
+                                },
+                              ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Xuất hóa đơn PDF</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2.5 rounded-xl font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  >
+                    Đóng
+                  </button>
+                  {canManageOrders && (
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md shadow-emerald-700/30 transition-all cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Save className="w-4 h-4" />
+                      <span>Cập nhật đơn hàng</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </motion.div>

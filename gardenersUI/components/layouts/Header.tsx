@@ -22,13 +22,18 @@ import {
   Package,
   Heart,
   Loader2,
+  Code2,
 } from "lucide-react";
 import TreeNavigator from "@/components/layouts/TreeNavigator";
+import NotificationBell from "@/components/layouts/NotificationBell";
+import UserAvatar from "@/components/ui/UserAvatar";
 import { useCategoryStore } from "@/stores/useCategoryStore";
 import { useSettingStore } from "@/stores/useSettingStore";
+import { usePublicSettingsQuery } from "@/hooks/useSettingsQuery";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useCartStore } from "@/stores/useCartStore";
 import { useSearchModalStore } from "@/stores/useSearchModalStore";
+import { useLiveLanguage } from "@/stores/useLanguageStore";
 export type { CategoryItem } from "@/types";
 
 const Header: React.FC = () => {
@@ -38,6 +43,13 @@ const Header: React.FC = () => {
   // Cart reactive count
   const [mounted, setMounted] = useState<boolean>(false);
   const cartCount = useCartStore((s) => s.getTotalCount());
+  const {
+    language: activeLang,
+    allowLanguageSwitcher,
+    enabledPacks,
+    setLanguage,
+  } = useLiveLanguage();
+  const [langMenuOpen, setLangMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setMounted(true);
@@ -51,6 +63,9 @@ const Header: React.FC = () => {
   // Connect to Zustand stores
   const { categories, fetchCategories, loading } = useCategoryStore();
   const { announcements: storeAnnouncements, fetchAnnouncements } = useSettingStore();
+  const { data: publicSettings } = usePublicSettingsQuery();
+  const announcementsEnabled = mounted ? (publicSettings?.announcementsEnabled ?? true) : true;
+  const developerModeEnabled = mounted && Boolean(publicSettings?.developerModeEnabled);
   const { user: authUser, isAuthenticated, login: authLogin, logout: authLogout, initAuth, isUserNavOpen, setUserNavOpen, setLogoutModalOpen } = useAuthStore();
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -211,6 +226,7 @@ const Header: React.FC = () => {
         }`}
       >
         {/* Top announcement bar - Modern Minimalist Auto-Ticker */}
+        {announcementsEnabled && (
         <div
           onMouseEnter={() => setIsAnnouncementPaused(true)}
           onMouseLeave={() => setIsAnnouncementPaused(false)}
@@ -283,8 +299,19 @@ const Header: React.FC = () => {
                 ))}
               </div>
             </div>
+            {developerModeEnabled && (
+              <Link
+                href="/developers"
+                className="absolute left-0 hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/30 text-[11px] font-semibold text-indigo-100 transition-colors"
+                title="Cổng tài liệu Public API cho nhà phát triển"
+              >
+                <Code2 className="w-3 h-3 text-indigo-300" />
+                <span>Public API</span>
+              </Link>
+            )}
           </div>
         </div>
+        )}
 
         {/* Main Navbar - FULL WIDTH */}
         <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
@@ -442,6 +469,75 @@ const Header: React.FC = () => {
                 <Search className="w-5 h-5" />
               </button>
 
+              {mounted && allowLanguageSwitcher && enabledPacks.length > 0 && (
+                <div data-no-i18n="true" className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setLangMenuOpen((v) => !v)}
+                    title="Đổi ngôn ngữ hiển thị"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900 hover:border-emerald-500 text-xs font-bold text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    <span>
+                      {activeLang === "vi"
+                        ? "🇻🇳"
+                        : enabledPacks.find((p) => p.code === activeLang)?.flag || "🌐"}
+                    </span>
+                    <span className="uppercase">{activeLang}</span>
+                    <ChevronDown className="w-3 h-3 text-zinc-400" />
+                  </button>
+
+                  {langMenuOpen && (
+                    <div
+                      onMouseLeave={() => setLangMenuOpen(false)}
+                      className="absolute right-0 mt-2 w-44 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl p-1.5 z-50 space-y-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLanguage("vi", true);
+                          setLangMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                          activeLang === "vi"
+                            ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
+                            : "text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span>🇻🇳</span>
+                          <span>Tiếng Việt</span>
+                        </span>
+                        <span className="text-[10px] uppercase opacity-70">VI</span>
+                      </button>
+
+                      {enabledPacks.map((pack) => (
+                        <button
+                          key={pack.code}
+                          type="button"
+                          onClick={() => {
+                            setLanguage(pack.code, true);
+                            setLangMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                            activeLang === pack.code
+                              ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
+                              : "text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <span>{pack.flag}</span>
+                            <span className="truncate">{pack.name}</span>
+                          </span>
+                          <span className="text-[10px] uppercase opacity-70">{pack.code}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <NotificationBell />
+
               <Link
                 href="/cart"
                 aria-label={`Giỏ hàng (${displayCartCount} sản phẩm)`}
@@ -482,18 +578,7 @@ const Header: React.FC = () => {
                     title="Mở menu tài khoản cá nhân"
                   >
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-xs font-bold shadow-xs group-hover:scale-105 transition-transform overflow-hidden ring-1 ring-emerald-500/30 shrink-0">
-                      {user?.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={user.avatarUrl}
-                          alt={user.name || "Avatar"}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : user?.name ? (
-                        user.name.charAt(0).toUpperCase()
-                      ) : (
-                        "U"
-                      )}
+                      <UserAvatar src={user?.avatarUrl} name={user?.name} />
                     </div>
                     <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-100 max-w-[100px] truncate hidden sm:inline">
                       {user?.name}
@@ -601,16 +686,7 @@ const Header: React.FC = () => {
                 <div className="flex items-center justify-between px-2">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold overflow-hidden ring-1 ring-emerald-500/30 shrink-0">
-                      {user?.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={user.avatarUrl}
-                          alt={user.name || "Avatar"}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        user?.name.charAt(0).toUpperCase()
-                      )}
+                      <UserAvatar src={user?.avatarUrl} name={user?.name} />
                     </div>
                     <div>
                       <p className="text-xs font-bold">{user?.name}</p>

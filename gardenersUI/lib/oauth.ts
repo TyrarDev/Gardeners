@@ -133,57 +133,63 @@ export function openOAuthPopup({
   }
 
   let isResolved = false;
+  let channel: BroadcastChannel | null = null;
 
-  const messageHandler = (event: MessageEvent) => {
-    // Chỉ chấp nhận message từ cùng origin
-    if (event.origin !== window.location.origin) return;
+  const cleanup = () => {
+    window.removeEventListener("message", messageHandler);
+    clearTimeout(safetyTimer);
+    if (channel) {
+      try {
+        channel.close();
+      } catch {}
+      channel = null;
+    }
+  };
+
+  const handlePayload = (payload: any) => {
+    if (isResolved || !payload) return;
 
     if (
-      (event.data?.type === "OAUTH_SUCCESS" && event.data?.provider === provider) ||
-      (event.data?.type === "FB_OAUTH_SUCCESS" && provider === "facebook")
+      (payload.type === "OAUTH_SUCCESS" && payload.provider === provider) ||
+      (payload.type === "FB_OAUTH_SUCCESS" && provider === "facebook")
     ) {
       isResolved = true;
-      window.removeEventListener("message", messageHandler);
-      clearInterval(timer);
-      const data = (event.data?.data || {}) as SocialAuthPayload;
+      cleanup();
+      const data = (payload.data || {}) as SocialAuthPayload;
       if (!data.provider) {
-        data.provider = (event.data?.provider || provider) as "facebook" | "google" | "zalo";
+        data.provider = (payload.provider || provider) as "facebook" | "google" | "zalo";
       }
       onSuccess(data);
     } else if (
-      (event.data?.type === "OAUTH_CANCEL" && event.data?.provider === provider) ||
-      (event.data?.type === "FB_OAUTH_CANCEL" && provider === "facebook")
+      (payload.type === "OAUTH_CANCEL" && payload.provider === provider) ||
+      (payload.type === "FB_OAUTH_CANCEL" && provider === "facebook")
     ) {
       isResolved = true;
-      window.removeEventListener("message", messageHandler);
-      clearInterval(timer);
+      cleanup();
       onCancel?.();
     }
   };
 
+  const messageHandler = (event: MessageEvent) => {
+    if (event.origin !== window.location.origin) return;
+    handlePayload(event.data);
+  };
+
   window.addEventListener("message", messageHandler);
 
-  // Giám sát khi người dùng tự tay tắt cửa sổ popup mà không xác nhận
-  // Bọc trong try/catch để tránh vi phạm Cross-Origin-Opener-Policy (COOP) từ Google/Facebook
-  let checkAttempts = 0;
-  const timer = setInterval(() => {
-    checkAttempts++;
+  // Kênh BroadcastChannel cùng origin: hoạt động ổn định ngay cả khi Google/Facebook bật COOP ngắt window.opener,
+  // đồng thời không cần đọc popupWindow.closed nên triệt tiêu 100% lỗi COOP đỏ trên Console.
+  if (typeof BroadcastChannel !== "undefined") {
     try {
-      if (popupWindow && popupWindow.closed) {
-        clearInterval(timer);
-        window.removeEventListener("message", messageHandler);
-        if (!isResolved) {
-          onCancel?.();
-        }
-      }
-    } catch {
-      // Bỏ qua lỗi COOP khi trình duyệt đang hiển thị trang đích ngoài domain
-    }
+      channel = new BroadcastChannel("gardeners_oauth_channel");
+      channel.onmessage = (ev) => handlePayload(ev.data);
+    } catch {}
+  }
 
-    if (checkAttempts > 300) {
-      clearInterval(timer);
-    }
-  }, 1000);
+  // Tự động thu hồi listener sau 5 phút nếu người dùng bỏ dở popup mà không cần gọi popupWindow.closed
+  const safetyTimer = setTimeout(() => {
+    cleanup();
+  }, 5 * 60 * 1000);
 
   return popupWindow;
 }

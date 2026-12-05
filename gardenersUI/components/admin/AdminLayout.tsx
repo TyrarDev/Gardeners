@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import AdminSidebar, { AdminTaskKey, ADMIN_TASKS } from "./AdminSidebar";
 import AdminTopNavbar from "./AdminTopNavbar";
 import LogoutConfirmModal from "@/components/modals/LogoutConfirmModal";
+import SystemAlertModal from "@/components/modals/SystemAlertModal";
 
 interface AdminLayoutProps {
   children?: React.ReactNode;
@@ -103,6 +104,7 @@ export default function AdminLayout({
 
       {/* Modal xác nhận đăng xuất chuẩn xác */}
       <LogoutConfirmModal />
+      <SystemAlertModal />
     </div>
   );
 }

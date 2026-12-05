@@ -22,6 +22,7 @@ import * as XLSX from "xlsx";
 import api from "@/lib/api";
 import { toast } from "@/components/ui/Toast";
 import { showApiErrorModal } from "@/lib/adminErrors";
+import { useAdminPermissions } from "@/lib/permissions";
 
 type ExportKey = "products" | "categories" | "vouchers" | "guides";
 type ImportKey = "products" | "categories";
@@ -114,7 +115,9 @@ const formatBytes = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 
 export default function ImportExportPanel() {
-  const [activeTab, setActiveTab] = useState<"import" | "export">("import");
+  const { can } = useAdminPermissions();
+  const canImport = can("import_export.manage");
+  const [activeTab, setActiveTab] = useState<"import" | "export">(canImport ? "import" : "export");
   const [exporting, setExporting] = useState<ExportKey | null>(null);
   const [importKey, setImportKey] = useState<ImportKey>("products");
   const [fileName, setFileName] = useState("");
@@ -376,23 +379,25 @@ export default function ImportExportPanel() {
       {/* 2 TAB NẰM NGANG */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/60">
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab("import")}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors duration-150 cursor-pointer -mb-px ${
-              activeTab === "import"
-                ? "border-emerald-600 text-emerald-700 dark:text-emerald-300"
-                : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-            }`}
-          >
-            <Upload className="w-4 h-4" />
-            Nhập dữ liệu từ Excel
-          </button>
+          {canImport && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("import")}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors duration-150 cursor-pointer -mb-px ${
+                activeTab === "import"
+                  ? "border-emerald-600 text-emerald-700 dark:text-emerald-300"
+                  : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+              }`}
+            >
+              <Upload className="w-4 h-4" />
+              Nhập dữ liệu từ Excel
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab("export")}
             className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors duration-150 cursor-pointer -mb-px ${
-              activeTab === "export"
+              activeTab === "export" || !canImport
                 ? "border-emerald-600 text-emerald-700 dark:text-emerald-300"
                 : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
@@ -404,7 +409,7 @@ export default function ImportExportPanel() {
       </div>
 
       {/* TAB: XUẤT DỮ LIỆU */}
-      {activeTab === "export" && (
+      {(activeTab === "export" || !canImport) && (
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
@@ -448,7 +453,7 @@ export default function ImportExportPanel() {
       )}
 
       {/* TAB: NHẬP DỮ LIỆU */}
-      {activeTab === "import" && (
+      {activeTab === "import" && canImport && (
       <div className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">

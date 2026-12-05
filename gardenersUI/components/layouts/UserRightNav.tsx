@@ -20,10 +20,10 @@ import {
   ChevronRight,
   Sparkles,
   ExternalLink,
-  Lock,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { useAlertModalStore } from "@/stores/useAlertModalStore";
+import UserAvatar from "@/components/ui/UserAvatar";
+import { canAccessAdminPortal } from "@/lib/permissions";
 import { useCartStore } from "@/stores/useCartStore";
 import { useWishlistStore } from "@/stores/useWishlistStore";
 import { useSettingsModalStore } from "@/stores/useSettingsModalStore";
@@ -101,9 +101,7 @@ export default function UserRightNav() {
     router.push("/");
   };
 
-  const isAdmin =
-    user?.role?.toLowerCase() === "admin" ||
-    user?.role?.toLowerCase() === "quản trị viên";
+  const isAdmin = canAccessAdminPortal(user);
 
   return (
     <AnimatePresence mode="wait">
@@ -185,7 +183,7 @@ export default function UserRightNav() {
             </div>
 
             {/* Scrollable Content Body - Tăng khoảng cách các đề mục */}
-            <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6 sm:space-y-7">
+            <div className="flex-1 overflow-y-auto thin-scrollbar px-5 py-5 space-y-6 sm:space-y-7">
               {/* User Profile Card với kích thước rộng rãi & thoáng mắt */}
               {isAuthenticated && user ? (
                 <motion.div
@@ -201,16 +199,7 @@ export default function UserRightNav() {
                       whileHover={{ scale: 1.05 }}
                       className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-md text-white font-extrabold text-lg flex items-center justify-center ring-2 ring-white/50 shadow-inner shrink-0 overflow-hidden"
                     >
-                      {user.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={user.avatarUrl}
-                          alt={user.fullName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        user.fullName.charAt(0).toUpperCase()
-                      )}
+                      <UserAvatar src={user.avatarUrl} name={user.fullName} />
                     </motion.div>
 
                     <div className="min-w-0 flex-1">
@@ -478,50 +467,35 @@ export default function UserRightNav() {
                 </div>
               </motion.div>
 
-              {/* Đề mục 3: Quản trị hệ thống (Hiển thị cho tất cả, nếu không phải Admin sẽ bật Popup thông báo lỗi phân quyền) */}
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.3 }}
-                className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-amber-600" />
-                    <span>Khu vực Quản trị viên (Admin)</span>
-                  </p>
-                  {!isAdmin && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-200/60 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 flex items-center gap-1">
-                      <Lock className="w-3 h-3" />
-                      Yêu cầu Admin
-                    </span>
-                  )}
-                </div>
-                <Link
-                  href="/admin"
-                  onClick={(e) => {
-                    if (!isAdmin) {
-                      e.preventDefault();
-                      setUserNavOpen(false);
-                      useAlertModalStore.getState().openAdminAuthError(
-                        isAuthenticated
-                          ? `Bạn đang đăng nhập với tài khoản "${user?.fullName || user?.email}" (Vai trò: ${user?.role || "Customer"}). Tài khoản này không có quyền truy cập vào Khu vực Quản trị viên.`
-                          : undefined,
-                        isAuthenticated
-                      );
-                    } else {
-                      setUserNavOpen(false);
-                    }
-                  }}
-                  className="flex items-center justify-between p-2.5 rounded-xl text-xs sm:text-[13px] font-semibold text-amber-950 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/60 transition-colors"
+              {/* Đề mục 3: Quản trị hệ thống (Chỉ hiển thị cho tài khoản Admin) */}
+              {mounted && isAuthenticated && isAdmin && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2, duration: 0.3 }}
+                  className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Settings className="w-4 h-4" />
-                    <span>Bảng điều khiển & Cấu hình</span>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-amber-600" />
+                      <span>
+                        Khu vực Quản trị ({user?.roleDisplayName || user?.role || "Admin"})
+                      </span>
+                    </p>
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
-                </Link>
-              </motion.div>
+                  <Link
+                    href="/admin"
+                    onClick={() => setUserNavOpen(false)}
+                    className="flex items-center justify-between p-2.5 rounded-xl text-xs sm:text-[13px] font-semibold text-amber-950 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/60 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Settings className="w-4 h-4" />
+                      <span>Bảng điều khiển & Cấu hình</span>
+                    </div>
+                    <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
+                  </Link>
+                </motion.div>
+              )}
 
               {/* Đề mục 4: Hỗ trợ hotline 24/7 */}
               <motion.div

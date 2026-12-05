@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
+import UserAvatar from "@/components/ui/UserAvatar";
 import { AdminTaskKey } from "./AdminSidebar";
 
 interface AdminTopNavbarProps {
@@ -472,18 +473,9 @@ export default function AdminTopNavbar({
               aria-label="Tài khoản quản trị viên"
             >
               {/* Avatar người dùng */}
-              {user?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt={user.fullName || "Avatar"}
-                  className="w-9 h-9 rounded-full object-cover border-2 border-emerald-500/30"
-                />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-sm flex items-center justify-center shadow-xs">
-                  {user?.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
-                </div>
-              )}
+              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-bold text-sm flex items-center justify-center shadow-xs overflow-hidden shrink-0">
+                <UserAvatar src={user?.avatarUrl} name={user?.fullName || "A"} />
+              </div>
 
               {/* Tên tài khoản & chức danh */}
               <div className="hidden md:flex flex-col text-left">

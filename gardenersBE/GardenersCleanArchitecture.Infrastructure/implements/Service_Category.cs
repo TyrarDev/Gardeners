@@ -14,37 +14,106 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
     public class Service_Category : IService_Category
     {
         private readonly AppDbContext _context;
+        private readonly ICacheService? _cache;
 
-        public Service_Category(AppDbContext context)
+        public Service_Category(AppDbContext context, ICacheService? cache = null)
         {
             _context = context;
+            _cache = cache;
+        }
+
+        private async Task InvalidateCategoryCacheAsync()
+        {
+            if (_cache == null) return;
+            await _cache.RemoveByPrefixAsync("categories:");
+            await _cache.RemoveByPrefixAsync("products:");
         }
 
         public async Task<List<DTO_Category>> GetCategoriesAsync(string? keyword = null)
         {
-            var query = _context.Categories
+            var cacheKey = $"categories:list:{keyword?.Trim().ToLowerInvariant() ?? "all"}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<List<DTO_Category>>(cacheKey);
+                if (cached != null) return cached;
+            }
+
+            // Nạp toàn bộ Categories và dựng cây cha - con theo cột ParentId
+            // (tránh lỗi EF Core Include(SubCategories) join nhầm sang shadow FK ParentCategoryId)
+            var allCategories = await _context.Categories
                 .AsNoTracking()
-                .Include(c => c.SubCategories)
-                .Where(c => c.ParentId == null);
+                .ToListAsync();
+
+            var lookupByParent = allCategories
+                .Where(c => c.ParentId.HasValue)
+                .ToLookup(c => c.ParentId!.Value);
+
+            var roots = allCategories
+                .Where(c => c.ParentId == null)
+                .Select(root => new DTO_Category
+                {
+                    Id = root.Id,
+                    Name = root.Name,
+                    ParentId = null,
+                    SubCategories = lookupByParent[root.Id]
+                        .Select(sub => new DTO_Category
+                        {
+                            Id = sub.Id,
+                            Name = sub.Name,
+                            ParentId = sub.ParentId,
+                            SubCategories = new List<DTO_Category>()
+                        })
+                        .ToList()
+                });
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
-                var kw = keyword.Trim().ToLower();
-                query = query.Where(c => c.Name.ToLower().Contains(kw));
+                var kw = keyword.Trim().ToLowerInvariant();
+                roots = roots.Where(c =>
+                    c.Name.ToLowerInvariant().Contains(kw) ||
+                    c.SubCategories.Any(sc => sc.Name.ToLowerInvariant().Contains(kw)));
             }
 
-            var categories = await query.ToListAsync();
-            return categories.ToDtoList();
+            var dtos = roots.ToList();
+            if (_cache != null) await _cache.SetAsync(cacheKey, dtos, TimeSpan.FromMinutes(15));
+            return dtos;
         }
 
         public async Task<DTO_Category?> GetCategoryByIdAsync(Guid id)
         {
-            var category = await _context.Categories
-                .AsNoTracking()
-                .Include(c => c.SubCategories)
-                .FirstOrDefaultAsync(c => c.Id == id);
+            var cacheKey = $"categories:detail:{id}";
+            if (_cache != null)
+            {
+                var cached = await _cache.GetAsync<DTO_Category>(cacheKey);
+                if (cached != null) return cached;
+            }
 
-            return category?.ToDto();
+            var allCategories = await _context.Categories
+                .AsNoTracking()
+                .ToListAsync();
+
+            var category = allCategories.FirstOrDefault(c => c.Id == id);
+            if (category == null) return null;
+
+            var dto = new DTO_Category
+            {
+                Id = category.Id,
+                Name = category.Name,
+                ParentId = category.ParentId,
+                SubCategories = allCategories
+                    .Where(sub => sub.ParentId == category.Id)
+                    .Select(sub => new DTO_Category
+                    {
+                        Id = sub.Id,
+                        Name = sub.Name,
+                        ParentId = sub.ParentId,
+                        SubCategories = new List<DTO_Category>()
+                    })
+                    .ToList()
+            };
+
+            if (_cache != null) await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(15));
+            return dto;
         }
 
         // =========================================================================
@@ -71,6 +140,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.Categories.Add(category);
             await _context.SaveChangesAsync();
+            await InvalidateCategoryCacheAsync();
 
             return AdminResponseHelper.Ok(new { success = true, data = category });
         }
@@ -94,6 +164,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             category.ParentId = dto.ParentId;
 
             await _context.SaveChangesAsync();
+            await InvalidateCategoryCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, data = category });
         }
 
@@ -120,6 +191,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();
+            await InvalidateCategoryCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, message = $"Đã xóa danh mục \"{category.Name}\"." });
         }
 
@@ -278,6 +350,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
 
             await _context.SaveChangesAsync();
+            await InvalidateCategoryCacheAsync();
             return AdminResponseHelper.Ok(new { success = true, created, skipped = 0, errors = Array.Empty<string>(), fieldErrors = Array.Empty<ImportFieldError>() });
         }
     }
