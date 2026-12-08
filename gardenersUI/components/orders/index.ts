@@ -7,3 +7,6 @@ export { default as OrderDetailModal } from "./OrderDetailModal";
 export * from "./ReturnRefundModal";
 export { default as ReturnRefundModal } from "./ReturnRefundModal";
 
+export * from "./CancelOrderModal";
+export { default as CancelOrderModal } from "./CancelOrderModal";
+

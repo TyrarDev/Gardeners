@@ -115,13 +115,13 @@ export default function LoginMethodsTab() {
           >
             <Fingerprint className="w-6 h-6 stroke-[2.2]" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium truncate">
                 Khóa Passkey phần cứng
               </p>
               <span
-                className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-md ${
+                className={`px-2 py-0.5 text-[10px] font-semibold rounded-md whitespace-nowrap shrink-0 ${
                   isPasskeyEnabled
                     ? "bg-teal-50 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-500/20"
                     : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"

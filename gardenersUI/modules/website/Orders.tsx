@@ -20,7 +20,7 @@ import {
   KeysetPagination,
   toast,
 } from "@/components/ui";
-import { OrderCard, OrderDetailModal, ReturnRefundModal } from "@/components/orders";
+import { OrderCard, OrderDetailModal, ReturnRefundModal, CancelOrderModal } from "@/components/orders";
 import { cleanOrderProductName, cleanOrderSummary } from "@/components/orders/OrderCard";
 import {
   useOrdersQuery,
@@ -79,6 +79,7 @@ export default function OrdersPage({ initialTab }: { initialTab?: string } = {})
   const [pageSize, setPageSize] = useState<number>(4);
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [returnRefundOrder, setReturnRefundOrder] = useState<OrderItem | null>(null);
+  const [cancelOrderTarget, setCancelOrderTarget] = useState<OrderItem | null>(null);
 
   const isValidOrderTab = (k: string | null | undefined): k is OrderFilterTab =>
     Boolean(k && ORDER_TABS.some((t) => t.id === k));
@@ -141,6 +142,12 @@ export default function OrdersPage({ initialTab }: { initialTab?: string } = {})
             toast.success(
               "Đã gửi yêu cầu Trả hàng / Hoàn tiền",
               "Quản trị viên đã tiếp nhận yêu cầu và sẽ kiểm tra phản hồi sớm nhất."
+            );
+          } else if (newStatus === "Đã hủy") {
+            setCancelOrderTarget(null);
+            toast.success(
+              "Đã hủy đơn hàng",
+              res.message || "Đơn hàng đã được hủy theo yêu cầu của bạn."
             );
           } else {
             toast.success(
@@ -306,6 +313,7 @@ export default function OrdersPage({ initialTab }: { initialTab?: string } = {})
                 onViewDetail={setSelectedOrder}
                 onReorder={handleReorder}
                 onReturnRefund={setReturnRefundOrder}
+                onRequestCancel={setCancelOrderTarget}
                 onUpdateStatus={handleUpdateStatus}
                 isUpdating={updateStatusMutation.isPending}
               />
@@ -355,6 +363,15 @@ export default function OrdersPage({ initialTab }: { initialTab?: string } = {})
         onClose={() => setReturnRefundOrder(null)}
         onSubmit={(orderId, reason) =>
           handleUpdateStatus(orderId, "Trả hàng / Hoàn tiền", reason)
+        }
+      />
+
+      <CancelOrderModal
+        order={cancelOrderTarget}
+        isSubmitting={updateStatusMutation.isPending}
+        onClose={() => setCancelOrderTarget(null)}
+        onSubmit={(orderId, reason) =>
+          handleUpdateStatus(orderId, "Đã hủy", reason)
         }
       />
     </div>

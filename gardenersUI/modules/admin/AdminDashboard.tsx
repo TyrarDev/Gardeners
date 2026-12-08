@@ -93,10 +93,10 @@ export default function AdminDashboard({
     taskOverride && taskOverride.search === currentSearch
       ? taskOverride.task
       : urlTask && VALID_ADMIN_TASKS.includes(urlTask)
-      ? urlTask
-      : !currentSearch && initialTask && VALID_ADMIN_TASKS.includes(initialTask)
-      ? initialTask
-      : "dashboard";
+        ? urlTask
+        : !currentSearch && initialTask && VALID_ADMIN_TASKS.includes(initialTask)
+          ? initialTask
+          : "dashboard";
 
   const activeTask: AdminTaskKey = canViewTask(requestedTask)
     ? requestedTask
@@ -178,7 +178,7 @@ export default function AdminDashboard({
     title: "",
     itemName: "",
     itemType: "",
-    onConfirm: () => {},
+    onConfirm: () => { },
   });
 
   // Tải dữ liệu thực từ database khi khởi tạo
@@ -405,7 +405,11 @@ export default function AdminDashboard({
       }
     } else {
       const catId = prodData.categoryId || categories[0]?.id;
-      const initialPrice = prodData.price || 50000;
+      if (!catId) {
+        toast.error("Chưa có danh mục", "Vui lòng tạo ít nhất một danh mục trước khi thêm sản phẩm.");
+        return;
+      }
+      const initialPrice = prodData.price ?? 50000;
       const payload = {
         name: prodData.name || "Sản phẩm mới",
         categoryId: catId,
@@ -417,58 +421,75 @@ export default function AdminDashboard({
         variants: prodData.variants?.map((v) => ({
           variantName: v.variantName || "Quy cách chuẩn",
           sku: v.sku,
-          price: v.price || initialPrice,
-          originalPrice: v.originalPrice || prodData.originalPrice,
-          stockQuantity: v.stockQuantity || 100,
+          price: v.price ?? initialPrice,
+          originalPrice: v.originalPrice ?? prodData.originalPrice,
+          stockQuantity: v.stockQuantity ?? 100,
         })) || [
-          {
-            variantName: "Quy cách chuẩn",
-            sku: `PRD-${Math.floor(1000 + Math.random() * 9000)}`,
-            price: initialPrice,
-            originalPrice: prodData.originalPrice || initialPrice * 1.2,
-            stockQuantity: 100,
-          },
-        ],
+            {
+              variantName: "Quy cách chuẩn",
+              sku: `PRD-${Math.floor(1000 + Math.random() * 9000)}`,
+              price: initialPrice,
+              originalPrice: prodData.originalPrice || Math.round(initialPrice * 1.2),
+              stockQuantity: 100,
+            },
+          ],
       };
-      const res = await api.post("/api/admin/products", payload);
-      if (res.status >= 200 && res.status < 300) {
-        const created = res.data?.data;
-        const newProd: ProductItem = {
-          id: created?.id || `p-${Date.now()}`,
-          name: prodData.name || "Sản phẩm mới",
-          categoryId: catId || "",
-          categoryName: categories.find((c) => c.id === catId)?.name || "Vật tư nông nghiệp",
-          price: initialPrice,
-          originalPrice: prodData.originalPrice,
-          minPrice: initialPrice,
-          maxPrice: initialPrice,
-          totalStock: 100,
-          rating: 5.0,
-          reviewCount: 0,
-          isCombo: false,
-          imageUrl:
-            prodData.imageUrl ||
-            "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80",
-          images: prodData.images || [],
-          tag: prodData.tag || "Mới nhập",
-          variants: (payload.variants || []).map((v) => ({
-            id: `var-${Math.random()}`,
-            productId: created?.id || `p-${Date.now()}`,
-            sku: v.sku,
-            variantName: v.variantName,
-            price: v.price,
-            originalPrice: v.originalPrice,
-            stockQuantity: v.stockQuantity,
-          })),
-          description: prodData.description || "",
-          usageInstruction: prodData.usageInstruction || "",
-        };
-        setProducts((prev) => [newProd, ...prev]);
-        queryClient.invalidateQueries({ queryKey: ["products"] });
-        toast.success("Tạo thành công", `Sản phẩm "${newProd.name}" đã được đưa lên hệ thống.`);
-        setIsProductModalOpen(false);
-      } else {
-        showApiErrorModal(res.status, res.data, "POST /api/admin/products");
+      try {
+        const res = await api.post("/api/admin/products", payload);
+        if (res.status >= 200 && res.status < 300) {
+          const created = res.data?.data;
+          const serverVariants = Array.isArray(created?.productVariants) ? created.productVariants : null;
+          const newProd: ProductItem = {
+            id: created?.id || `p-${Date.now()}`,
+            name: created?.name || prodData.name || "Sản phẩm mới",
+            categoryId: catId,
+            categoryName: categories.find((c) => c.id === catId)?.name || "Vật tư nông nghiệp",
+            price: initialPrice,
+            originalPrice: prodData.originalPrice,
+            minPrice: initialPrice,
+            maxPrice: initialPrice,
+            totalStock: serverVariants
+              ? serverVariants.reduce((sum: number, v: any) => sum + (v.stockQuantity ?? 0), 0)
+              : 100,
+            rating: 5.0,
+            reviewCount: 0,
+            isCombo: false,
+            imageUrl:
+              prodData.imageUrl ||
+              "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80",
+            images: prodData.images || [],
+            tag: prodData.tag || "Mới nhập",
+            variants: serverVariants
+              ? serverVariants.map((v: any) => ({
+                  id: v.id,
+                  productId: created?.id,
+                  sku: v.sku || v.sKU,
+                  variantName: v.variantName,
+                  price: v.price,
+                  originalPrice: v.originalPrice,
+                  stockQuantity: v.stockQuantity,
+                }))
+              : (payload.variants || []).map((v) => ({
+                  id: `var-${Math.random()}`,
+                  productId: created?.id || `p-${Date.now()}`,
+                  sku: v.sku,
+                  variantName: v.variantName,
+                  price: v.price,
+                  originalPrice: v.originalPrice,
+                  stockQuantity: v.stockQuantity,
+                })),
+            description: prodData.description || "",
+            usageInstruction: prodData.usageInstruction || "",
+          };
+          setProducts((prev) => [newProd, ...prev]);
+          queryClient.invalidateQueries({ queryKey: ["products"] });
+          toast.success("Tạo thành công", `Sản phẩm "${newProd.name}" đã được đưa lên hệ thống.`);
+          setIsProductModalOpen(false);
+        } else {
+          showApiErrorModal(res.status, res.data, "POST /api/admin/products");
+        }
+      } catch (err: any) {
+        toast.error("Lỗi tạo sản phẩm", err?.message || "Không thể kết nối máy chủ khi tạo sản phẩm.");
       }
     }
   };
@@ -496,19 +517,21 @@ export default function AdminDashboard({
     setSelectedProductForVariants(product);
     setIsVariantModalOpen(true);
   };
+  const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   const handleSaveVariants = async (productId: string, newVariants: ProductVariantItem[]) => {
-    const isServerId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId);
+    const isServerId = GUID_REGEX.test(productId);
     if (isServerId) {
-      const payload = {
-        variants: newVariants.map((v) => ({
-          variantName: v.variantName,
-          sku: v.sku,
-          price: v.price,
-          originalPrice: v.originalPrice,
-          stockQuantity: v.stockQuantity,
-        })),
-      };
+      // Gửi trực tiếp MẢNG (không bọc trong { variants: ... })
+      const payload = newVariants.map((v) => ({
+        id: v.id && GUID_REGEX.test(v.id) ? v.id : null,
+        variantName: v.variantName,
+        sku: v.sku || null,
+        price: Number(v.price) || 0,
+        originalPrice: v.originalPrice != null ? Number(v.originalPrice) : null,
+        stockQuantity: Number(v.stockQuantity) || 0,
+      }));
+
       const res = await api.put(`/api/admin/products/${productId}/variants`, payload);
       if (res.status >= 200 && res.status < 300) {
         setProducts((prev) =>
@@ -1021,9 +1044,9 @@ export default function AdminDashboard({
         onEdit={
           can("products.manage")
             ? (prod) => {
-                setEditingProduct(prod);
-                setIsProductModalOpen(true);
-              }
+              setEditingProduct(prod);
+              setIsProductModalOpen(true);
+            }
             : undefined
         }
         product={detailProduct}

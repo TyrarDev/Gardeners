@@ -278,16 +278,19 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             // Check if user is activated (Email verification requirement)
             if (!user.IsActive)
             {
-                // Generate fresh OTP code and store
+                // Generate fresh OTP code, store, and send email in background
                 var code = GenerateOtp();
-                _activationCodes[user.Email!.ToLower()] = (code, DateTime.UtcNow.AddMinutes(15));
+                var targetEmail = user.Email!;
+                var targetName = user.FullName ?? "Thành viên";
+                _activationCodes[targetEmail.ToLower()] = (code, DateTime.UtcNow.AddMinutes(15));
+                _ = Task.Run(() => SendActivationOtpEmailAsync(targetEmail, code, targetName));
 
                 return new DTO_AuthResult
                 {
                     Success = false,
                     RequiresActivation = true,
                     Email = user.Email,
-                    Message = "Tài khoản chưa được kích hoạt qua email. Chúng tôi đã gửi mã xác thực tới email của bạn."
+                    Message = "Tài khoản chưa được kích hoạt qua email. Chúng tôi đang gửi mã xác thực tới email của bạn."
                 };
             }
 
@@ -366,16 +369,18 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             await _context.Users.AddAsync(newUser);
             await _context.SaveChangesAsync();
 
-            // Generate 6-digit OTP code for email verification
+            // Generate 6-digit OTP code for email verification & send email in background
             var otpCode = GenerateOtp();
+            var targetName = newUser.FullName ?? "Thành viên";
             _activationCodes[email] = (otpCode, DateTime.UtcNow.AddMinutes(15));
+            _ = Task.Run(() => SendActivationOtpEmailAsync(email, otpCode, targetName));
 
             return new DTO_AuthResult
             {
                 Success = true,
                 RequiresActivation = true,
                 Email = email,
-                Message = $"Đăng ký thành công! Mã xác thực email của bạn là: {otpCode} (hết hạn sau 15 phút)."
+                Message = "Đăng ký thành công! Mã xác thực 6 chữ số đang được gửi đến email của bạn (hết hạn sau 15 phút)."
             };
         }
 
@@ -436,14 +441,17 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 return new DTO_AuthResult { Success = false, Message = "Vui lòng nhập địa chỉ email." };
 
             var email = request.Email.Trim().ToLower();
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email);
             var code = GenerateOtp();
+            var targetName = user?.FullName ?? "Thành viên";
             _activationCodes[email] = (code, DateTime.UtcNow.AddMinutes(15));
+            _ = Task.Run(() => SendActivationOtpEmailAsync(email, code, targetName));
 
             return new DTO_AuthResult
             {
                 Success = true,
                 Email = email,
-                Message = $"Mã xác thực mới đã được gửi: {code} (hết hạn sau 15 phút)."
+                Message = "Mã xác thực mới đang được gửi đến email của bạn (hết hạn sau 15 phút). Vui lòng kiểm tra hộp thư đến hoặc mục Spam."
             };
         }
 
@@ -1374,15 +1382,48 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             return $"{name.Substring(0, 2)}***{name[^1]}{domain}";
         }
 
-        private async Task<bool> SendSecurityEmailAsync(string toEmail, string code, string fullName)
+        private Task<bool> SendActivationOtpEmailAsync(string toEmail, string code, string fullName)
+        {
+            return SendOtpEmailAsync(
+                toEmail,
+                code,
+                fullName,
+                subject: "Mã xác thực kích hoạt tài khoản - Gardeners Store",
+                heading: "Xác thực địa chỉ email đăng ký",
+                description: "Cảm ơn bạn đã đăng ký tài khoản tại <strong>Gardeners Store</strong>. Vui lòng nhập mã xác thực 6 chữ số bên dưới để kích hoạt tài khoản:",
+                validityNote: "⏱ Mã xác thực này có hiệu lực trong <strong>15 phút</strong>."
+            );
+        }
+
+        private Task<bool> SendSecurityEmailAsync(string toEmail, string code, string fullName)
+        {
+            return SendOtpEmailAsync(
+                toEmail,
+                code,
+                fullName,
+                subject: "Mã xác thực bảo mật 60 phút - Gardeners Store",
+                heading: "Xác nhận yêu cầu bảo mật tài khoản",
+                description: "Hệ thống nhận được yêu cầu mở phiên bảo mật để thay đổi mật khẩu, bật xác thực 2 bước hoặc chỉnh sửa thông tin tài khoản của bạn.",
+                validityNote: "⏱ Mã xác thực này có hiệu lực trong <strong>10 phút</strong>.<br/>🛡 Sau khi xác nhận thành công, bạn sẽ có <strong>60 phút</strong> để thực hiện các thay đổi bảo mật mà không cần nhập lại mã."
+            );
+        }
+
+        private async Task<bool> SendOtpEmailAsync(
+            string toEmail,
+            string code,
+            string fullName,
+            string subject,
+            string heading,
+            string description,
+            string validityNote)
         {
             try
             {
-                var smtpHost = _configuration["EmailSettings:SmtpHost"];
-                var smtpPortStr = _configuration["EmailSettings:SmtpPort"];
+                var smtpHost = _configuration["EmailSettings:SmtpHost"] ?? "smtp.gmail.com";
+                var smtpPortStr = _configuration["EmailSettings:SmtpPort"] ?? "587";
                 var senderEmail = _configuration["EmailSettings:SenderEmail"];
                 var senderPassword = _configuration["EmailSettings:SenderPassword"];
-                var senderName = _configuration["EmailSettings:SenderName"] ?? "Gardeners Support";
+                var senderName = _configuration["EmailSettings:SenderName"] ?? "Gardeners Store Support";
 
                 if (string.IsNullOrEmpty(smtpHost) || string.IsNullOrEmpty(senderEmail) || string.IsNullOrEmpty(senderPassword) || senderPassword.Contains("YOUR_GMAIL"))
                 {
@@ -1405,7 +1446,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 var message = new System.Net.Mail.MailMessage
                 {
                     From = new System.Net.Mail.MailAddress(senderEmail, senderName),
-                    Subject = "Mã xác thực bảo mật 60 phút - Gardeners Store",
+                    Subject = subject,
                     IsBodyHtml = true,
                     Body = $@"
 <div style=""font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e4e4e7; border-radius: 16px; background: #ffffff;"">
@@ -1414,10 +1455,10 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
         <p style=""color: #71717a; font-size: 14px; margin-top: 4px;"">Hệ thống Quản lý Nông nghiệp &amp; Hoa kiểng Thông minh</p>
     </div>
     <div style=""padding: 20px; background: #f4fdf7; border-radius: 12px; border: 1px solid #bbf7d0; margin-bottom: 20px;"">
-        <h3 style=""color: #166534; margin: 0 0 10px 0; font-size: 16px;"">Xác nhận yêu cầu bảo mật tài khoản</h3>
+        <h3 style=""color: #166534; margin: 0 0 10px 0; font-size: 16px;"">{heading}</h3>
         <p style=""color: #374151; font-size: 14px; margin: 0 0 16px 0; line-height: 1.5;"">
             Xin chào <strong>{fullName}</strong>,<br/>
-            Hệ thống nhận được yêu cầu mở phiên bảo mật để thay đổi mật khẩu, bật xác thực 2 bước hoặc chỉnh sửa thông tin tài khoản của bạn.
+            {description}
         </p>
         <div style=""text-align: center; margin: 24px 0;"">
             <span style=""display: inline-block; font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #047857; background: #ffffff; padding: 12px 28px; border-radius: 12px; border: 2px dashed #059669;"">
@@ -1425,12 +1466,11 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             </span>
         </div>
         <p style=""color: #4b5563; font-size: 13px; margin: 0; line-height: 1.5;"">
-            ⏱ Mã xác thực này có hiệu lực trong <strong>10 phút</strong>.<br/>
-            🛡 Sau khi xác nhận thành công, bạn sẽ có <strong>60 phút</strong> để thực hiện các thay đổi bảo mật mà không cần nhập lại mã.
+            {validityNote}
         </p>
     </div>
     <p style=""color: #9ca3af; font-size: 12px; text-align: center; margin: 0;"">
-        Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và kiểm tra lại bảo mật tài khoản.
+        Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.
     </p>
 </div>"
                 };
@@ -1439,8 +1479,9 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 await client.SendMailAsync(message);
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                Console.Error.WriteLine($"[Email OTP Error] Failed to send email to {toEmail}: {ex.Message}");
                 return false;
             }
         }

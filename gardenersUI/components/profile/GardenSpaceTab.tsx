@@ -775,10 +775,10 @@ export default function GardenSpaceTab() {
     }
   };
 
-  // Đồng bộ toàn bộ cây trồng trong khu vườn (Xuất trọn gói 1 tệp .ics chứa mọi mốc)
-  const handleSyncAllGardenCrops = () => {
+  // Tải file .ICS cho toàn bộ cây trồng trong khu vườn (chỉ tải khi người dùng nhấn nút Tải)
+  const handleDownloadAllGardenCropsIcs = () => {
     if (crops.length === 0) {
-      toast.info("Chưa có cây trồng", "Hãy thêm đợt gieo hạt trước khi đồng bộ.");
+      toast.info("Chưa có cây trồng", "Hãy thêm đợt gieo hạt trước khi tải lịch.");
       return;
     }
 
@@ -860,11 +860,88 @@ export default function GardenSpaceTab() {
       URL.revokeObjectURL(downloadUrl);
 
       toast.success(
-        "Đồng bộ tất cả cây thành công!",
-        `Đã tạo gói lịch cho toàn bộ ${crops.length} cây (${crops.length * 4} sự kiện nhắc nhở). Tệp .ics đã sẵn sàng để nhập trọn gói vào Google / Apple Calendar.`
+        "Tải tệp lịch .ics thành công!",
+        `Đã tạo gói lịch cho toàn bộ ${crops.length} cây (${crops.length * 4} sự kiện nhắc nhở).`
       );
     } catch {
       toast.error("Lỗi", "Không thể xuất tệp lịch .ics");
+    }
+  };
+
+  // Đồng bộ toàn bộ cây trồng trong khu vườn trực tiếp lên Google Calendar (KHÔNG tải file)
+  const handleSyncAllGardenCrops = async () => {
+    if (crops.length === 0) {
+      toast.info("Chưa có cây trồng", "Hãy thêm đợt gieo hạt trước khi đồng bộ.");
+      return;
+    }
+    if (!ensureGoogleLinked(() => { void handleSyncAllGardenCrops(); })) {
+      return;
+    }
+    setIsSyncingApi(true);
+    try {
+      const token = await ensureGoogleCalendarToken();
+      const milestones: ("sprout" | "transplant" | "fertilize" | "harvest")[] = [
+        "sprout",
+        "transplant",
+        "fertilize",
+        "harvest",
+      ];
+
+      toast.info(
+        "Google Calendar API",
+        `Đang đồng bộ ${crops.length * 4} sự kiện cho ${crops.length} cây lên Google Calendar...`
+      );
+
+      let syncedCount = 0;
+      const newKeys: string[] = [];
+
+      for (const crop of crops) {
+        for (const mType of milestones) {
+          const { daysOffset, milestoneTitle, milestoneAdvice } = getMilestoneDetails(crop, mType);
+          const eventDate = getTargetDate(crop.sownDate, daysOffset);
+          eventDate.setHours(8, 0, 0, 0);
+          const endDate = new Date(eventDate.getTime() + 45 * 60 * 1000);
+
+          const res = await createGoogleCalendarEvent(
+            {
+              summary: `🌱 [Gardeners] ${milestoneTitle}: ${crop.name}`,
+              description: `Cây trồng: ${crop.name} (${crop.category})\nNgày bắt đầu gieo: ${formatDateVN(
+                new Date(crop.sownDate)
+              )}\n\n📋 Hướng dẫn chăm sóc hôm nay:\n${milestoneAdvice}\n\nLưu ý: ${crop.notes}\nYêu cầu ánh sáng: ${crop.sunlight}\nChế độ tưới: ${crop.watering}\n\nTheo dõi tại: Gardeners Eco System (https://gardeners.vn)`,
+              location: "Khu vườn Gardeners",
+              startDateTime: eventDate.toISOString(),
+              endDateTime: endDate.toISOString(),
+            },
+            token
+          );
+
+          if (res.success) {
+            syncedCount++;
+            newKeys.push(`${crop.id}-${mType}`);
+          }
+        }
+      }
+
+      if (newKeys.length > 0) {
+        setSyncedMilestoneKeys((prev) => {
+          const next = new Set(prev);
+          newKeys.forEach((k) => next.add(k));
+          return next;
+        });
+      }
+
+      if (syncedCount > 0) {
+        toast.success(
+          "Đồng bộ Google Calendar thành công!",
+          `Đã đồng bộ ${syncedCount}/${crops.length * 4} sự kiện của ${crops.length} cây lên Google Calendar.`
+        );
+      } else {
+        toast.error("Đồng bộ thất bại", "Không thể tạo sự kiện qua Google Calendar API.");
+      }
+    } catch (err: any) {
+      toast.error("Lỗi Google Calendar", err?.message || "Không thể đồng bộ lịch lúc này.");
+    } finally {
+      setIsSyncingApi(false);
     }
   };
 
@@ -1006,12 +1083,27 @@ export default function GardenSpaceTab() {
         <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto flex-wrap">
           <button
             type="button"
+            disabled={isSyncingApi}
             onClick={handleSyncAllGardenCrops}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/25 transition-all cursor-pointer"
-            title="Đồng bộ tất cả các cây trong vườn lên Google / Apple Calendar"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-50"
+            title="Đồng bộ tất cả các cây trong vườn trực tiếp lên Google Calendar"
           >
-            <CalendarCheck2 className="w-4 h-4 stroke-[2.2]" />
+            {isSyncingApi ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <CalendarCheck2 className="w-4 h-4 stroke-[2.2]" />
+            )}
             <span>Đồng bộ tất cả cây ({crops.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadAllGardenCropsIcs}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95"
+            title="Tải tệp lịch .ics chứa tất cả các cây về máy"
+          >
+            <Download className="w-4 h-4" />
+            <span>Tải .ics</span>
           </button>
 
           <button
@@ -1162,11 +1254,12 @@ export default function GardenSpaceTab() {
                   <div className="flex items-center gap-2 self-end sm:self-center flex-wrap">
                     <button
                       type="button"
-                      onClick={() => syncAllMilestonesIcs(crop)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-all cursor-pointer active:scale-95"
-                      title="Tải tệp lịch .ics chứa toàn bộ 4 mốc thời gian để nhập vào Google/Apple Calendar"
+                      disabled={isSyncingApi}
+                      onClick={() => syncCropToGoogleCalendarDirectly(crop)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                      title="Đồng bộ 4 mốc thời gian trực tiếp lên Google Calendar"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <CalendarCheck2 className="w-3.5 h-3.5" />
                       <span>Đồng bộ tất cả 4 mốc</span>
                     </button>
 

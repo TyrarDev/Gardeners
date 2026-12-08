@@ -21,11 +21,12 @@ import { ProductItem } from "@/types/product";
 import Select from "@/components/ui/Select";
 import Checkbox from "@/components/ui/Checkbox";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { toast } from "@/components/ui/Toast";
 
 interface AdminProductModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (product: Partial<ProductItem>) => void;
+  onSave: (product: Partial<ProductItem>) => Promise<void> | void;
   initialData?: ProductItem | null;
   categories: Array<{ id: string; name: string }>;
 }
@@ -168,7 +169,13 @@ export default function AdminProductModal({
       setPrice(45000);
       setOriginalPrice(55000);
     }
-  }, [initialData, categories, isOpen]);
+  }, [initialData, isOpen]);
+
+  useEffect(() => {
+    if (isOpen && !categoryId && categories.length > 0) {
+      setCategoryId(categories[0].id);
+    }
+  }, [isOpen, categories, categoryId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -186,30 +193,42 @@ export default function AdminProductModal({
     };
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      toast.warning("Thiếu tên sản phẩm", "Vui lòng nhập tên sản phẩm vật tư.");
+      return;
+    }
+    if (!categoryId) {
+      toast.warning("Thiếu danh mục", "Vui lòng chọn danh mục phân loại cho sản phẩm.");
+      return;
+    }
+    if (!price || price <= 0) {
+      toast.warning("Giá không hợp lệ", "Vui lòng nhập giá khởi điểm lớn hơn 0.");
+      return;
+    }
 
     setSaving(true);
-    const categoryName = categories.find((c) => c.id === categoryId)?.name || "Vật tư nông nghiệp";
+    try {
+      const categoryName = categories.find((c) => c.id === categoryId)?.name || "Vật tư nông nghiệp";
 
-    onSave({
-      id: initialData?.id || undefined,
-      name: name.trim(),
-      categoryId,
-      categoryName,
-      description: description.trim(),
-      usageInstruction: usageInstruction.trim(),
-      imageUrl: images[0]?.trim() || "",
-      images,
-      tag: tag.trim() || undefined,
-      isCombo,
-      price,
-      originalPrice,
-    });
-
-    setSaving(false);
-    onClose();
+      await onSave({
+        id: initialData?.id || undefined,
+        name: name.trim(),
+        categoryId,
+        categoryName,
+        description: description.trim(),
+        usageInstruction: usageInstruction.trim(),
+        imageUrl: images[0]?.trim() || "",
+        images,
+        tag: tag.trim() || undefined,
+        isCombo,
+        price,
+        originalPrice,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (

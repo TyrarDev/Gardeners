@@ -45,8 +45,8 @@ export default function RootLayout({
           <NetworkDynamicIsland />
           <Toaster />
           <ThemeApplier />
-          <LanguageApplier />
           <Suspense fallback={null}>
+            <LanguageApplier />
             <LayoutShell>{children}</LayoutShell>
           </Suspense>
         </QueryProvider>

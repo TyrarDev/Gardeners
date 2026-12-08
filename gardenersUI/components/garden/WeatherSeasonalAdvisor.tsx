@@ -561,8 +561,8 @@ export default function WeatherSeasonalAdvisor({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            {recommendedSeeds.map((seed) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {recommendedSeeds.slice(0, 3).map((seed) => (
               <div
                 key={seed.id}
                 className="group rounded-2xl bg-slate-50/70 dark:bg-zinc-800/40 border border-zinc-200/80 dark:border-zinc-800 hover:border-emerald-500/50 p-3.5 flex flex-col justify-between gap-3 transition-all hover:shadow-md"
@@ -610,14 +610,14 @@ export default function WeatherSeasonalAdvisor({
                       <button
                         type="button"
                         onClick={() => onQuickPlantSeed(seed)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 shrink-0" />
                         <span>Gieo vào vườn</span>
                       </button>
                       <Link
                         href={`/products?search=${encodeURIComponent(seed.searchKeyword)}`}
-                        className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition-colors"
+                        className="px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
                         title="Tìm mua hạt giống này tại cửa hàng"
                       >
                         Mua hạt
@@ -629,9 +629,9 @@ export default function WeatherSeasonalAdvisor({
                         <button
                           type="button"
                           onClick={() => onSelectProductKeyword(seed.searchKeyword)}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
                           <span>Xem hạt giống</span>
                         </button>
                       ) : (

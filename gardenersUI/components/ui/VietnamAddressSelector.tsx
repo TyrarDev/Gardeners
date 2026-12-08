@@ -111,21 +111,44 @@ export const VietnamAddressSelector: React.FC<VietnamAddressSelectorProps> = ({
   const [isLoadingDistricts, setIsLoadingDistricts] = useState<boolean>(false);
   const [isLoadingWards, setIsLoadingWards] = useState<boolean>(false);
 
+  // Normalize administrative unit names for reliable matching (e.g. "TP. Hồ Chí Minh" vs "Thành phố Hồ Chí Minh")
+  const normalizeAdminName = (raw: string) =>
+    raw
+      .toLowerCase()
+      .replace(/^(thành phố|tp\.?|tỉnh|quận|q\.?|huyện|h\.?|thị xã|tx\.?|phường|p\.?|xã|x\.?|thị trấn|tt\.?)\s+/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const findMatchingAdminItem = <T extends { name: string }>(items: T[], targetName: string): T | undefined => {
+    const cleanTarget = targetName.trim().toLowerCase();
+    if (!cleanTarget) return undefined;
+    const normTarget = normalizeAdminName(targetName);
+    return (
+      items.find((item) => item.name.toLowerCase() === cleanTarget) ||
+      items.find((item) => normalizeAdminName(item.name) === normTarget) ||
+      items.find(
+        (item) =>
+          item.name.toLowerCase().includes(cleanTarget) ||
+          (normTarget.length > 0 && normalizeAdminName(item.name).includes(normTarget))
+      )
+    );
+  };
+
   // Sync external value updates
   useEffect(() => {
-    if (value?.province && value.province !== provinceName) {
+    if (value?.province !== undefined && value.province !== provinceName) {
       setProvinceName(value.province);
     }
-    if (value?.district && value.district !== districtName) {
+    if (value?.district !== undefined && value.district !== districtName) {
       setDistrictName(value.district);
     }
-    if (value?.ward && value.ward !== wardName) {
+    if (value?.ward !== undefined && value.ward !== wardName) {
       setWardName(value.ward);
     }
     if (value?.streetAddress !== undefined && value.streetAddress !== streetAddress) {
       setStreetAddress(value.streetAddress);
     }
-  }, [value]);
+  }, [value?.province, value?.district, value?.ward, value?.streetAddress]);
 
   // 1. Fetch Provinces from API v2 (Sau sáp nhập 07/2025)
   useEffect(() => {
@@ -162,19 +185,47 @@ export const VietnamAddressSelector: React.FC<VietnamAddressSelectorProps> = ({
     };
   }, []);
 
-  // Sync province code if provinceName is set but code is null
+  // Sync province code whenever provinces load or provinceName changes
   useEffect(() => {
-    if (provinces.length > 0 && provinceName && !selectedProvinceCode) {
-      const found = provinces.find(
-        (p) =>
-          p.name.toLowerCase() === provinceName.toLowerCase() ||
-          p.name.toLowerCase().includes(provinceName.toLowerCase())
-      );
-      if (found) {
+    if (!provinceName) {
+      if (selectedProvinceCode !== null) setSelectedProvinceCode(null);
+      return;
+    }
+    if (provinces.length > 0) {
+      const found = findMatchingAdminItem(provinces, provinceName);
+      if (found && found.code !== selectedProvinceCode) {
         setSelectedProvinceCode(found.code);
       }
     }
-  }, [provinces, provinceName, selectedProvinceCode]);
+  }, [provinces, provinceName]);
+
+  // Sync district code whenever districts load or districtName changes
+  useEffect(() => {
+    if (!districtName) {
+      if (selectedDistrictCode !== null) setSelectedDistrictCode(null);
+      return;
+    }
+    if (districts.length > 0) {
+      const found = findMatchingAdminItem(districts, districtName);
+      if (found && found.code !== selectedDistrictCode) {
+        setSelectedDistrictCode(found.code);
+      }
+    }
+  }, [districts, districtName]);
+
+  // Sync ward code whenever wards load or wardName changes
+  useEffect(() => {
+    if (!wardName) {
+      if (selectedWardCode !== null) setSelectedWardCode(null);
+      return;
+    }
+    if (wards.length > 0) {
+      const found = findMatchingAdminItem(wards, wardName);
+      if (found && found.code !== selectedWardCode) {
+        setSelectedWardCode(found.code);
+      }
+    }
+  }, [wards, wardName]);
 
   // 2. When Province is chosen -> Fetch Districts & Wards (Unlock District & Ward)
   useEffect(() => {

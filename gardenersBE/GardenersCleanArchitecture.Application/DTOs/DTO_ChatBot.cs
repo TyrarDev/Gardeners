@@ -36,6 +36,8 @@ namespace GardenersCleanArchitecture.Application.DTOs
         public string? ImageUrl { get; set; }
         public string? CategoryName { get; set; }
         public string? Description { get; set; }
+        public string? UsageInstruction { get; set; }
+        public string? VariantsSummary { get; set; }
     }
 
     public class DTO_ChatBotResponse

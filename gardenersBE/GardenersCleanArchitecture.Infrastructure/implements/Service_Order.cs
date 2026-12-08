@@ -240,6 +240,17 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             var oldStatus = order.OrderStatus;
             order.OrderStatus = dto.OrderStatus.Trim();
 
+            if (!string.IsNullOrWhiteSpace(dto.Reason))
+            {
+                var reasonLabel = order.OrderStatus.Equals("Đã hủy", StringComparison.OrdinalIgnoreCase)
+                    ? "Lý do hủy đơn"
+                    : "Lý do cập nhật";
+                var noteEntry = $"[{reasonLabel}: {dto.Reason.Trim()}]";
+                order.OrderNote = string.IsNullOrWhiteSpace(order.OrderNote)
+                    ? noteEntry
+                    : $"{order.OrderNote} | {noteEntry}";
+            }
+
             // Nếu đơn hàng bị hủy: Hoàn lại số lượng tồn kho (Restock)
             if (order.OrderStatus.Equals("Đã hủy", StringComparison.OrdinalIgnoreCase) &&
                 !oldStatus.Equals("Đã hủy", StringComparison.OrdinalIgnoreCase))
@@ -324,11 +335,20 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 TransactionRef = string.Empty
             };
 
-            await _context.Orders.AddAsync(order);
+            // 1. Kiểm tra hợp lệ số lượng & kiểm tra đủ tồn kho cho TOÀN BỘ mặt hàng trước khi tạo đơn (chống bán lố / overselling)
+            var resolvedItems = new List<(ProductVariant? Variant, int Quantity)>();
+            var requestedByVariantId = new Dictionary<Guid, int>();
 
-            // Xử lý tạo OrderDetail và trừ kho tồn thực tế (Inventory Deduction)
             foreach (var item in request.Items)
             {
+                if (item.Quantity <= 0)
+                {
+                    return new ResponseObject<OrderHistoryDto>(
+                        StatusCodes.Status400BadRequest,
+                        $"Số lượng đặt mua của '{item.ProductName ?? "sản phẩm"}' phải lớn hơn 0.",
+                        null);
+                }
+
                 ProductVariant? variant = null;
 
                 if (item.ProductId.HasValue)
@@ -356,9 +376,40 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
                 if (variant != null)
                 {
-                    // Trừ số lượng tồn kho (Inventory Deduction)
-                    var qtyToDeduct = Math.Max(1, item.Quantity);
-                    variant.StockQuantity = Math.Max(0, variant.StockQuantity - qtyToDeduct);
+                    var cumulativeQty = requestedByVariantId.GetValueOrDefault(variant.Id, 0) + item.Quantity;
+                    requestedByVariantId[variant.Id] = cumulativeQty;
+
+                    var displayName = variant.Product?.Name ?? item.ProductName ?? "Sản phẩm";
+                    var variantLabel = !string.IsNullOrWhiteSpace(variant.VariantName) ? $" ({variant.VariantName})" : "";
+
+                    if (variant.StockQuantity <= 0)
+                    {
+                        return new ResponseObject<OrderHistoryDto>(
+                            StatusCodes.Status400BadRequest,
+                            $"Sản phẩm '{displayName}'{variantLabel} hiện đã hết hàng.",
+                            null);
+                    }
+
+                    if (variant.StockQuantity < cumulativeQty)
+                    {
+                        return new ResponseObject<OrderHistoryDto>(
+                            StatusCodes.Status400BadRequest,
+                            $"Sản phẩm '{displayName}'{variantLabel} chỉ còn {variant.StockQuantity} sản phẩm trong kho (bạn đang đặt {cumulativeQty}).",
+                            null);
+                    }
+                }
+
+                resolvedItems.Add((variant, item.Quantity));
+            }
+
+            // 2. Tất cả mặt hàng đều đủ tồn kho -> Tạo Order, OrderDetail và trừ kho thực tế (Inventory Deduction)
+            await _context.Orders.AddAsync(order);
+
+            foreach (var (variant, qtyToDeduct) in resolvedItems)
+            {
+                if (variant != null)
+                {
+                    variant.StockQuantity -= qtyToDeduct;
 
                     var currentPriceHistory = await _context.ProductPriceHistories
                         .Where(ph => ph.ProductVariantId == variant.Id && ph.EndDate == null)

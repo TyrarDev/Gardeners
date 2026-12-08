@@ -13,7 +13,7 @@ export default function FloatingSupportButton() {
     <>
       {/* Floating Action Button */}
       <motion.div
-        className="fixed bottom-24 right-5 sm:bottom-8 sm:right-8 z-40"
+        className="fixed bottom-24 right-6 z-40"
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: 0.3, type: "spring", stiffness: 260, damping: 20 }}
@@ -48,7 +48,7 @@ export default function FloatingSupportButton() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.92 }}
             transition={{ type: "spring", damping: 24, stiffness: 300 }}
-            className="fixed bottom-40 right-5 sm:bottom-24 sm:right-8 z-40 w-72 sm:w-80 p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-2xl"
+            className="fixed bottom-40 right-6 z-40 w-72 sm:w-80 p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-2xl"
           >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">

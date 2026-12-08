@@ -140,9 +140,17 @@ export default function CartPage() {
         if (localSaved) {
           const parsed: SavedShippingData = JSON.parse(localSaved);
           if (parsed && (parsed.fullName || parsed.phone || parsed.streetAddress)) {
-            setPreviousOrderData(parsed);
-            setHasPreviousOrder(true);
-            return;
+            if (!parsed.district && parsed.fullAddress) {
+              const reparsed = parseOrderToShippingInfo(parsed);
+              parsed.district = reparsed.district;
+              parsed.ward = parsed.ward || reparsed.ward;
+              parsed.province = parsed.province || reparsed.province;
+            }
+            if (parsed.district || !isAuthenticated) {
+              setPreviousOrderData(parsed);
+              setHasPreviousOrder(true);
+              return;
+            }
           }
         }
 
@@ -263,15 +271,20 @@ export default function CartPage() {
         if (previousOrderData.fullName) setFullName(previousOrderData.fullName);
         if (previousOrderData.phone) setPhoneNumber(previousOrderData.phone);
         if (previousOrderData.email) setEmail(previousOrderData.email);
-        if (previousOrderData.province) setProvince(previousOrderData.province);
-        if (previousOrderData.district) setDistrict(previousOrderData.district);
-        if (previousOrderData.ward) setWard(previousOrderData.ward);
+        if (previousOrderData.province) {
+          setProvince(previousOrderData.province);
+          setDistrict(previousOrderData.district || "");
+          setWard(previousOrderData.ward || "");
+        } else {
+          if (previousOrderData.district) setDistrict(previousOrderData.district);
+          if (previousOrderData.ward) setWard(previousOrderData.ward);
+        }
         if (previousOrderData.streetAddress) setStreetAddress(previousOrderData.streetAddress);
         if (previousOrderData.notes) setNotes(previousOrderData.notes);
 
         toast.success(
           "Đã lấy thông tin đã đặt",
-          `Đã điền đầy đủ họ tên, số điện thoại, tỉnh thành và địa chỉ: ${previousOrderData.streetAddress ? previousOrderData.streetAddress + ", " : ""}${previousOrderData.province || ""}`
+          `Đã điền địa chỉ: ${[previousOrderData.streetAddress, previousOrderData.ward, previousOrderData.district, previousOrderData.province].filter(Boolean).join(", ")}`
         );
       } else {
         toast.info("Chưa có thông tin đơn hàng trước", "Hãy hoàn tất đơn hàng đầu tiên của bạn để sử dụng tính năng này.");
@@ -357,8 +370,16 @@ export default function CartPage() {
       toast.warning("Số điện thoại không hợp lệ", "Vui lòng nhập số điện thoại hợp lệ (10 chữ số).");
       return false;
     }
-    if (!province) {
+    if (!province.trim()) {
       toast.warning("Thiếu Tỉnh / Thành phố", "Vui lòng chọn Tỉnh hoặc Thành phố nhận hàng.");
+      return false;
+    }
+    if (!district.trim()) {
+      toast.warning("Thiếu Quận / Huyện", "Vui lòng chọn Quận hoặc Huyện nhận hàng.");
+      return false;
+    }
+    if (!ward.trim()) {
+      toast.warning("Thiếu Phường / Xã", "Vui lòng chọn Phường hoặc Xã nhận hàng.");
       return false;
     }
     if (!streetAddress.trim()) {
@@ -377,9 +398,9 @@ export default function CartPage() {
 
     setIsCheckingOut(true);
 
-    // Lưu đơn hàng vào backend database
+    // Lưu đơn hàng vào backend database (kiểm tra tồn kho thực tế trước khi tạo đơn)
     try {
-      await api.post("/api/orders", {
+      const orderRes = await api.post<{ status?: number; message?: string }>("/api/orders", {
         orderCode: orderCode,
         orderNote: `Đơn hàng đặt bởi ${fullName}`,
         shipAddress: fullAddr,
@@ -399,6 +420,15 @@ export default function CartPage() {
           imageUrl: i.imageUrl,
         })),
       });
+
+      if (orderRes.status >= 400 || (orderRes.data?.status && orderRes.data.status >= 400)) {
+        toast.error(
+          "Không thể tạo đơn hàng",
+          orderRes.data?.message || "Số lượng tồn kho không đủ để đáp ứng đơn hàng của bạn."
+        );
+        setIsCheckingOut(false);
+        return;
+      }
     } catch (e) {
       console.warn("Lưu đơn hàng vào DB backend (offline fallback):", e);
     }

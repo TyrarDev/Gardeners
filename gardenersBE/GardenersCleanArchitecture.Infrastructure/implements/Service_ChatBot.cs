@@ -60,7 +60,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             // 2. Lấy API Key từ SystemSettings -> appsettings.json -> Environment Variable
             var apiKey = await ResolveGeminiApiKeyAsync();
-            var model = _configuration["Gemini:Model"] ?? "gemini-2.0-flash";
+            var model = _configuration["Gemini:Model"] ?? "gemini-3.5-flash-lite";
             var baseUrl = _configuration["Gemini:BaseUrl"] ?? "https://generativelanguage.googleapis.com/v1beta";
 
             // 3. RAG: Tìm kiếm bài viết Cẩm nang nội bộ (KnowledgeBases) và sản phẩm của cửa hàng (Ưu tiên số 1)
@@ -90,9 +90,9 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 };
             }
 
-            // 4. Chuẩn bị payload gọi Gemini API: chỉ bật Google Search khi Cẩm nang nội bộ không có bài viết phù hợp
+            // 4. Chuẩn bị payload gọi Gemini API: bật Google Search nếu người dùng đang bật chế độ Internet (nhưng luôn ưu tiên dữ liệu nội bộ trong trang trước)
             var endpoint = $"{baseUrl}/models/{model}:generateContent?key={apiKey}";
-            var enableSearch = (request.EnableWebSearch ?? true) && !matchedDocs.Any();
+            var enableSearch = request.EnableWebSearch ?? true;
             var geminiPayload = BuildGeminiPayload(request, matchedDocs, matchedProducts, enableSearch);
 
             string replyText = string.Empty;
@@ -189,7 +189,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 {
                     var errorBody = await response.Content.ReadAsStringAsync();
                     _logger.LogError("Gemini API call permanently failed: {Error}", errorBody);
-                    replyText = BuildFallbackKnowledgeReply(request.Message, matchedDocs, matchedProducts);
+                    replyText = BuildFallbackKnowledgeReply(request.Message, matchedDocs, matchedProducts, (int)response.StatusCode);
                 }
             }
             catch (Exception ex)
@@ -242,7 +242,7 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
 
             // 2. Lấy API Key từ SystemSettings -> appsettings.json -> Environment Variable
             var apiKey = await ResolveGeminiApiKeyAsync();
-            var model = _configuration["Gemini:Model"] ?? "gemini-2.0-flash";
+            var model = _configuration["Gemini:Model"] ?? "gemini-3.5-flash-lite";
             var baseUrl = _configuration["Gemini:BaseUrl"] ?? "https://generativelanguage.googleapis.com/v1beta";
 
             // 3. RAG: Tìm kiếm bài viết Cẩm nang nội bộ (KnowledgeBases) và sản phẩm của cửa hàng (Ưu tiên số 1)
@@ -288,9 +288,9 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
                 yield break;
             }
 
-            // 4. Chuẩn bị payload gọi Gemini API: chỉ bật Google Search khi Cẩm nang nội bộ không có bài viết phù hợp
+            // 4. Chuẩn bị payload gọi Gemini API: bật Google Search nếu người dùng đang bật chế độ Internet (nhưng luôn ưu tiên dữ liệu nội bộ trong trang trước)
             var endpoint = $"{baseUrl}/models/{model}:streamGenerateContent?key={apiKey}&alt=sse";
-            var enableSearch = (request.EnableWebSearch ?? true) && !matchedDocs.Any();
+            var enableSearch = request.EnableWebSearch ?? true;
             var geminiPayload = BuildGeminiPayload(request, matchedDocs, matchedProducts, enableSearch);
 
             var fullAccumulatedText = new StringBuilder();
@@ -656,28 +656,46 @@ namespace GardenersCleanArchitecture.Infrastructure.implements
             }
             else
             {
-                promptBuilder.AppendLine("=== [CẨM NANG NỘI BỘ GARDENERS] ===");
-                promptBuilder.AppendLine("Không tìm thấy bài viết trùng khớp trực tiếp trong Cẩm nang nội bộ cho câu hỏi này. Hãy tra cứu thêm thông tin chính xác từ Google Search.");
+                promptBuilder.AppendLine("=== [CẨM NANG & TÀI LIỆU TRI THỨC NỘI BỘ GARDENERS] ===");
+                promptBuilder.AppendLine(enableSearch
+                    ? "Không tìm thấy bài viết trùng khớp trực tiếp trong Cẩm nang nội bộ cho câu hỏi này. Chế độ Internet đang BẬT: hãy ưu tiên dữ liệu sản phẩm trong trang (nếu có) và tra cứu thêm thông tin chính xác từ Google Search."
+                    : "Không tìm thấy bài viết trùng khớp trong Cẩm nang và Tài liệu tri thức nội bộ của Gardeners Store cho câu hỏi này. Chế độ Internet đang TẮT.");
                 promptBuilder.AppendLine("--------------------------------------------------");
             }
 
             if (matchedProducts.Any())
             {
-                promptBuilder.AppendLine("=== [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE - BẮT BUỘC ƯU TIÊN KHI GỢI Ý] ===");
+                promptBuilder.AppendLine("=== [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE - DỮ LIỆU CHÍNH XÁC TỪ CSDL] ===");
                 foreach (var prod in matchedProducts)
                 {
-                    promptBuilder.AppendLine($"- {prod.Name} (Giá: {prod.Price:N0}đ) - Danh mục: {prod.CategoryName}. {prod.Description}");
+                    promptBuilder.AppendLine($"- Tên sản phẩm: {prod.Name} | Giá từ: {prod.Price:N0}đ | Loại/Danh mục: {prod.CategoryName}");
+                    if (!string.IsNullOrWhiteSpace(prod.VariantsSummary))
+                    {
+                        promptBuilder.AppendLine($"  + Quy cách đóng gói / Khối lượng & Tồn kho: {prod.VariantsSummary}");
+                    }
+                    if (!string.IsNullOrWhiteSpace(prod.Description))
+                    {
+                        promptBuilder.AppendLine($"  + Thông tin & Công dụng: {prod.Description}");
+                    }
+                    if (!string.IsNullOrWhiteSpace(prod.UsageInstruction))
+                    {
+                        promptBuilder.AppendLine($"  + Hướng dẫn sử dụng (do Quản trị viên cung cấp): {prod.UsageInstruction}");
+                    }
                 }
             }
 
             promptBuilder.AppendLine("\nCâu hỏi của khách hàng:");
             promptBuilder.AppendLine(request.Message);
 
-            var systemInstructionText = @"Bạn là Trợ lý Cây Trồng & Bác Sĩ Thực Vật AI (AI Plant Doctor) của Gardeners Store (Việt Nam).
+            var searchModeRule = enableSearch
+                ? "3. [CHẾ ĐỘ INTERNET ĐANG BẬT - VẪN ƯU TIÊN TRONG TRANG]: Luôn ưu tiên trả lời dựa trên [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS] và [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE] trước. Chỉ sử dụng công cụ Google Search để lấy thông tin bên ngoài khi dữ liệu trong trang chưa đủ hoặc chưa có, đồng thời vẫn đối chiếu theo bối cảnh làm vườn tại Việt Nam và ưu tiên dẫn về sản phẩm/bài viết của Gardeners."
+                : "3. [CHẾ ĐỘ CHỈ DỮ LIỆU NỘI BỘ - INTERNET ĐANG TẮT]: Bạn CHỈ ĐƯỢC PHÉP trả lời dựa trên dữ liệu có trong [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS] và [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE] được cung cấp (trừ trường hợp khách gửi ảnh cây để chẩn đoán). Nếu câu hỏi KHÔNG có thông tin trong Cẩm nang, Tài liệu tri thức hoặc Sản phẩm của cửa hàng, BẮT BUỘC trả lời rõ ràng là: \"Hiện tại chưa có dữ liệu về nội dung này trong Cẩm nang và Tài liệu tri thức của Gardeners Store.\" và gợi ý khách hàng có thể bật chế độ Tìm kiếm Internet nếu muốn tra cứu thêm bên ngoài. TUYỆT ĐỐI KHÔNG tự bịa hoặc lấy kiến thức bên ngoài.";
+
+            var systemInstructionText = $@"Bạn là Trợ lý Cây Trồng & Bác Sĩ Thực Vật AI (AI Plant Doctor) của Gardeners Store (Việt Nam).
 QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
 1. [CHẨN ĐOÁN BỆNH CÂY QUA ẢNH (AI PLANT DOCTOR)]: Nếu khách hàng đính kèm hình ảnh lá/thân/rễ cây, hãy quan sát thật kỹ triệu chứng (vàng lá, cháy chóp, đốm nâu, phấn trắng, rệp sáp, bọ trĩ, nhện đỏ, úng rễ, thiếu vi lượng...) và trình bày rõ: (a) Chẩn đoán tình trạng/bệnh nghi ngờ, (b) Nguyên nhân chính, (c) Các bước xử lý & chăm sóc phục hồi, (d) Thuốc sinh học / phân bón / giá thể phù hợp tại Gardeners Store.
-2. [ƯU TIÊN DỮ LIỆU & BÀI VIẾT CỦA GARDENERS]: Nếu có nội dung trong mục [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng dữ liệu này làm nguồn chính để trả lời và nhắc tên bài viết Cẩm nang của Gardeners thay vì tìm nguồn ngoài.
-3. [CHỈ TÌM INTERNET KHI CẨM NANG KHÔNG CÓ]: Chỉ khi Cẩm nang nội bộ không có thông tin phù hợp mới sử dụng công cụ Google Search để tra cứu ngoài internet. Dù dùng thông tin từ internet, vẫn đối chiếu theo bối cảnh làm vườn tại Việt Nam và ưu tiên dẫn về bài viết/danh mục của Gardeners nếu liên quan.
+2. [ƯU TIÊN DỮ LIỆU & BÀI VIẾT CỦA GARDENERS]: Nếu có nội dung trong mục [BÀI VIẾT CẨM NANG & TÀI LIỆU NỘI BỘ GARDENERS], bạn PHẢI ưu tiên sử dụng dữ liệu này làm nguồn chính để trả lời và nhắc tên bài viết Cẩm nang của Gardeners trước khi tham khảo bất kỳ nguồn nào khác.
+{searchModeRule}
 4. [ƯU TIÊN SẢN PHẨM BÊN MÌNH KHI GỢI Ý]: Khi câu trả lời có đề cập hoặc gợi ý giải pháp mua sắm (hạt giống, đất trồng, giá thể, phân bón, thuốc sinh học, chậu, dụng cụ tưới...), BẮT BUỘC ưu tiên giới thiệu các sản phẩm trong mục [SẢN PHẨM ĐANG BÁN TẠI GARDENERS STORE] trước (nêu đúng tên sản phẩm và công dụng). KHÔNG tự ý quảng bá tên shop hay website bán hàng đối thủ bên ngoài.
 5. [PHONG CÁCH]: Thân thiện, tận tâm, chuyên nghiệp, chia bước rõ ràng (bullet points, in đậm từ khóa quan trọng).
 6. [CÂU HỎI GỢI Ý]: Ở cuối câu trả lời, luôn để lại 2-3 câu hỏi gợi ý khách hàng có thể hỏi tiếp, đặt dưới tiêu đề '**Gợi ý câu hỏi:**' với mỗi câu bắt đầu bằng gạch đầu dòng '- '.";
@@ -753,6 +771,7 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
         {
             var cleanQuery = query.ToLower().Trim();
             var cleanNoAccent = RemoveDiacritics(cleanQuery);
+            var isUnaccentedQuery = cleanQuery == cleanNoAccent;
             var keywords = ExtractKeywords(cleanQuery);
             if (!keywords.Any()) return new List<KnowledgeBase>();
 
@@ -771,16 +790,17 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                 var contentNoAccent = RemoveDiacritics(contentLower);
 
                 // Trùng nguyên cụm từ hoặc tiêu đề chứa cụm tìm kiếm
-                if (titleLower.Contains(cleanQuery) || titleNoAccent.Contains(cleanNoAccent)) score += 80;
-                if (cleanQuery.Contains(titleLower) || cleanNoAccent.Contains(titleNoAccent)) score += 80;
+                if (titleLower.Contains(cleanQuery) || (isUnaccentedQuery && titleNoAccent.Contains(cleanNoAccent))) score += 80;
+                if (cleanQuery.Contains(titleLower) || (isUnaccentedQuery && cleanNoAccent.Contains(titleNoAccent))) score += 80;
 
-                // Khớp từng từ khóa trọng tâm (hỗ trợ cả có dấu và không dấu)
+                // Khớp từng từ khóa trọng tâm (chỉ dùng không dấu khi người dùng gõ không dấu)
                 foreach (var kw in keywords)
                 {
                     var kwNoAccent = RemoveDiacritics(kw);
-                    if (titleLower.Contains(kw) || titleNoAccent.Contains(kwNoAccent)) score += 35;
-                    else if (catLower.Contains(kw) || RemoveDiacritics(catLower).Contains(kwNoAccent)) score += 20;
-                    else if (contentLower.Contains(kw) || contentNoAccent.Contains(kwNoAccent)) score += 5;
+                    var allowNoAccent = isUnaccentedQuery && kwNoAccent.Length >= 4;
+                    if (ContainsWord(titleLower, kw) || (allowNoAccent && ContainsWord(titleNoAccent, kwNoAccent))) score += 35;
+                    else if (ContainsWord(catLower, kw) || (allowNoAccent && ContainsWord(RemoveDiacritics(catLower), kwNoAccent))) score += 20;
+                    else if (ContainsWord(contentLower, kw) || (allowNoAccent && ContainsWord(contentNoAccent, kwNoAccent))) score += 5;
                 }
 
                 return new { Item = k, Score = score };
@@ -798,11 +818,13 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
         {
             var cleanQuery = query.ToLower().Trim();
             var cleanNoAccent = RemoveDiacritics(cleanQuery);
+            var isUnaccentedQuery = cleanQuery == cleanNoAccent;
             var keywords = ExtractKeywords(cleanQuery);
             if (!keywords.Any()) return new List<DTO_RecommendedProduct>();
 
             var allProducts = await _context.Products
-                .Include(p => p.Category)
+                .Include(p => p.Category!)
+                    .ThenInclude(c => c.ParentCategory)
                 .Include(p => p.ProductVariants)
                 .Include(p => p.ProductImages)
                 .Where(p => p.IsActive)
@@ -814,25 +836,31 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                 int score = 0;
                 var nameLower = p.Name.ToLower();
                 var nameNoAccent = RemoveDiacritics(nameLower);
-                var catLower = (p.Category?.Name ?? "").ToLower();
+                var catLower = $"{p.Category?.Name} {p.Category?.ParentCategory?.Name}".ToLower();
                 var descLower = (p.Description ?? "").ToLower();
                 var usageLower = (p.UsageInstruction ?? "").ToLower();
 
-                if (nameLower.Contains(cleanQuery) || nameNoAccent.Contains(cleanNoAccent)) score += 80;
+                if (nameLower.Contains(cleanQuery) || (isUnaccentedQuery && nameNoAccent.Contains(cleanNoAccent))) score += 80;
+                if (catLower.Contains(cleanQuery) || (isUnaccentedQuery && RemoveDiacritics(catLower).Contains(cleanNoAccent))) score += 60;
 
                 foreach (var kw in keywords)
                 {
                     var kwNoAccent = RemoveDiacritics(kw);
-                    if (nameLower.Contains(kw) || nameNoAccent.Contains(kwNoAccent)) score += 40;
-                    else if (catLower.Contains(kw) || RemoveDiacritics(catLower).Contains(kwNoAccent)) score += 25;
-                    else if (descLower.Contains(kw) || usageLower.Contains(kw)
-                        || RemoveDiacritics(descLower).Contains(kwNoAccent)
-                        || RemoveDiacritics(usageLower).Contains(kwNoAccent)) score += 15;
+                    var allowNoAccent = isUnaccentedQuery && kwNoAccent.Length >= 4;
+                    if (ContainsWord(nameLower, kw) || (allowNoAccent && ContainsWord(nameNoAccent, kwNoAccent))) score += 40;
+                    else if (ContainsWord(catLower, kw) || (allowNoAccent && ContainsWord(RemoveDiacritics(catLower), kwNoAccent))) score += 25;
+                    else if (ContainsWord(descLower, kw) || ContainsWord(usageLower, kw)
+                        || (allowNoAccent && (ContainsWord(RemoveDiacritics(descLower), kwNoAccent) || ContainsWord(RemoveDiacritics(usageLower), kwNoAccent)))) score += 15;
                 }
 
                 var minPrice = p.ProductVariants.Any()
                     ? p.ProductVariants.Min(v => v.Price)
                     : 0;
+
+                var variantsSummary = p.ProductVariants.Any()
+                    ? string.Join("; ", p.ProductVariants.Select(v =>
+                        $"{v.VariantName} ({v.Price:N0}đ, còn {v.StockQuantity} sp)"))
+                    : null;
 
                 var mainImg = p.ProductImages
                     .OrderByDescending(i => i.IsMain)
@@ -850,14 +878,16 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
                         Price = minPrice,
                         ImageUrl = img,
                         CategoryName = p.Category?.Name ?? "Vật tư nông nghiệp",
-                        Description = p.Description?.Length > 100 ? p.Description.Substring(0, 100) + "..." : p.Description
+                        Description = p.Description,
+                        UsageInstruction = p.UsageInstruction,
+                        VariantsSummary = variantsSummary
                     },
                     Score = score
                 };
             })
-            .Where(x => x.Score >= 30)
+            .Where(x => x.Score >= 25)
             .OrderByDescending(x => x.Score)
-            .Take(3)
+            .Take(5)
             .Select(x => x.Product)
             .ToList();
 
@@ -926,33 +956,40 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             return null;
         }
 
-        private string BuildFallbackKnowledgeReply(string question, List<KnowledgeBase> docs, List<DTO_RecommendedProduct> products)
+        private string BuildFallbackKnowledgeReply(string question, List<KnowledgeBase> docs, List<DTO_RecommendedProduct> products, int? geminiStatusCode = null)
         {
             var sb = new StringBuilder();
 
             if (docs.Any())
             {
                 var doc = docs.First();
-                sb.AppendLine($"Dưới đây là một số hướng dẫn và kinh nghiệm hữu ích từ chuyên gia **Gardeners**:\n");
+                sb.AppendLine($"Mình gửi bạn phần hướng dẫn về **{doc.Title}** từ cẩm nang của Gardeners nhé 🌱\n");
                 sb.AppendLine(doc.Content);
 
                 if (products.Any())
                 {
-                    sb.AppendLine("\n### 🌿 Sản phẩm phù hợp tại cửa hàng:");
+                    sb.AppendLine("\n**Gợi ý sản phẩm phù hợp tại cửa hàng:**");
                     foreach (var p in products)
                     {
-                        sb.AppendLine($"- **{p.Name}** ({p.Price:N0}đ) - {p.Description}");
+                        sb.AppendLine($"- **{p.Name}** ({p.Price:N0}đ) — {p.Description}");
                     }
                 }
             }
             else
             {
-                sb.AppendLine("Chào bạn! Em là trợ lý nông nghiệp của **Gardeners** 🌿.");
-                sb.AppendLine("Hiện tại em chuyên hỗ trợ tư vấn các vấn đề về kỹ thuật gieo trồng, chăm sóc cây cảnh, chọn hạt giống, đất sạch, phân bón và sản phẩm làm vườn tại cửa hàng.");
-                sb.AppendLine("\nCâu hỏi của bạn hiện chưa có thông tin trong cẩm nang hướng dẫn của Gardeners. Bạn có thể hỏi em về:");
+                if (geminiStatusCode == 429)
+                {
+                    sb.AppendLine("Hiện tại câu hỏi này chưa có dữ liệu trong cẩm nang và tài liệu tri thức của Gardeners, đồng thời **Gemini API Key đang hết hạn mức sử dụng (lỗi 429 - RESOURCE_EXHAUSTED)** nên chưa thể tra cứu dữ liệu bên ngoài.");
+                    sb.AppendLine("\nQuản trị viên có thể đổi hoặc nâng cấp Gemini API Key trong **Cài đặt hệ thống (Admin)** để bật lại tìm kiếm Internet.");
+                }
+                else
+                {
+                    sb.AppendLine("Hiện tại câu hỏi này chưa có dữ liệu trong cẩm nang và tài liệu tri thức của Gardeners, hoặc kết nối AI tra cứu trực tuyến đang tạm gián đoạn.");
+                }
+                sb.AppendLine("\nBạn có thể hỏi mình về các chủ đề có sẵn như:");
                 sb.AppendLine("- Kỹ thuật gieo ươm hạt giống, phòng trừ sâu bệnh tự nhiên");
-                sb.AppendLine("- Cách lựa chọn và phối trộn đất sạch Namix, phân trùn quế");
-                sb.AppendLine("- Tư vấn chọn chậu thông minh, dụng cụ làm vườn và chính sách giao hàng");
+                sb.AppendLine("- Cách chọn và phối trộn đất sạch, phân bón hữu cơ");
+                sb.AppendLine("- Tư vấn chọn chậu, dụng cụ làm vườn và chính sách giao hàng");
             }
 
             return sb.ToString();
@@ -999,15 +1036,22 @@ QUY TẮC CỐT LÕI (BẮT BUỘC TUÂN THỦ THEO THỨ TỰ):
             return followUps;
         }
 
+        private static bool ContainsWord(string text, string word)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(word)) return false;
+            return Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(word)}(?![\p{{L}}\p{{N}}])");
+        }
+
         private List<string> ExtractKeywords(string text)
         {
             var stopWords = new HashSet<string>
             {
                 "là", "của", "và", "có", "cho", "ở", "trong", "với", "được", "các", "những", "một", "này",
                 "gì", "như", "thế", "nào", "sao", "tôi", "bạn", "ạ", "ơi", "làm", "phải", "để", "không",
-                "cây", "lá", "trồng", "nước", "hạt", "giá", "cách", "hướng", "dẫn", "như", "thế", "nào",
+                "cây", "lá", "trồng", "nước", "hạt", "giá", "cách", "hướng", "dẫn",
                 "shop", "ad", "mình", "giùm", "giúp", "mua", "bán", "thì", "về", "ra", "vào", "đến",
-                "xin", "hỏi", "biết", "ai", "đang", "đã", "sẽ", "rồi", "lại", "được", "bị", "do", "vì"
+                "xin", "hỏi", "biết", "ai", "đang", "đã", "sẽ", "rồi", "lại", "bị", "do", "vì",
+                "hôm", "nay", "mai", "ngày", "giờ", "khi", "đâu", "bao", "nhiêu"
             };
 
             var words = Regex.Split(text, @"[\s,\.\?!;:""'()\[\]{}]+");

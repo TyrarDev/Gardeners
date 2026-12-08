@@ -1,5 +1,5 @@
-using GardenersCleanArchitecture.Application.Responses;
 using GardenersCleanArchitecture.Application.interfaces;
+using GardenersCleanArchitecture.Application.Responses;
 using GardenersCleanArchitecture.Infrastructure.implements;
 using GardenersCleanArchitecture.Persistence.DBContext;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 using Npgsql;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -206,6 +207,11 @@ builder.Services.AddResponseCompression(options =>
         "text/event-stream"
     });
 });
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    });
 builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 builder.Services.AddControllers();

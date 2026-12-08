@@ -410,7 +410,7 @@ export const Auth: React.FC = () => {
       }
 
       // Success -> Slide to Email Activation Screen!
-      toast.success("Đăng ký thành công!", "Chúng tôi đã gửi mã xác thực đến email của bạn.");
+      toast.success("Đăng ký thành công!", data?.message || "Chúng tôi đã gửi mã xác thực đến email của bạn.");
       setActEmail(regEmail.trim());
       switchTab("activate");
     } catch {
